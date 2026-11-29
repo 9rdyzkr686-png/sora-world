@@ -2682,17 +2682,17 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(vq()!=='lite'&&ev>=1&&(gy+1>=12||tileElev(ri,terr,gx,gy+1)<ev)){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(X,Y+TS-3,TS,3)}
   if(isWater(gx,gy-1)||isWater(gx,gy+1)||isWater(gx-1,gy)||isWater(gx+1,gy)){if(terr!=='雪原'&&terr!=='洞窟'&&terr!=='火山'){ctx.fillStyle='#d6a860';ctx.fillRect(X,Y+TS-3,TS,3)}}
   var veg=r.vegetation||50;
-  if((terr==='森林'||terr==='遺跡周辺')&&h<veg*0.8){var tv=h%3,aut=p.seasonIdx===2,win=p.seasonIdx===3;
+  if((terr==='森林'||terr==='遺跡周辺')&&h<veg*0.8){var tv=h%3,aut=p.seasonIdx===2,win=p.seasonIdx===3,swx=(((pxFrame>>1)+gx*3+gy*5)%4<2)?0:1;
    ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(X+3,Y+15,13,2);ctx.fillStyle='#78350f';ctx.fillRect(X+8,Y+11,3,6);
-   if(tv===1){ctx.fillStyle=aut?'#b45309':'#14532d';ctx.fillRect(X+7,Y+1,5,4);ctx.fillRect(X+5,Y+5,9,4);ctx.fillRect(X+3,Y+9,13,3)}
+   if(tv===1){ctx.fillStyle=aut?'#b45309':'#14532d';ctx.fillRect(X+7+swx,Y+1,5,4);ctx.fillRect(X+5+swx,Y+5,9,4);ctx.fillRect(X+3+swx,Y+9,13,3)}
    else if(tv===2&&(terr==='遺跡周辺'||veg<35)){ctx.fillStyle='#78716c';ctx.fillRect(X+8,Y+6,2,5);ctx.fillRect(X+5,Y+4,3,2);ctx.fillRect(X+11,Y+3,3,2)}
-   else{ctx.fillStyle=aut?'#d97706':'#166534';ctx.fillRect(X+2,Y+3,14,8);ctx.fillStyle=aut?'#f59e0b':'#22c55e';ctx.fillRect(X+4,Y+1,9,5);if(p.seasonIdx===0&&h%4===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+5,Y+3,2,2);ctx.fillRect(X+11,Y+5,2,2)}}
+   else{ctx.fillStyle=aut?'#d97706':'#166534';ctx.fillRect(X+2+swx,Y+3,14,8);ctx.fillStyle=aut?'#f59e0b':'#22c55e';ctx.fillRect(X+4+swx,Y+1,9,5);if(p.seasonIdx===0&&h%4===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+5+swx,Y+3,2,2);ctx.fillRect(X+11+swx,Y+5,2,2)}}
    if(win){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(X+4,Y+1,9,2)}}
   else if(h<veg*0.35){ctx.fillStyle='#22c55e';ctx.fillRect(X+4,Y+11,2,5);ctx.fillRect(X+11,Y+12,2,4);if(p.seasonIdx===0&&h%3===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+7,Y+8,3,3)}}
   else if(terr==='砂漠'&&h<10){ctx.fillStyle='#65a30d';ctx.fillRect(X+7,Y+6,3,9);ctx.fillRect(X+4,Y+9,3,2);ctx.fillRect(X+10,Y+8,3,2)}
   else if((terr==='火山'||terr==='山脈')&&h<22){ctx.fillStyle='#78716c';ctx.fillRect(X+3,Y+8,12,8);ctx.fillStyle='#a8a29e';ctx.fillRect(X+5,Y+5,7,4)}
   if(!world.liteMode){var ph2=idHash(ri+'p'+gx+'x'+gy);
-   if(terr==='草原'||terr==='森林'||terr==='遺跡周辺'){if(ph2%5<2){ctx.fillStyle='rgba(21,101,52,0.7)';ctx.fillRect(X+2+(ph2%11),Y+13,1,3);ctx.fillRect(X+4+(ph2%9),Y+14,1,2)}
+   if(terr==='草原'||terr==='森林'||terr==='遺跡周辺'){if(ph2%5<2){var gsw=(((pxFrame>>1)+ph2)%3===0)?1:0;ctx.fillStyle='rgba(21,101,52,0.7)';ctx.fillRect(X+2+(ph2%11)+gsw,Y+13,1,3);ctx.fillRect(X+4+(ph2%9)+gsw,Y+14,1,2)}
     if((terr==='森林'||terr==='遺跡周辺')&&ph2%23===0){ctx.fillStyle='#fef3c7';ctx.fillRect(X+3,Y+13,2,3);ctx.fillStyle='#dc2626';ctx.fillRect(X+1,Y+11,6,3);ctx.fillStyle='#ffffff';ctx.fillRect(X+3,Y+12,1,1)}
     else if((terr==='森林'||terr==='遺跡周辺')&&ph2%19===0){ctx.fillStyle='#14532d';ctx.fillRect(X+2,Y+12,12,5);ctx.fillStyle='#166534';ctx.fillRect(X+4,Y+10,8,3)}}
    else if(terr==='砂漠'||terr==='海岸'){if(ph2%3===0){ctx.fillStyle='rgba(120,72,20,0.35)';ctx.fillRect(X+3+(ph2%10),Y+4+(ph2%9),2,1);ctx.fillRect(X+9+(ph2%6),Y+11,1,1)}}
@@ -2719,6 +2719,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(!dmg&&p.day-(b.builtDay||0)<=2&&p.day>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx2-2,by2-4,2,TS+16);ctx.fillRect(bx2+TS*2,by2-4,2,TS+16);ctx.fillRect(bx2-2,by2-4,TS*2+4,2);ctx.fillRect(bx2+6,by2+4,2,2);ctx.fillRect(bx2+12,by2+9,2,2);ctx.fillRect(bx2+18,by2+14,2,2)}}}
   if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS;ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+1,8,4);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)}
   if(st&&st.techTier&&st.techTier.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(280,7*TS-4,2,16);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(270,7*TS-4,10,5);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(270,7*TS-4,10,2)}
+ if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-smp*7,4-smp,3)}}
  if(terr==='河川'){var bbx=4+(idHash(ri+'bridge')%8);var bc=6+(((bbx*7)%5<2)?-1:((bbx*7)%5>3)?1:0);
   for(var wy2=bc-1;wy2<=bc+1;wy2++){ctx.fillStyle='rgba(224,242,254,0.75)';ctx.fillRect(1,wy2*TS+((pxFrame*3+wy2*5)%7),3,6);ctx.fillRect(6,wy2*TS+((pxFrame*3+wy2*9)%9),2,5)}
   ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(0,(bc+1)*TS+13,12,3);
