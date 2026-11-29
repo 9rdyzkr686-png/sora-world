@@ -1261,7 +1261,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -1275,11 +1275,12 @@ function simulate(){
    else cr.fatigue=clamp(cr.fatigue+2,0,100);
    cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:1),10,100);
    if(isNum(cr.fleeTo)&&cr.fleeTo!==cr.region){
-    var fr2=cr.fleeTo;cr.fleeTo=null;cr.region=fr2;cr.state='探索中';
+    var fr2=cr.fleeTo;cr.fleeTo=null;cr.transit=null;cr.region=fr2;cr.state='探索中';
     logLife(cr,'危険を感じて'+world.regions[fr2].name+'へ逃げた',wt);
     arriveRegion(cr,wt);
     continue;
    }
+   if(cr.transit){cr.state='遠征中';continue}
    var r=Math.random();
    if(night&&cr.fatigue>25){
     if(cr.state!=='睡眠中'){cr.state='睡眠中';logLife(cr,'眠りについた（'+world.regions[cr.region].name+'）',wt)}
@@ -1333,11 +1334,13 @@ function simulate(){
      cr.state='探索中';
     }else if(undis.length&&Math.random()<0.2){
      var fr1=frontierRegions();var ni=fr1.length?fr1[Math.floor(Math.random()*fr1.length)]:undis[Math.floor(Math.random()*undis.length)];
-     cr.region=ni;world.regions[ni].discovered=true;world.regions[ni].foundBy=cr.id;world.regions[ni].foundDay=p.day;cr.state='探索中';if(world.visual2)world.visual2.lastDiscovery={region:ni,day:p.day,text:world.regions[ni].name};arriveRegion(cr,wt);
-     logLife(cr,'未知の地域 '+world.regions[ni].name+'（'+world.regions[ni].terrain+'）を発見した',wt);
-     addMemory(cr,'初めて見た景色：'+world.regions[ni].name+'（'+world.regions[ni].terrain+'）',wt);
-     add('discovery',cr.name+'が新しい地域 '+world.regions[ni].name+'（'+world.regions[ni].terrain+'）を発見した',wt);
-     bumpTrait(cr,'curiosity',wt);if(cr.id==='sora-01')world.lastDiscoveryDay=p.day;lifeEvent(cr,'discovery',3,'新しい地域を発見した：'+world.regions[ni].name+'（'+world.regions[ni].terrain+'）',p.day);
+     if(!cr.transit){
+      var td1=Math.max(1,Math.round(regionDist(cr.region,ni)/6));
+      cr.transit={to:ni,from:cr.region,daysLeft:td1,total:td1,kind:'explore'};cr.state='遠征中';
+      logLife(cr,'未知の地域を目指して遠征に出発した（約'+td1+'日の行程）',wt);
+      if(grp)for(var gv2=0;gv2<grp.memberIds.length;gv2++){var gm2=findLife(grp.memberIds[gv2]);if(gm2&&gm2.id!==cr.id&&gm2.alive!==false&&gm2.region===cr.region&&!gm2.transit&&Math.random()<0.5){gm2.transit={to:ni,from:gm2.region,daysLeft:td1,total:td1,kind:'explore'};gm2.state='遠征中';logLife(gm2,cr.name+'と共に遠征に出発した',wt)}}
+      for(var fm2=0;fm2<world.life.length;fm2++){var fk=world.life[fm2];if(fk.alive!==false&&fk.parents&&fk.parents.indexOf(cr.id)>=0&&stageOf(fk)==='幼体'&&fk.region===cr.region&&!fk.transit&&Math.random()<0.5){fk.transit={to:ni,from:fk.region,daysLeft:td1,total:td1,kind:'explore'};fk.state='遠征中';logLife(fk,'親の'+cr.name+'について遠征に出発した',wt)}}
+     }
     }else if(disc2.length){
      var di=disc2[Math.floor(Math.random()*disc2.length)];
      if(cr.id==='sora-01'){var slB=world.soraLife;
@@ -1395,6 +1398,33 @@ function latestImportant(){
  return null;
 }
 function regionDist(a,b){var ra=world.regions[a],rb=world.regions[b];if(!ra||!rb||!isNum(ra.x)||!isNum(rb.x)||!isNum(ra.y)||!isNum(rb.y))return 999;var dx=ra.x-rb.x,dy=(ra.y-rb.y)*1.5;return Math.sqrt(dx*dx+dy*dy)}
+function transitText(cr){if(!cr.transit)return null;if(cr.transit.kind==='return')return '帰還中：'+(world.regions[cr.transit.to]?world.regions[cr.transit.to].name:'')+'へ戻っています（あと約'+cr.transit.daysLeft+'日）';return '遠征中：未知の地域を目指して移動しています（到着まで約'+cr.transit.daysLeft+'日）'}
+function dailyTransit(p,wt){
+ world.life.forEach(function(cr){
+  if(!cr.transit)return;
+  if(cr.alive===false){cr.transit=null;return}
+  var tr=cr.transit;tr.daysLeft--;
+  cr.hunger=clamp(cr.hunger+8,0,100);cr.fatigue=clamp(cr.fatigue+6,0,100);
+  if(tr.kind==='explore'&&(cr.hunger>=92||cr.hp<=25)&&tr.daysLeft>0&&Math.random()<0.5){
+   var back=Math.max(1,tr.total-tr.daysLeft);
+   cr.transit={to:tr.from,from:tr.to,daysLeft:back,total:back,kind:'return'};
+   logLife(cr,'遠征を断念し、帰還の途についた（食料・体力の限界）',wt);addMemory(cr,'遠征を諦めて引き返した',wt);return;
+  }
+  if(tr.daysLeft>0)return;
+  var dest=tr.to;cr.transit=null;
+  if(tr.kind==='return'){cr.region=dest;cr.state='休息中';arriveRegion(cr,wt);logLife(cr,world.regions[dest].name+'へ帰還した',wt);return}
+  cr.region=dest;var r=world.regions[dest];
+  if(!r.discovered){r.discovered=true;r.foundBy=cr.id;r.foundDay=p.day;
+   if(world.visual2)world.visual2.lastDiscovery={region:dest,day:p.day,text:r.name};
+   logLife(cr,'遠征の末、未知の地域 '+r.name+'（'+r.terrain+'）を発見した',wt);
+   addMemory(cr,'初めて見た景色：'+r.name+'（'+r.terrain+'）',wt);
+   add('discovery',cr.name+'が遠征の末、新しい地域 '+r.name+'（'+r.terrain+'）を発見した',wt,cr.id,null,{description:'未知の地域への遠征による発見',targetIds:[cr.id]});
+   bumpTrait(cr,'curiosity',wt);if(cr.id==='sora-01')world.lastDiscoveryDay=p.day;
+   lifeEvent(cr,'discovery',3,'遠征の末、新しい地域を発見した：'+r.name+'（'+r.terrain+'）',p.day);
+  }else logLife(cr,world.regions[dest].name+'へ到着した',wt);
+  cr.state='探索中';arriveRegion(cr,wt);
+ });
+}
 function frontierRegions(){var un=[],i,j;for(i=0;i<world.regions.length;i++)if(!world.regions[i].discovered)un.push(i);if(!un.length)return un;var dmin=un.map(function(u){var m=999;for(j=0;j<world.regions.length;j++)if(world.regions[j].discovered){var d=regionDist(u,j);if(d<m)m=d}return m});var mn=Math.min.apply(null,dmin);var lim=Math.max(8,mn+3);return un.filter(function(u,ix){return dmin[ix]<=lim})}
 function discoveredCount(){var n=0,i;for(i=0;i<world.regions.length;i++)if(world.regions[i].discovered)n++;return n}
 function draw(){
@@ -1874,7 +1904,7 @@ function drawLife(){
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
  skillText(cr).forEach(function(t){line(d,t)});
- goalText(cr).forEach(function(t){line(d,t)});lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
+ goalText(cr).forEach(function(t){line(d,t)});var tt1=transitText(cr);if(tt1)line(d,tt1);lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
  var gp2=grudgePartner(cr);if(gp2)line(d,'対立中：'+gp2.name+'（けんかの遺恨が残っている）');
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
@@ -3607,7 +3637,7 @@ function deepLife(body,title,id){
  var rn=world.regions[cr.region]?world.regions[cr.region].name:'不明';
  line(body,'いま：'+rn+' で '+(cr.state||'活動中'));
  if(cr.emo)line(body,'感情：'+cr.emo.k+'（'+Math.round(cr.emo.v||0)+'）');
- goalText(cr).forEach(function(t){line(body,t)});lifeEventText(cr).forEach(function(t){line(body,t)});legacyText(cr).forEach(function(t){line(body,t)});
+ goalText(cr).forEach(function(t){line(body,t)});var tt2=transitText(cr);if(tt2)line(body,tt2);lifeEventText(cr).forEach(function(t){line(body,t)});legacyText(cr).forEach(function(t){line(body,t)});
  var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
  skillText(cr).forEach(function(t){line(body,t)});
  deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
@@ -3978,7 +4008,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
  ll('適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）','dim');
  skillText(cr).forEach(function(t){ll(t,'dim')});
- goalText(cr).forEach(function(t){ll(t,'dim')});lifeEventText(cr).forEach(function(t){ll(t,'dim')});legacyText(cr).forEach(function(t){ll(t,'dim')});
+ goalText(cr).forEach(function(t){ll(t,'dim')});var tt3=transitText(cr);if(tt3)ll(tt3,'dim');lifeEventText(cr).forEach(function(t){ll(t,'dim')});legacyText(cr).forEach(function(t){ll(t,'dim')});
  griefText(cr).forEach(function(t){ll(t,'dim')});
  var gp=grudgePartner(cr);if(gp)ll('対立中：'+gp.name+'（けんかの遺恨が残っている）','dim');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
