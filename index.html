@@ -85,6 +85,10 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 #newsHeadline{border:1px solid #b45309;background:#140b02;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.6;color:#fde68a}
 #townSummary{font-size:13px;color:#c9ffd2;border-bottom:1px dotted #7a4a12;padding-bottom:6px;margin-bottom:8px}
 #system .dangerpanel{border-color:#ffa332}
+.zonehead{margin-top:16px;font-size:13px;letter-spacing:2px;padding-bottom:4px}
+#sora .zonehead{color:#fcd34d;border-bottom:1px solid #8a6d1f}
+#life .miniPx{width:72px;height:54px}
+#memory .memcard{border-left:3px solid #7e4a68}
 #nav button{min-height:40px;padding:8px 4px}
 </style>
 </head>
@@ -146,12 +150,10 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 </section>
 <section id="sora">
 <div class="tabhead"><span class="th-t">SORA-01</span> <span class="th-s">PERSONAL LIFE OBSERVATION / 特別個体観測室</span><div class="th-st" id="thSt-sora"></div></div>
+<div class="zonehead">■ CURRENT LIFE / 現在の生活</div>
 <div class="panel"><h2>ACTION VIEW / 横向きの空</h2><canvas id="soraSide" width="288" height="84" style="width:288px;height:84px;image-rendering:pixelated"></canvas><div class="small">移動中の横顔。状態に合わせて歩き・眠り・食事が変わります。</div></div>
 <div class="panel"><h2>SORA-01 / 新デザイン</h2><canvas id="soraPxBig" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="small">新デザイン「三日月ツノの子」：三日月ツノ／お腹のうずまき模様／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません。</div></div>
 <div class="panel"><h2>SORA-01 / 特別個体</h2><div id="soraData"></div></div>
-<div class="panel"><h2>SORA-01の好み / FAVORITES</h2><div id="soraPrefs"></div></div>
-<div class="panel"><h2>LIFE EXPERIENCE / 経験と成長</h2><div id="soraExp"></div></div>
-<div class="panel"><h2>LIFE ALBUM / 人生アルバム</h2><canvas id="albumPx" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="row" id="albumBtns"></div><div id="albumBody"></div></div>
 <div class="panel"><h2>SORA REQUEST / SORA-01の願い</h2><div id="soraRequest"></div><div id="reqBtns"></div></div>
 <div class="panel"><h2>AI CHAT / SORA-01と会話（PHASE 6）</h2>
 <div class="small">AI回線でSORA-01と自然な言葉で話せます。OFFのときは回線を使わず、いつもの言葉で返事をします。</div>
@@ -159,6 +161,11 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <input type="text" id="aiInput" placeholder="SORA-01への言葉">
 <button id="aiSend">話す</button><button id="aiToggle">AI: ON</button><button id="aiTest">回線テスト</button>
 <div class="small" id="aiStatus"></div></div>
+<div class="zonehead">■ PERSONALITY / 性格と成長</div>
+<div class="panel"><h2>SORA-01の好み / FAVORITES</h2><div id="soraPrefs"></div></div>
+<div class="panel"><h2>LIFE EXPERIENCE / 経験と成長</h2><div id="soraExp"></div></div>
+<div class="zonehead">■ LIFE ARCHIVE / 人生の記録</div>
+<div class="panel"><h2>LIFE ALBUM / 人生アルバム</h2><canvas id="albumPx" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="row" id="albumBtns"></div><div id="albumBody"></div></div>
 <div class="panel"><h2>SORA-01 LIFE LOG</h2><div id="soraLog"></div></div>
 <div class="panel"><h2>夢レポート / DREAMS</h2><div id="soraDreams"></div></div>
 <div class="panel"><h2>MEMORY ALBUM / 思い出アルバム</h2><div class="small">SORA-01の重要な記憶をカードで振り返ります。記憶は削除・上書きしません。</div><div id="soraAlbum"></div></div>
@@ -172,7 +179,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
-<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="190"></canvas><div class="small">中心はSORA-01。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
+<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="190"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
 </section>
 <section id="news">
@@ -2921,7 +2928,7 @@ function drawLifeAlbum(){
  bd.innerHTML='';
  line(bd,'現在の姿：'+SORA_STAGES[cur].name+'（'+SORA_STAGES[cur].en+'） / 年齢 '+so.ageDays+'日 / 経験 '+soraExpCountW(sl)+'件');
  line(bd,'表示中：'+SORA_STAGES[ALBUM_VIEW].name+'の頃の姿'+(ALBUM_VIEW===cur?'（現在）':'（過去の姿 ― 現在の空には影響しません）'),'dim');
- if(j&&j.history){line(bd,'― 人生年表 ―','dim');var evs=[];j.history.forEach(function(h){evs.push({day:h.fromDay,text:'世界第'+h.fromDay+'日：'+SORA_STAGES[h.stage].name+'が始まった（年齢'+h.age+'日）'})});var ml=sl.milestones||{},mlNames={firstFriend:'初めての友達',firstAdventure:'初めての冒険・発見',firstRuins:'初めての遺跡調査',firstReunion:'初めての再会',firstFlower:'初めて花を見つけた',overcomeFear:'恐怖を乗り越えた'};for(var mk in ml){if(mk.indexOf('stage_')===0)continue;evs.push({day:ml[mk],text:'世界第'+ml[mk]+'日：'+(mlNames[mk]||mk)})}evs.sort(function(a,b){return a.day-b.day});evs.slice(0,20).forEach(function(e){line(bd,e.text)})}
+ if(j&&j.history){line(bd,'― 人生年表 ―','dim');var evs=[];j.history.forEach(function(h){evs.push({day:h.fromDay,text:'世界第'+h.fromDay+'日：'+SORA_STAGES[h.stage].name+'が始まった（年齢'+h.age+'日）'})});var ml=sl.milestones||{},mlNames={firstFriend:'初めての友達',firstAdventure:'初めての冒険・発見',firstRuins:'初めての遺跡調査',firstReunion:'初めての再会',firstFlower:'初めて花を見つけた',overcomeFear:'恐怖を乗り越えた'};for(var mk in ml){if(mk.indexOf('stage_')===0)continue;if(!isNum(ml[mk]))continue;evs.push({day:ml[mk],text:'世界第'+ml[mk]+'日：'+(mlNames[mk]||'記録された節目')})}evs.sort(function(a,b){return a.day-b.day});evs.slice(0,20).forEach(function(e){line(bd,e.text)})}
  var rels=[];world.life.forEach(function(o){if(o.id!==so.id){var sc9=Math.max(so.relations[o.id]||0,o.relations[so.id]||0);if(sc9>0)rels.push({o:o,sc:sc9})}});rels.sort(function(a,b){return b.sc-a.sc});
  if(rels.length){line(bd,'― 友達との歴史 ―','dim');rels.slice(0,5).forEach(function(r){var lm=(world.living&&world.living.social&&world.living.social.lastMet)||{};var key=so.id+'|'+r.o.id,key2=r.o.id+'|'+so.id;var ld=lm[key]!==undefined?lm[key]:lm[key2];line(bd,r.o.name+'：'+soraRelKind(so,r.o)+'（関係'+r.sc+'）'+(ld!==undefined?' / 最後に会った日：世界第'+ld+'日':''))})}
  drawAlbumPx();
