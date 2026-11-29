@@ -1316,7 +1316,10 @@ function simulate(){
    cr.hunger=clamp(cr.hunger+2+((reg.crowd>0&&cr.id!=='sora-01')?1:0),0,100);
    if(cr.state==='睡眠中'){cr.fatigue=clamp(cr.fatigue-12,0,100);cr.hunger=clamp(cr.hunger-1,0,100)}
    else cr.fatigue=clamp(cr.fatigue+2,0,100);
-   cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:1),10,100);
+   var cStress=false;
+   if(cr.id!=='sora-01'){var rT2=regionTemp(p,reg),pfT2=tempPrefOf(cr.species);cStress=(pfT2==='寒冷'&&rT2>=22)||(pfT2==='暑熱'&&rT2<=6)||(pfT2===''&&(rT2<=-4||rT2>=34))}
+   cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:(cStress?0:1)),10,100);
+   if(cStress)cr.hunger=clamp(cr.hunger+1,0,100);
    if(isNum(cr.fleeTo)&&cr.fleeTo!==cr.region){
     var fr2=cr.fleeTo;cr.fleeTo=null;cr.transit=null;cr.region=fr2;cr.state='探索中';
     logLife(cr,'危険を感じて'+world.regions[fr2].name+'へ逃げた',wt);
@@ -1608,6 +1611,9 @@ function draw(){
  drawInfoExtras();
  drawHistDetail();
 }
+function tempPrefOf(species){var sp=species||'';while(sp.indexOf('シン')===0)sp=sp.slice(2);if(sp==='ユキフクロ')return '寒冷';if(sp==='スナトビ'||sp==='ミズトカゲ'||sp==='イワガメモドキ')return '暑熱';return ''}
+function regionTemp(p,r){var clim=[-2,0,2,1][(p.year-1)%world.seed.calendar.climateCycleYears];var longC=Math.sin(p.day/(world.seed.calendar.daysPerSeason*40)*6.283)*2;return Math.round(SEASON_TEMP[p.seasonIdx]+clim+longC)+(r.tempOff||0)}
+function climateText(cr){var pf=tempPrefOf(cr.species);return pf?('気候適性：'+pf+'に適応'):''}
 function aptitudeOf(cr){var ps=cr.personality||{};var cand=[['建築家',(ps.creativity||0)+(ps.challenge||0)],['芸術家',(ps.creativity||0)+(ps.playfulness||0)],['研究者',(ps.curiosity||0)+(ps.patience||0)],['農夫',(ps.patience||0)+(ps.kindness||0)],['探索者',(ps.adventurous||0)+(ps.curiosity||0)],['守り手',(ps.caution||0)+(ps.territorial||0)]];cand.sort(function(a,b){return b[1]-a[1]});return cand[0][0]}
 function groupAptText(g){var cnt={};(g.memberIds||[]).forEach(function(id){var o=findLife(id);if(o&&o.alive!==false){var a=aptitudeOf(o);cnt[a]=(cnt[a]||0)+1}});var ks=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,2);return ks.length?(' ／ 適性：'+ks.map(function(k){return k+'×'+cnt[k]}).join('・')):''}
 function grudgePartner(cr){var S=world.living&&world.living.social;if(!S||!S.grudge)return null;for(var k in S.grudge){var pp=k.split('|');if(pp[0]===cr.id||pp[1]===cr.id){var o=findLife(pp[0]===cr.id?pp[1]:pp[0]);if(o)return o}}return null}
@@ -1946,6 +1952,7 @@ function drawLife(){
  ['名前：'+cr.name+' / 種族：'+cr.species,'性別：'+sexOf(cr)+' / 体格：'+sizeOf(cr)+'%（80=小柄〜120=大柄）','年齢：'+cr.ageDays+'日（'+stageOf(cr)+' / 第'+(cr.generation||1)+'世代）'+(cr.alive===false?' / 死亡（'+cr.deathDay+'日目）':'')+' / 体力：'+cr.hp,'訪れた地域：'+(cr.visited?cr.visited.length:1)+'地域','空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state,'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial),'記憶：'+cr.memories.length+'件'].forEach(function(t){line(d,t)});
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
+ var ct0=climateText(cr);if(ct0)line(d,ct0);
  skillText(cr).forEach(function(t){line(d,t)});
  goalText(cr).forEach(function(t){line(d,t)});var tt1=transitText(cr);if(tt1)line(d,tt1);lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
@@ -3707,6 +3714,7 @@ function deepLife(body,title,id){
  if(cr.emo)line(body,'感情：'+cr.emo.k+'（'+Math.round(cr.emo.v||0)+'）');
  goalText(cr).forEach(function(t){line(body,t)});var tt2=transitText(cr);if(tt2)line(body,tt2);lifeEventText(cr).forEach(function(t){line(body,t)});legacyText(cr).forEach(function(t){line(body,t)});
  var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
+ var ct1=climateText(cr);if(ct1)line(body,ct1);
  skillText(cr).forEach(function(t){line(body,t)});
  deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
  var fam=[];
