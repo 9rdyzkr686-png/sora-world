@@ -3944,24 +3944,30 @@ function drawSpecies(){
 var visitSummary=null;
 function computeVisit(baseRt){
  if(!baseRt)return {first:true};
- var total=0,b=0,d=0,di=0,da=0,cu=0,heads=[],i;
+ var total=0,b=0,d=0,di=0,da=0,cu=0,eco=0,inh=0,leg=0,heads=[],soraHead=null,i;
  for(i=0;i<world.chronicle.length;i++){
   var e=world.chronicle[i];
   if(e.rt<=baseRt)continue;
   if(e.type==='system')continue;
   total++;
-  if(e.type==='birth')b++;else if(e.type==='death')d++;else if(e.type==='discovery')di++;else if(e.type==='disaster')da++;else if(e.type==='culture')cu++;
-  if(IMPORTANT[e.type])heads.push(e.text);
+  if(e.type==='birth')b++;else if(e.type==='death')d++;else if(e.type==='discovery')di++;else if(e.type==='disaster')da++;
+  else if(e.type==='culture'||e.type==='civilization'||e.type==='settlement')cu++;
+  else if(e.type==='nature'||e.type==='evolution'||e.type==='extinction')eco++;
+  else if(e.type==='inheritance')inh++;else if(e.type==='legacy')leg++;
+  if(IMPORTANT[e.type])heads.push({tier:impTier(e),rt:e.rt,text:impMark(e)+' '+e.text});
+  if(e.text&&e.text.indexOf('SORA-01')>=0&&(IMPORTANT[e.type]||impTier(e)>=2))soraHead=e.text;
  }
- return {first:false,total:total,birth:b,death:d,disc:di,dis:da,cul:cu,heads:heads.slice(-3)};
+ heads.sort(function(x,y){return y.tier-x.tier||y.rt-x.rt});
+ return {first:false,total:total,birth:b,death:d,disc:di,dis:da,cul:cu,eco:eco,inh:inh,leg:leg,heads:heads.slice(0,5).map(function(h){return h.text}),soraHead:soraHead};
 }
 function drawVisit(){
  var el=$('visitSummary');if(!el)return;el.innerHTML='';
  if(!visitSummary){line(el,'（集計中）');return}
  if(visitSummary.first){line(el,'記録開始 — 次回の観測から、前回からの変化を表示します。');return}
- line(el,'前回の観測以降の新しい記録：'+visitSummary.total+'件');
- line(el,'誕生 '+visitSummary.birth+' / 死 '+visitSummary.death+' / 発見 '+visitSummary.disc+' / 災害 '+visitSummary.dis+' / 文明・文化 '+visitSummary.cul);
- if(visitSummary.heads.length){line(el,'-- 最近の出来事 --');visitSummary.heads.forEach(function(t){line(el,t)})}
+ line(el,'前回の観測から、この惑星では '+visitSummary.total+' 件の変化が確認されました');
+ line(el,'誕生 '+visitSummary.birth+' / 死 '+visitSummary.death+' / 発見 '+visitSummary.disc+' / 災害 '+visitSummary.dis+' / 文明・文化 '+visitSummary.cul+' / 継承 '+(visitSummary.inh||0)+' / 生態 '+(visitSummary.eco||0)+' / 歴史的発見 '+(visitSummary.leg||0));
+ if(visitSummary.soraHead)line(el,'SORA-01： '+visitSummary.soraHead);
+ if(visitSummary.heads.length){line(el,'-- 主要な出来事 --');visitSummary.heads.forEach(function(t){line(el,t)})}
  else line(el,'大きな出来事はありませんでした。');
 }
 function json(){return readOnly&&!world.seed?world.raw:JSON.stringify(world)}
