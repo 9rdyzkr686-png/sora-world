@@ -3129,7 +3129,7 @@ function heightAt(tx,ty){var sw=0,sh=0,i;for(i=0;i<world.regions.length;i++){var
 function pxSideColor(t,df){if(t==='雪原')return df>=2?'#4b5563':'#9ca3af';if(t==='砂漠'||t==='海岸')return df>=2?'#b45309':'#d97706';if(t==='火山')return df>=2?'#292524':'#57534e';if(t==='森林'||t==='草原'||t==='湿地')return df>=2?'#713f12':'#4d7c0f';if(t==='洞窟')return '#292524';return df>=2?'#44403c':'#78716c'}
 function pxDrawGrounded(ctx,cr,EL){var pos=pxPos[cr.id]||pxTarget(cr);var gx=Math.max(0,Math.min(23,Math.floor(pos.x/10))),gy=Math.max(0,Math.min(14,Math.floor(pos.y/10)));var e=EL?EL[gy][gx]:0;ctx.save();ctx.translate(0,-e*PX_HSTEP);pxDrawCreature(ctx,cr);ctx.restore()}
 function terrTestRegions(){var defs=[['山脈',7,3],['雪原',21,1],['森林',12,3],['河川',15,5],['砂漠',21,4],['森林',7,6],['草原',3,5],['湿地',2,8],['湖',19,7],['草原',12,8],['洞窟',2,9],['海岸',22,9]];return defs.map(function(d,i){return {name:'テスト'+d[0],terrain:d[0],x:d[1],y:d[2],discovered:true,waterLevel:50,water:50,vegetation:50,food:50,danger:0,tempOff:0,points:[]}})}
-function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=4){e=5-d;if(y>5)e=Math.max(0,e-(y-5))}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x===15||x===16)e=0;else if(x===14||x===17)e=Math.min(e,1);r.push(e)}E.push(r)}return E}
+function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=4){e=5-d;if(y>5)e=Math.max(0,e-(y-5))}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x>=10&&x<=14&&y>=8&&y<=12)e=Math.max(e,Math.max(0,2-(y-8)*0.5));if(x===15||x===16)e=0;else if(x===14||x===17)e=Math.min(e,1);r.push(e)}E.push(r)}return E}
 function drawPxWorld(){
  var cv=$('pxWorld');if(!cv||!world||!world.regions)return;
  var wt=elapsedNow(),p=parts(wt),wx=weatherFor(p.day,p.seasonIdx);
@@ -3151,7 +3151,10 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   var pal=PX_TER[hasS?'集落':terr]||PX_TER['草原'];
   var h=idHash(tx+'_'+ty+'_'+ri2);
   var e=EL[ty][tx],eS=(ty<14)?EL[ty+1][tx]:0,eE=(tx<23)?EL[ty][tx+1]:0;
-  if(e-eS>0.22){var df=e-eS,fy=ty*10-e*PX_HSTEP+10,fh=df*PX_HSTEP;ctx.fillStyle=pxSideColor(terr,df>=1.4?2:1);ctx.fillRect(tx*10,fy,10,fh);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx*10,fy,10,1);if(fh>=4){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10,fy+Math.floor(fh/2),10,Math.ceil(fh/2))}if(df>=1.4){ctx.fillStyle='rgba(0,0,0,0.30)';for(var sf=2;sf<fh-1;sf+=3)ctx.fillRect(tx*10,fy+sf,10,1)}}
+  if(e-eS>0.22){var df=e-eS,fy=ty*10-e*PX_HSTEP+10,fh=df*PX_HSTEP;ctx.fillStyle=pxSideColor(terr,df>=1.4?2:1);ctx.fillRect(tx*10,fy,10,fh);
+  if(vq()!=='lite'&&fh>=4){var segW=(h%2===0)?5:3,segX=0,segI=0;while(segX<10){var swd=Math.min(segW,10-segX),sadj=((idHash(tx+'sg'+segI+'_'+ty)%3)-1);if(segI%2===1){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(tx*10+segX,fy,swd,fh)}if(sadj!==0){ctx.fillStyle=pxSideColor(terr,df>=1.4?2:1);if(sadj>0)ctx.fillRect(tx*10+segX,fy+fh,swd,1);else{ctx.fillStyle='#020617';ctx.fillRect(tx*10+segX,fy+fh-1,swd,1)}}segX+=segW;segI++}}
+  ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx*10,fy,10,1);if(fh>=4){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10,fy+Math.floor(fh/2),10,Math.ceil(fh/2))}if(df>=1.4){ctx.fillStyle='rgba(0,0,0,0.30)';for(var sf=2;sf<fh-1;sf+=3)ctx.fillRect(tx*10,fy+sf,10,1);if(vq()!=='lite'&&fh>=5){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(tx*10+2+(h%5),fy+1,1,fh-2);ctx.fillRect(tx*10+6-(h%3),fy+2,1,Math.max(1,fh-4))}}else if(vq()!=='lite'&&fh>=3){ctx.fillStyle='rgba(255,255,255,0.10)';for(var dr=1;dr<fh-1;dr+=2)ctx.fillRect(tx*10+((dr*3+(h%4))%7),fy+dr,3,1)}
+  if((terr==='草原'||terr==='森林')&&df>=0.8){ctx.fillStyle=pal[1];ctx.fillRect(tx*10,fy-1,10,2);ctx.fillStyle=pal[0];ctx.fillRect(tx*10+((h%3)),fy-1,3,1)}}
   if(eE<e-0.22){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(tx*10+9,ty*10-e*PX_HSTEP,1,10)}
   ctx.save();ctx.translate(0,-e*PX_HSTEP);
   ctx.fillStyle=(h%5===0)?pal[1]:pal[0];ctx.fillRect(tx*10,ty*10,10,10);
@@ -3168,6 +3171,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   if(terr==='森林'||terr==='遺跡周辺'){if(h%3===0){if(h%9===0){ctx.fillRect(tx*10+4,ty*10,2,6)}else{ctx.fillRect(tx*10+3,ty*10+1,4,5);ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(tx*10+3,ty*10+1,2,2)}ctx.fillStyle='#78350f';ctx.fillRect(tx*10+4,ty*10+6,2,3)}}
   else if(terr==='草原'){if(h%4===0)ctx.fillRect(tx*10+2,ty*10+6,1,3);if(h%11===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(tx*10+6,ty*10+4,2,2)}}
   else if(terr==='湖'||terr==='河川'||terr==='海岸'){if((h+pxFrame)%4===0)ctx.fillRect(tx*10+2,ty*10+4,5,1)} /* 水面の揺れ */
+  if((terr==='湖'||terr==='河川'||terr==='海岸')&&ty>0&&EL[ty-1][tx]>0.35){ctx.fillStyle='rgba(217,180,110,0.55)';ctx.fillRect(tx*10,ty*10,10,1);ctx.fillStyle='rgba(186,230,253,0.45)';ctx.fillRect(tx*10,ty*10+1,10,2)} /* 湖岸の浅瀬 */
   else if(terr==='山脈'||terr==='火山'){if(h%3===0){ctx.fillRect(tx*10+2,ty*10+2,6,6)}}
   else if(terr==='雪原'){if(h%4===0)ctx.fillRect(tx*10+3,ty*10+3,2,2)}
   else if(terr==='砂漠'){if(h%5===0)ctx.fillRect(tx*10+1,ty*10+7,7,1)}
