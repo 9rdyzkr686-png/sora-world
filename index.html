@@ -79,6 +79,12 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 #space .tabhead{border-color:#67e8f9}#space .tabhead .th-t{color:#67e8f9}
 #replay .tabhead{border-color:#fda4af}#replay .tabhead .th-t{color:#fda4af}
 #system .tabhead{border-color:#94a3b8}#system .tabhead .th-t{color:#94a3b8}
+#planetMeters{border-top:1px dotted #1d5c2e;margin-top:6px;padding-top:6px;font-size:13px;color:#c9ffd2}
+.maplegend{margin-top:6px;font-size:11px;color:#42b45a;line-height:1.9}
+.maplegend .lg{display:inline-block;width:9px;height:9px;margin:0 3px 0 8px;border:1px solid #14532d}
+#newsHeadline{border:1px solid #b45309;background:#140b02;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.6;color:#fde68a}
+#townSummary{font-size:13px;color:#c9ffd2;border-bottom:1px dotted #7a4a12;padding-bottom:6px;margin-bottom:8px}
+#system .dangerpanel{border-color:#ffa332}
 #nav button{min-height:40px;padding:8px 4px}
 </style>
 </head>
@@ -120,7 +126,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 </section>
 <section id="map">
 <div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
-<div class="panel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" class="bigcv" width="288" height="120"></canvas><div class="small">地図をタップすると地域の詳細を表示します。☾=SORA-01 / 家=集落 / 柱=遺跡</div><div id="mapDetail"></div></div>
+<div class="panel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" class="bigcv" width="288" height="120"></canvas><div class="small">地図をタップすると地域の詳細を表示します。☾=SORA-01 / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><canvas id="regionPx" class="bigcv" width="288" height="216"></canvas><div class="row"><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORA-01の地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
 <div class="panel"><h2>PLANET MAP / 地域・探索</h2><div id="mapList"></div></div>
@@ -128,7 +134,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 </section>
 <section id="town">
 <div class="tabhead"><span class="th-t">TOWN</span> <span class="th-s">CIVILIZATION OBSERVATION / 文明観測・都市資料室</span><div class="th-st" id="thSt-town"></div></div>
-<div class="panel"><h2>TOWN / 町の記録</h2><div id="townBody"></div></div>
+<div class="panel"><h2>TOWN / 町の記録</h2><div id="townSummary"></div><div id="townBody"></div></div>
 </section>
 <section id="life">
 <div class="tabhead"><span class="th-t">LIFE</span> <span class="th-s">LIFE ENCYCLOPEDIA / 生命図鑑・生物研究室</span><div class="th-st" id="thSt-life"></div></div>
@@ -171,7 +177,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 </section>
 <section id="news">
 <div class="tabhead"><span class="th-t">NEWS</span> <span class="th-s">PLANETARY NEWS CENTER / 惑星ニュース速報室</span><div class="th-st" id="thSt-news"></div></div>
-<div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsList"></div></div>
+<div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsHeadline"></div><div id="newsList"></div></div>
 <div class="panel"><h2>AI NEWS / AIによる惑星解説</h2><button id="aiNewsBtn">AIに惑星の今を解説してもらう</button><div id="aiNewsOut"></div></div>
 </section>
 <section id="history">
@@ -217,7 +223,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>BACKUP / 書き出し</h2>
 <button id="export">JSONを書き出す</button><button id="show">テキストで表示</button>
 <textarea id="out" readonly style="display:none"></textarea></div>
-<div class="panel"><h2>RESTORE / 読み込み</h2>
+<div class="panel dangerpanel"><h2>RESTORE / 読み込み（注意）</h2>
 <div class="small">同じ惑星のデータは、不足している記録だけを追加します。今の生命・地域の状態は保持します（歴史のみ追加）。</div>
 <input type="file" id="file" accept=".json,application/json">
 <textarea id="in" placeholder="またはJSONを貼り付け"></textarea>
@@ -1394,6 +1400,18 @@ function draw(){
  drawSaveInfo();
  drawIntegrity();
  drawTabHeads();
+ drawInfoExtras();
+}
+var IX_LAST={};
+function ixSet(id,txt){var el=$(id);if(el&&IX_LAST[id]!==txt){IX_LAST[id]=txt;el.textContent=txt}}
+function drawInfoExtras(){
+ if(!world||!world.chronicle)return;
+ if(secActive('news')){var hd=$('newsHeadline');if(hd){var best=null,bi=-1,i,e;
+   for(i=world.chronicle.length-1;i>=0;i--){e=world.chronicle[i];var t=impTier(e);if(t===3){best=e;bi=3;break}if(t===2&&!best){best=e;bi=2}}
+   var key=best?('h'+best.id+bi):'none';
+   if(IX_LAST.nh!==key){IX_LAST.nh=key;hd.innerHTML='';if(best){line(hd,(bi===3?'★★★ 歴史級ヘッドライン':'★★ 重要ヘッドライン'),'imp'+bi);line(hd,(isNum(best.wt)?'['+stamp(best.wt)+'] ':'')+best.text)}else line(hd,'重要ニュースはまだありません。','dim')}}}
+ if(secActive('town')){var sts=world.settlements||[],nb=0,ml=0,i2;for(i2=0;i2<sts.length;i2++){nb+=(sts[i2].buildings||[]).length;if((sts[i2].level||1)>ml)ml=sts[i2].level||1}
+  ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
 }
 var TH_LAST={};
 function thSet(id,txt){var el=$('thSt-'+id);if(el&&TH_LAST[id]!==txt){TH_LAST[id]=txt;el.textContent=txt}}
