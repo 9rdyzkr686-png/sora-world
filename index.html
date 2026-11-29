@@ -158,6 +158,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="life">
 <div class="tabhead"><span class="th-t">LIFE</span> <span class="th-s">LIFE ENCYCLOPEDIA / 生命図鑑・生物研究室</span><div class="th-st" id="thSt-life"></div></div>
 <div class="panel"><h2>LIFE / 生物一覧</h2><div id="lifeList"></div></div>
+<div class="panel"><h2>LIFE LEGACY / 生涯記録</h2><div id="legacyList"></div></div>
 <div class="panel"><h2>DETAIL / 個体詳細</h2><div id="lifeDetail"></div></div>
 <div class="panel"><h2>系図 / 世代と種族</h2><canvas id="famTree" class="bigcv" width="288" height="120"></canvas><div class="small">家系図：選択中の個体（未選択時は SORA-01）の親・つがい・子を表示します。実在する親子記録だけを使います。</div><div id="familyList"></div></div>
 <div class="panel"><h2>種族図鑑 / SPECIES</h2><div id="speciesCards"></div><div id="speciesList"></div></div>
@@ -291,7 +292,7 @@ function copy(o){return JSON.parse(JSON.stringify(o))}
 function isNum(n){return typeof n==='number'&&isFinite(n)}
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function valid(w){
- if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89&&w.format!==90)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
+ if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89&&w.format!==90&&w.format!==91)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
  return w.chronicle.every(function(e){return e&&typeof e.id==='string'&&typeof e.text==='string'&&isNum(e.rt)});
 }
 function merge(base,extra){
@@ -311,6 +312,11 @@ function merge(base,extra){
  base.season=Math.max(base.season,extra.season);
  return n;
 }
+function arcKey(){return 'sora_world_v1_archive_'+(world&&world.seed?world.seed.worldId:'')}
+function attachArchive(){try{var raw=get(arcKey());if(!raw)return;var arc=JSON.parse(raw);if(!arc||arc.worldId!==world.seed.worldId)return;
+ if(arc.logs)world.life.forEach(function(cr){var a=arc.logs[cr.id];if(a&&a.length>((cr.lifeLogArchive||[]).length))cr.lifeLogArchive=a});
+ if(arc.soraExp&&world.soraLife&&arc.soraExp.length>((world.soraLife.expArchive||[]).length))world.soraLife.expArchive=arc.soraExp;
+}catch(e){}}
 function save(){
  if(readOnly)return false;
  try{
@@ -321,8 +327,21 @@ function save(){
    if(s.seed.worldId!==world.seed.worldId){readOnly=true;warn('別の画面で惑星データが変わりました。再読み込みしてください。');return false}
    merge(world,s);
   }
-  put(KEY,JSON.stringify(world));return true;
- }catch(e){warn('保存できませんでした。SYSTEM画面からJSONを書き出してください。');return false}
+  world.lastSaveOk=Date.now();
+  var arc={worldId:world.seed.worldId,logs:{},soraExp:(world.soraLife&&world.soraLife.expArchive)?world.soraLife.expArchive:[]};
+  world.life.forEach(function(cr){if(cr.lifeLogArchive&&cr.lifeLogArchive.length)arc.logs[cr.id]=cr.lifeLogArchive});
+  var arcOk=true;try{put(arcKey(),JSON.stringify(arc))}catch(e3){arcOk=false}
+  if(arcOk){
+   var keepL={},keepE=null;
+   world.life.forEach(function(cr){if(cr.lifeLogArchive&&cr.lifeLogArchive.length){keepL[cr.id]=cr.lifeLogArchive;cr.lifeLogArchive=[]}});
+   if(world.soraLife&&world.soraLife.expArchive&&world.soraLife.expArchive.length){keepE=world.soraLife.expArchive;world.soraLife.expArchive=[]}
+   try{put(KEY,JSON.stringify(world))}finally{world.life.forEach(function(cr){if(keepL[cr.id])cr.lifeLogArchive=keepL[cr.id]});if(world.soraLife&&keepE)world.soraLife.expArchive=keepE}
+  }else{
+   put(KEY,JSON.stringify(world));
+   warn('アーカイブの保存に失敗しました（本体は保存済み）。SYSTEM画面からJSONを書き出してください。');
+  }
+  return true;
+ }catch(e){try{world.saveFailCount=(world.saveFailCount||0)+1}catch(e4){}warn('保存できませんでした。SYSTEM画面からJSONを書き出してください。');return false}
 }
 function add(type,text,wt,id,ref,cause){
  var e={id:id||uid(),type:type,text:text,wt:wt,rt:Date.now()};
@@ -478,6 +497,7 @@ function migrateWorld(w){
  if(w.format===87){w.format=88;initV88(w);if(w.seed)w.seed.status='v1.5-phase4-step4';w.chronicle.push({id:uid()+'-mig88',type:'system',text:'GLOBAL 2.5D PHASE 4 STEP 4へ移行した（REPLAYの出来事ボタンに重要度マークが付き、LANDSCAPE MEMORYの風景グリッドに標高の明暗が入った。あわせて風景セルの地形色が正しく描かれていなかった不具合を直した。表示のみの変更で、記録は不変）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  if(w.format===88){w.format=89;initV89(w);if(w.seed)w.seed.status='v1.5-phase5-step1';w.chronicle.push({id:uid()+'-mig89',type:'system',text:'GLOBAL 2.5D PHASE 5 STEP 1へ移行した（描画品質HIGHに専用の装飾が付いた：水面のきらめき、草原や森の小さな光、惑星の rim の光。STANDARDとHIGHの描画が実際に分かれるようになった。表示のみの変更で、世界のデータは不変）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
   if(w.format===89){w.format=90;initV90(w);if(w.seed)w.seed.status='v2.0-phaseB';w.chronicle.push({id:uid()+'-mig90',type:'system',text:'AUTONOMOUS CIVILIZATION PHASE Bへ移行した（性格に創造性・挑戦意欲・協調性を追加し、全生命に感情を持たせた。感情は行動に影響する。既存の性格・記憶・歴史はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
+ if(w.format===90){w.format=91;initV91(w);if(w.seed)w.seed.status='v2.1-legacyG';w.chronicle.push({id:uid()+'-mig91',type:'system',text:'LIFE LEGACY PHASE Gへ移行した（一般個体の日常ログは直近300件を本体に保持し、それ以前は別キー・アーカイブへ完全保存。SORA-01の詳細記録・重要イベント台帳・生涯記録・年代記はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  else if(w.format>15)initV16(w);
  return changed;
 }
@@ -485,8 +505,8 @@ function create(){
  var nowMs=Date.now(),oldTick=null,oldRec=null,recs=[],bad=false;
  oldTick=get('sora_tick');oldRec=get('sora_records');
  if(oldRec!==null){try{recs=JSON.parse(oldRec);if(Object.prototype.toString.call(recs)!=='[object Array]')throw 0}catch(e){recs=[];bad=true}}
- world={format:90,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v1.5-phase5-step1'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
- generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);
+ world={format:91,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v1.5-phase5-step1'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
+ generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);
  for(var i=recs.length-1;i>=0;i--)add('legacy','［旧Ver.0.1の記録］'+String(recs[i]),null,'legacy-'+i);
  if(oldTick!==null||oldRec!==null){
   world.legacy={tick:oldTick,records:oldRec};
@@ -564,6 +584,7 @@ function legacyText(cr){var out=[];var L=cr.legacy;if(!L)return out;
  if(L.lifeEventCount)out.push('重要イベント：'+L.lifeEventCount+'件を記録');
  return out}
 function lifeEventText(cr){var out=[];out.push('誕生した日：'+(cr.bornDay!=null?('世界第'+cr.bornDay+'日'): '未記録（記録開始前）'));
+ if(cr.lifeLogArchive&&cr.lifeLogArchive.length)out.push('アーカイブ済み日常記録：'+cr.lifeLogArchive.length+'件（別キーに完全保存）');
  if(cr.lifeEvents&&cr.lifeEvents.length){out.push('人生の重要イベント：');var evs=cr.lifeEvents.slice(-8).reverse();for(var i=0;i<evs.length;i++)out.push(' ★'+evs[i].level+' [第'+evs[i].day+'日] '+evs[i].text)}
  return out}
 function memKind(text){
@@ -796,6 +817,9 @@ function archiveLogs(){
   if(cr.lifeLog&&cr.lifeLog.length>2000){var mv=cr.lifeLog.splice(50,cr.lifeLog.length-2000);for(var i=0;i<mv.length;i++)cr.lifeLogArchive.push(mv[i])}});
  var sl=world.soraLife;if(sl){if(!sl.expArchive)sl.expArchive=[];
   if(sl.experiences&&sl.experiences.length>1500){var mv2=sl.experiences.splice(30,sl.experiences.length-1500);for(var j=0;j<mv2.length;j++)sl.expArchive.push(mv2[j])}}
+ /* LIFE LEGACY G: 一般個体は直近300件を本体に保持し、それ以前はアーカイブへ（削除なし） */
+ world.life.forEach(function(cr){if(cr.id==='sora-01')return;if(!cr.lifeLogArchive)cr.lifeLogArchive=[];
+  if(cr.lifeLog&&cr.lifeLog.length>300){var mv3=cr.lifeLog.splice(0,cr.lifeLog.length-300);for(var i3=0;i3<mv3.length;i3++)cr.lifeLogArchive.push(mv3[i3])}});
 }
 function dailyEvolution(p,wt){
  if(p.day%30!==0)return;var E=world.evolution;if(!E)return;
@@ -1422,7 +1446,7 @@ function draw(){
    if(pt.ruins.techTier){var tk=Object.keys(pt.ruins.techTier).filter(function(f){return pt.ruins.techTier[f]>=1});if(tk.length)line(ru,'　往時の技術：'+tk.map(function(f){return TECH_JP[f]+' 段階'+pt.ruins.techTier[f]}).join('、'),'dim')}
    if(pt.ruins.foundBy){var fb=findLife(pt.ruins.foundBy);line(ru,'　発見者：'+(fb?fb.name:pt.ruins.foundBy)+'（第'+(pt.ruins.foundDay||0)+'日に発見）','dim')}}})});
  if(!hasRu)line(ru,'発見された遺跡はまだありません。');
- drawObserve();drawLife();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();if(!heavySkip){drawPxWorld();drawScenePx()}
+ drawObserve();drawLife();drawLegacyList();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();if(!heavySkip){drawPxWorld();drawScenePx()}
  var stg=$('soundToggle');if(stg)stg.textContent='効果音: '+(world.soundEnabled?'ON':'OFF');var atg=$('ambientToggle');if(atg)atg.textContent='環境音: '+(world.ambientEnabled?'ON':'OFF');
  var lt=$('liteToggle');if(lt)lt.textContent='軽量表示: '+(world.liteMode?'ON':'OFF');var qtg=$('qualityToggle');if(qtg)qtg.textContent='描画品質: '+((world.visualQuality||'auto').toUpperCase());
  if(document.body&&document.body.classList)document.body.classList.toggle('lite',!!world.liteMode);
@@ -1810,6 +1834,12 @@ function drawTabHeads(){
  if(secActive('system'))thSet('system','観測状態： LIVE / データ形式 v'+world.format);
 }
 function lifeRowLabel(cr){return (isFavLife(cr.id)?'★ ':'')+cr.name+'（'+cr.species+'）'+(cr.alive===false?'［死亡］':'')+' '+world.regions[cr.region].name+' / '+cr.state}
+function drawLegacyList(){var el=$('legacyList');if(!el)return;el.innerHTML='';
+ var dead=world.life.filter(function(c){return c.legacy});dead.sort(function(a,b){return (b.legacy.deathDay||0)-(a.legacy.deathDay||0)});
+ if(!dead.length){line(el,'まだ生涯記録はありません。個体が生涯を終えたとき、その人生の記録がここに永久に残ります。','dim');return}
+ line(el,'生涯を終えた個体：'+dead.length+'体（タップで人生ページを開きます）','dim');
+ dead.forEach(function(cr){var L=cr.legacy;var b=document.createElement('button');b.className='evbtn';b.textContent='🪦 '+L.name+'（'+L.species+'）享年'+L.ageAtDeath+'日齢 ― '+L.summary;b.onclick=(function(id){return function(){openDeep('life',id)}})(cr.id);el.appendChild(b)});
+}
 function drawLife(){
  var ll=$('lifeList');
  if(heavySkip&&ll.children.length===world.life.length){
@@ -2447,6 +2477,7 @@ function regionElevAvg(ri,terr){var sum=0,n=0;for(var gy=0;gy<12;gy++)for(var gx
 function elevLabel(ri,terr){var avg=regionElevAvg(ri,terr);return avg<0.5?'低地':(avg<1.2?'なだらかな丘陵':(avg<1.9?'高地':'山岳地帯'))}
 function pxShadow(ctx,x,y,w){ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(x,y,w,2)}
 function initV89(w){initV88(w);if(!w.visual6)w.visual6={};w.visual6.highDecor=true}
+function initV91(w){initV90(w);var n=0,m=0;if(w.life)for(var i=0;i<w.life.length;i++)n+=((w.life[i].lifeLogArchive||[]).length);if(w.soraLife)m=((w.soraLife.expArchive||[]).length);w.archiveMigrated={lifeLogArchive:n,expArchive:m}}
 function initV90(w){initV89(w);if(w.life)for(var i=0;i<w.life.length;i++){fillPersonality(w.life[i],w.life);if(!w.life[i].emo)w.life[i].emo={k:'安心',v:50}}}
 function initV88(w){initV87(w);if(!w.visual6)w.visual6={};w.visual6.replayMarks=true}
 function initV87(w){initV86(w);if(!w.visual6)w.visual6={};w.visual6.spaceShade=true}
@@ -2550,7 +2581,23 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  line(el,'歴史の記録：'+world.chronicle.length+' 件 ／ 生命の記録：'+logTot+' 件 ／ SORA-01の経験：'+expTot+' 件');
  line(el,'アーカイブ保管中：'+arcTot+' 件（アーカイブは保管専用で、削除された記録はありません）');
  if(bytes>3500000)line(el,'⚠ 容量が大きくなっています。BACKUPからJSONを書き出して手元に保管してください。');
- else line(el,'保存状態：正常','dim')}
+ else line(el,'保存状態：正常','dim');
+ /* LIFE LEGACY H: DATA OBSERVATORY */
+ line(el,'【DATA OBSERVATORY】');
+ var kb=function(b){return (b/1024).toFixed(1)+' KB'};
+ var mainB=0,arcB=0;try{var rk=get(KEY);if(rk)mainB=unescape(encodeURIComponent(rk)).length;var ra=get(arcKey());if(ra)arcB=unescape(encodeURIComponent(ra)).length}catch(e){}
+ line(el,'本体キー：'+kb(mainB)+' ／ アーカイブキー：'+kb(arcB)+' ／ 合計：'+kb(mainB+arcB));
+ var evTot=0,legN=0,aliveN=0,deadN=0;world.life.forEach(function(cr){evTot+=(cr.lifeEvents?cr.lifeEvents.length:0);if(cr.legacy)legN++;if(cr.alive===false)deadN++;else aliveN++});
+ line(el,'個体：'+world.life.length+'体（生存 '+aliveN+' ／ 死亡 '+deadN+'）／ 重要イベント台帳：'+evTot+' 件 ／ 生涯記録：'+legN+' 件');
+ var sh=world.sizeHist||[];var rate=0;
+ if(sh.length>=2){var f=sh[0],l=sh[sh.length-1];if(l.day>f.day)rate=(l.records-f.records)/(l.day-f.day)}
+ if(rate>0){var bpr=bytes/Math.max(1,recordCount());var proj=function(d){return kb(bytes+rate*d*bpr)};
+  line(el,'増加率：約 '+rate.toFixed(1)+' 件/日（実測・直近'+(sh[sh.length-1].day-sh[0].day)+'日間）');
+  line(el,'容量予測：+30日 '+proj(30)+' ／ +180日 '+proj(180)+' ／ +1000日 '+proj(1000)+'（現在の増加率が続く場合の推定）');
+ }else line(el,'増加率：計測中（数日観測すると予測が表示されます）','dim');
+ line(el,'最終保存成功：'+(world.lastSaveOk?new Date(world.lastSaveOk).toLocaleString():'記録なし')+' ／ 保存失敗（累計）：'+(world.saveFailCount||0)+' 件');
+ if(world.archiveMigrated)line(el,'アーカイブ移行（format 91）：日常ログ '+world.archiveMigrated.lifeLogArchive+' 件 ／ SORA経験 '+world.archiveMigrated.expArchive+' 件を移行時に確認','dim');
+}
 function initV55(w){initV54(w);if(!w.visual6)w.visual6={};w.visual6.townLife=true}
 function initV54(w){initV53(w);if(!w.visual6)w.visual6={};w.visual6.groupMove=true}
 function initV53(w){initV52(w);if(!w.visual6)w.visual6={};w.visual6.soraLife2=true}
@@ -4221,11 +4268,13 @@ function initV8(w){
 }
 function speciesCount(){var sp={};world.life.forEach(function(cr){sp[cr.species]=1});var n=0;for(var k in sp)n++;return n}
 function ecoScore(){var veg=0,wat=0;world.regions.forEach(function(r){veg+=r.vegetation||0;wat+=r.waterLevel||0});return clamp(Math.round((veg/world.regions.length)*0.4+(wat/world.regions.length)*0.3+speciesCount()*2+aliveCount()*0.5),0,100)}
+function recordCount(){var n=world.chronicle?world.chronicle.length:0;world.life.forEach(function(cr){n+=(cr.lifeLog?cr.lifeLog.length:0)+(cr.lifeLogArchive?cr.lifeLogArchive.length:0)+(cr.memories?cr.memories.length:0)+(cr.lifeEvents?cr.lifeEvents.length:0)});if(world.soraLife)n+=(world.soraLife.experiences||[]).length+(world.soraLife.expArchive||[]).length;return n}
 function pushSnap(p){
  if(!world.statsSnaps)world.statsSnaps=[];
  var last=world.statsSnaps[world.statsSnaps.length-1];
  if(last&&last.day===p.day)return;
  world.statsSnaps.push({day:p.day,alive:aliveCount(),species:speciesCount(),discovered:discoveredCount(),settlements:world.settlements.length,eco:ecoScore()});
+ if(!world.sizeHist)world.sizeHist=[];var shl=world.sizeHist[world.sizeHist.length-1];if(!shl||shl.day!==p.day){world.sizeHist.push({day:p.day,records:recordCount()});while(world.sizeHist.length>400)world.sizeHist.shift()}
  while(world.statsSnaps.length>120)world.statsSnaps.shift();
 }
 function barStr(v,max){var n=Math.round(clamp(v,0,max)/max*10),s='',i;for(i=0;i<10;i++)s+=i<n?'█':'-';return '['+s+']'}
@@ -4330,15 +4379,16 @@ function init(){
    readOnly=true;warn('保存データを読めません。上書きを防ぐため停止しました。SYSTEM画面で原文を書き出せます。');
    world={raw:raw};
   }
-  if(world&&world.seed&&world.format<90){
+  if(world&&world.seed&&world.format<91){
    try{put(BAK+'_pre_v'+(world.format+1),raw)}catch(e2){}
    migrated=migrateWorld(world);
   }else if(world&&world.seed){
-   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);
+   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);
   }
  }else{
   try{create()}catch(e){readOnly=true;world={raw:''};warn('保存領域を使えないため起動できません。')}
  }
+ if(world&&world.seed)attachArchive();
  Array.prototype.forEach.call($('nav').children,function(b){b.onclick=function(){
   beep(660,0.06,0);
   Array.prototype.forEach.call($('nav').children,function(x){x.className=''});
