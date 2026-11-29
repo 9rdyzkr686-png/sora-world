@@ -168,8 +168,11 @@ section.active{animation:tabin .12s steps(2)}
 <button id="aiSend">話す</button><button id="aiToggle">AI: ON</button><button id="aiTest">回線テスト</button>
 <div class="small" id="aiStatus"></div></div>
 <div class="zonehead">■ PERSONALITY / 性格と成長</div>
+<div class="panel"><h2>PERSONALITY CHART / 性格チャート</h2><canvas id="soraTrait" class="bigcv" width="288" height="104"></canvas><div class="small">性格は記録された人格データ（0〜100）そのままの表示です。観測のために性格を変えることはありません。</div></div>
 <div class="panel"><h2>SORA-01の好み / FAVORITES</h2><div id="soraPrefs"></div></div>
 <div class="panel"><h2>LIFE EXPERIENCE / 経験と成長</h2><div id="soraExp"></div></div>
+<div class="zonehead">■ RELATIONSHIPS / 関係</div>
+<div class="panel"><h2>RELATIONSHIPS / 家族と友人</h2><div id="soraRels"></div></div>
 <div class="zonehead">■ LIFE ARCHIVE / 人生の記録</div>
 <div class="panel"><h2>LIFE ALBUM / 人生アルバム</h2><canvas id="albumPx" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="row" id="albumBtns"></div><div id="albumBody"></div></div>
 <div class="panel"><h2>SORA-01 LIFE LOG</h2><div id="soraLog"></div></div>
@@ -1516,6 +1519,31 @@ function drawSora(){
  logs.forEach(function(l){line(sl,stampFull(l.wt)+' '+l.text)});
  var dr=$('soraDreams');if(dr){dr.innerHTML='';var ds=world.soraDreams||[];if(!ds.length)line(dr,'まだ夢の記録はありません。');ds.slice().reverse().forEach(function(d){line(dr,stampFull(d.wt)+' '+d.text)})}
  drawPrefs();
+ drawSoraExtras();
+}
+function drawSoraExtras(){
+ var cr=findLife('sora-01');if(!cr)return;
+ var cv=$('soraTrait');
+ if(cv&&cv.getContext){var ctx=cv.getContext('2d');if(ctx){ctx.fillStyle='#021207';ctx.fillRect(0,0,288,104);
+  var keys=['curiosity','caution','sociability','activity','territorial','independence','playfulness','patience'],y=6;
+  keys.forEach(function(k){var v=cr.personality?cr.personality[k]:undefined;if(!isNum(v))return;
+   ctx.fillStyle='#c9ffd2';ctx.font='9px monospace';ctx.fillText(TRAIT_JP[k]||k,4,y+8);
+   ctx.fillStyle='#052e16';ctx.fillRect(52,y,190,8);
+   ctx.fillStyle='#fcd34d';ctx.fillRect(52,y,Math.round(190*Math.max(0,Math.min(100,v))/100),8);
+   ctx.fillStyle='#c9ffd2';ctx.fillText(String(Math.round(v)),248,y+8);y+=12;});}}
+ var el=$('soraRels');if(!el)return;el.innerHTML='';
+ var fam=[];
+ (cr.parents||[]).forEach(function(id){var o=findLife(id);if(o)fam.push('親：'+o.name)});
+ if(cr.partner){var pt=findLife(cr.partner);if(pt)fam.push('つがい：'+pt.name)}
+ world.life.forEach(function(o){if((o.parents||[]).indexOf(cr.id)>=0)fam.push('子：'+o.name)});
+ line(el,fam.length?('家族 ― '+fam.join(' ／ ')):'家族の記録はまだありません。');
+ var rels=[];world.life.forEach(function(o){if(o.id!==cr.id){var sc9=Math.max(cr.relations[o.id]||0,o.relations[cr.id]||0);if(sc9>0)rels.push({o:o,sc:sc9})}});
+ rels.sort(function(a,b){return b.sc-a.sc});
+ if(rels.length){line(el,'― 友人・仲間（関係の強い順） ―','dim');
+  var lm=(world.living&&world.living.social&&world.living.social.lastMet)||{};
+  rels.slice(0,8).forEach(function(r){var k1=cr.id+'|'+r.o.id,k2=r.o.id+'|'+cr.id;var ld=lm[k1]!==undefined?lm[k1]:lm[k2];
+   line(el,r.o.name+'：'+soraRelKind(cr,r.o)+'（関係 '+r.sc+'）'+(ld!==undefined?' ／ 最後に会った日：世界第'+ld+'日':''))});}
+ else line(el,'友人の記録はまだありません。');
 }
 function respondRequest(label){
  var sora=findLife('sora-01'),req=world.soraRequest;
