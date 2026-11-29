@@ -877,6 +877,15 @@ function dailySpace(p,wt){
 function civRelOf(a,b){if(!world.civRel)world.civRel={};var k=[a.id,b.id].sort().join('|');if(!world.civRel[k])world.civRel[k]={score:0,trades:0,lastDay:0};return world.civRel[k]}
 function civRelLabel(sc){return sc>=60?'深い絆':sc>=30?'親しい':sc>=10?'交流あり':'わずかな交流'}
 function routeRank(rel){if(!rel||!rel.trades)return '';return rel.trades>=20?'街道':rel.trades>=8?'交易路':'細い交易路'}
+function civComponents(){var adj={},i,j;world.settlements.forEach(function(st){adj[st.id]=[]});
+ for(var k in (world.civRel||{})){var rel=world.civRel[k];if(rel.score<30)continue;var pr=k.split('|');if(adj[pr[0]]&&adj[pr[1]]){adj[pr[0]].push(pr[1]);adj[pr[1]].push(pr[0])}}
+ var seen={},comps=[];
+ world.settlements.forEach(function(st){if(seen[st.id])return;var comp=[],stack=[st.id];seen[st.id]=1;
+  while(stack.length){var cur=stack.pop();var so=world.settlements.filter(function(x){return x.id===cur})[0];if(so)comp.push(so);
+   (adj[cur]||[]).forEach(function(nx){if(!seen[nx]){seen[nx]=1;stack.push(nx)}})}
+  if(comp.length>=2)comps.push(comp)});
+ return comps}
+function sphereName(comp){var old=comp[0];comp.forEach(function(st){if((st.foundedDay||0)<(old.foundedDay||0))old=st});var cn=old.culture&&old.culture.name;if(cn)return cn.slice(-2)==='文化'?(cn+'圏'):(cn+'文化圏');return world.regions[old.region].name+'文化圏'}
 function civMigrationDaily(p,wt){
  if(world.settlements.length<2)return;
  for(var si=0;si<world.settlements.length;si++){var st=world.settlements[si];civEnsure(st);
@@ -904,6 +913,14 @@ function civMigrationDaily(p,wt){
    if((isPartner||isKid)&&c.home===st.region&&Math.random()<0.7){c.home=dest.region;c.region=dest.region;c.transit=null;c.fleeTo=null;logLife(c,mv.name+'とともに'+toName+'へ移住した',wt);famNames.push(c.name)}});
   add('culture','移住：'+mv.name+' が '+fromName+' から '+toName+' へ移住した'+(famNames.length?('（家族 '+famNames.join('・')+' もともに）'):''),wt,null,null,{description:'食料の苦しい集落から、交易で結ばれた豊かな集落への移住',targetIds:[mv.id]});
  }
+}
+function civSphereCheck(p,wt){
+ var comps=civComponents();
+ if(!world.civSpheres)world.civSpheres={};
+ comps.forEach(function(comp){if(comp.length<3)return;
+  var ids=comp.map(function(st){return st.id}).sort(),key=ids.join('|'),dupe=false;
+  for(var sk in world.civSpheres){var mem=sk.split('|'),shared=0;mem.forEach(function(m){if(ids.indexOf(m)>=0)shared++});if(shared>=2)dupe=true}
+  if(!dupe){world.civSpheres[key]=p.day;add('culture','文化圏の成立：'+comp.map(function(st){return st.name}).join('・')+' が交易と文化の共有を通じて、一つの文化圏（'+sphereName(comp)+'）を形作り始めた',wt)}});
 }
 function tradeDaily(p,wt){
  if(world.settlements.length<2||Math.random()>=0.06)return;
@@ -1162,6 +1179,7 @@ function dailyCivilization(p,wt){
  }
  tradeDaily(p,wt);
  civMigrationDaily(p,wt);
+ if(p.day%7===0)civSphereCheck(p,wt);
  civDailyV14(p,wt);
 }
 function initSpace(w){
@@ -3462,6 +3480,19 @@ function drawCivV14(){
   for(var i=world.chronicle.length-1;i>=0&&cnt<30;i--){var e=world.chronicle[i];
    if(e.type==='culture'||e.type==='disaster'){line(ch,(isNum(e.wt)?'['+stamp(e.wt)+'] ':'')+e.text);cnt++}}
   if(!cnt)line(ch,'文明の歴史はまだ始まっていません。');
+  line(ch,'― 文明ネットワーク ―','good');
+  var nPairs=0;
+  var pairList=[];for(var ck in (world.civRel||{})){var cr2=world.civRel[ck];if(!cr2.trades)continue;var cp=ck.split('|'),ca=null,cb=null;
+   world.settlements.forEach(function(st){if(st.id===cp[0])ca=st;if(st.id===cp[1])cb=st});
+   if(ca&&cb)pairList.push({a:ca,b:cb,rel:cr2})}
+  pairList.sort(function(x,y){return y.rel.trades-x.rel.trades});
+  pairList.slice(0,8).forEach(function(pr){nPairs++;
+   var shared=0;((pr.a.culture&&pr.a.culture.words)||[]).forEach(function(w){if(w.from===pr.b.name)shared++});
+   ((pr.b.culture&&pr.b.culture.words)||[]).forEach(function(w){if(w.from===pr.a.name)shared++});
+   line(ch,pr.a.name+' ⇔ '+pr.b.name+'：'+(routeRank(pr.rel)||'交易路')+'（交易'+pr.rel.trades+'回・'+civRelLabel(pr.rel.score)+(shared?('・共有された言葉 '+shared):'')+'）')});
+  if(!nPairs)line(ch,'交易路はまだありません。','dim');
+  var comps2=civComponents();
+  comps2.forEach(function(comp){line(ch,'文化圏：'+sphereName(comp)+' ― '+comp.map(function(st){return st.name}).join('・'),'good')});
  }
  var wu=$('wuList');
  if(wu){wu.innerHTML='';
