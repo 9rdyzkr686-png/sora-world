@@ -259,14 +259,14 @@ var SEASON_TEMP=[14,24,16,4];
 var RT=[['ミドリノ平原','草原',40,80,10,0],['ホシフリ森','森林',50,70,25,0],['アオミ湖','湖',95,60,15,-2],['カワセミ川','河川',90,65,10,0],['スナノ海','砂漠',5,20,35,8],['ヒカリ湿地','湿地',85,55,30,-1],['ユキノ原','雪原',60,25,30,-10],['クロイワ山','山脈',20,30,45,-6],['ナミウチ海岸','海岸',90,70,20,1],['ヒミツ洞窟','洞窟',30,15,55,-3],['カエンの山','火山',10,10,80,10],['コダイの森','遺跡周辺',45,50,40,-1]];
 var SPECIES=['モフリス','カゼトビ','ミズトカゲ','ホシミミ','イワガメモドキ','ユキフクロ','スナトビ','ヒカリドリ','カワセミドリ','ヨルモグ','ハナトゲ'];
 var NAMES=['ポコ','ミル','タロ','ノノ','ピコ','ルル','モモ','ココ','フワ','ゴン','ペロ','ヌヌ','ワワ','キキ','トト','ムム','レレ','ジジ','ソラミ','チビタ'];
-var IMPORTANT={world:1,nature:1,system:1,discovery:1,meeting:1,legacy:1,disaster:1,birth:1,death:1,culture:1,request:1,ai:1,summary:1};
+var IMPORTANT={world:1,nature:1,system:1,discovery:1,meeting:1,legacy:1,disaster:1,birth:1,death:1,culture:1,request:1,ai:1,summary:1,inheritance:1};
 var SP_ROLE={'モフリス':'草食','カゼトビ':'肉食','ミズトカゲ':'肉食','ホシミミ':'草食','イワガメモドキ':'草食','ユキフクロ':'肉食','スナトビ':'雑食','ヒカリドリ':'雑食','カワセミドリ':'肉食','ヨルモグ':'分解者','ハナトゲ':'草食'};
 var DISC_STAGES=['未知','存在の兆候','発見','調査中','一部解明','詳細解明'];
 function discStage(pt,r){if(!pt||!pt.found)return r&&r.discovered?DISC_STAGES[1]:DISC_STAGES[0];var st=pt.ruins?(pt.ruins.study||0):0;if(!pt.ruins)return DISC_STAGES[2];if(st<=0)return DISC_STAGES[2];if(st<50)return DISC_STAGES[3];if(st<100)return DISC_STAGES[4];return DISC_STAGES[5]}
 function genOf(cr,seen){if(!cr||!cr.parents||!cr.parents.length)return 1;seen=seen||{};if(seen[cr.id])return 1;seen[cr.id]=1;var g=1;cr.parents.forEach(function(pid){var pp=findLife(pid);if(pp)g=Math.max(g,genOf(pp,seen)+1)});return Math.min(g,99)}
 function roleOf(species){if(SP_ROLE[species])return SP_ROLE[species];var opts=['草食','雑食','肉食','分解者'];return opts[idHash(species||'')%4]}
 var IMP3={world:1,legacy:1,disaster:1,extinction:1,journey:1,evolution:1,milestone:1};
-var IMP2={birth:1,death:1,discovery:1,culture:1,summary:1,civilization:1,settlement:1,relationship:1,family:1,rare:1,crisis:1,battle:1};
+var IMP2={birth:1,death:1,discovery:1,culture:1,summary:1,civilization:1,settlement:1,relationship:1,family:1,rare:1,crisis:1,battle:1,inheritance:1};
 function impTier(e){if(!e||!e.type)return 1;if(IMP3[e.type])return 3;if(IMP2[e.type])return 2;return 1}
 function impMark(e){var t=impTier(e);return t===3?'★★★ 歴史級｜':t===2?'★★ 重要｜':''}
 var world=null,readOnly=false,limit=50,selectedLife=null,histFilter='all',histKeyword='',histYear=0,heavySkip=false,histSel=-1;
@@ -1119,6 +1119,7 @@ function dailyEcosystem(p,wt){
   var die=(dc2.ageDays>1000&&Math.random()<0.02)||(dc2.hp<=12&&Math.random()<0.05);
   if(die){dc2.alive=false;dc2.deathDay=p.day;dc2.state='死亡';
    add('death',dc2.name+'（'+dc2.species+'）が'+world.regions[dc2.region].name+'で生涯を終えた',wt);
+   checkLastBearer(dc2,p,wt);
    for(j=0;j<world.life.length;j++){var fr=world.life[j];
     if(fr.alive!==false&&fr.id!==dc2.id&&Math.max(fr.relations[dc2.id]||0,dc2.relations[fr.id]||0)>=45)addMemory(fr,'仲間との別れ：'+dc2.name,wt);
    }
@@ -1436,15 +1437,16 @@ function techDaily(st,p,wt){
  if(!st.buildings)st.buildings=[];
  if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
  if(!st.techTier)st.techTier={};
+ var LT=st.lostTech||{};
  var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
  var apt={};res.forEach(function(c){var a=aptitudeOf(c);apt[a]=(apt[a]||0)+1});
  var T=st.tech;
- if(civHas(st,'農園'))T.farm+=0.1+0.05*(apt['農夫']||0);
- if(st.buildings&&st.buildings.length)T.arch+=0.03*st.buildings.length+0.05*(apt['建築家']||0);
- if(civHas(st,'工房'))T.tool+=0.08+0.004*res.length;
- if((st.works||[]).length)T.art+=0.02*(st.works.length)+0.05*(apt['芸術家']||0);
- if(civHas(st,'学習施設')||civHas(st,'研究所'))T.record+=0.1;
- if(civHas(st,'観測所'))T.record+=0.05;
+ if(!LT.farm&&civHas(st,'農園'))T.farm+=0.1+0.05*(apt['農夫']||0);
+ if(!LT.arch&&st.buildings&&st.buildings.length)T.arch+=0.03*st.buildings.length+0.05*(apt['建築家']||0);
+ if(!LT.tool&&civHas(st,'工房'))T.tool+=0.08+0.004*res.length;
+ if(!LT.art&&(st.works||[]).length)T.art+=0.02*(st.works.length)+0.05*(apt['芸術家']||0);
+ if(!LT.record&&(civHas(st,'学習施設')||civHas(st,'研究所')))T.record+=0.1;
+ if(!LT.record&&civHas(st,'観測所'))T.record+=0.05;
  for(var k in T){T[k]=Math.round(T[k]*100)/100;
   var tier=T[k]>=50?3:T[k]>=25?2:T[k]>=10?1:0;
   if(tier>(st.techTier[k]||0)){st.techTier[k]=tier;add('culture',st.name+'で'+TECH_JP[k]+'が新しい段階に達した（'+TECH_STAGE[k][tier-1]+'）',wt,null,null,'技術の蓄積：'+TECH_JP[k]+' '+Math.floor(T[k])+'pt に到達')}}
@@ -1459,6 +1461,50 @@ function civTypeOf(st){
  return {arch:'建築発展型',farm:'自然共生型',art:'芸術発展型',record:'技術研究型',tool:'探索・交易型'}[best];
 }
 function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var scored=[];res.forEach(function(c){scored.push({c:c,sc:(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0)})});scored.sort(function(a,b){return b.sc-a.sc});if(scored.length>1&&st.lastBuilderId&&scored[0].c.id===st.lastBuilderId&&scored[1].sc>=scored[0].sc*0.6)return scored[1].c;return scored[0].c}
+function fieldOfFac(n){if(n==='農園')return 'farm';if(n==='工房'||n==='発電施設')return 'tool';if(n==='文化施設')return 'art';if(n==='学習施設'||n==='研究所'||n==='観測所')return 'record';return 'arch'}
+function skillOf(cr,f){return (cr.skills&&cr.skills[f])||0}
+function grantSkill(cr,f,amt){if(!cr.skills)cr.skills={};cr.skills[f]=Math.min(100,(cr.skills[f]||0)+amt);return cr.skills[f]}
+function skillText(cr){var out=[];if(cr.skills){var ks=[];for(var f in cr.skills)if(cr.skills[f]>=10)ks.push(TECH_JP[f]+' '+Math.round(cr.skills[f]));if(ks.length)out.push('習得した技：'+ks.join('／'))}
+ if(cr.mentor){var mn=findLife(cr.mentor.id);if(mn)out.push('師匠：'+mn.name+'（'+TECH_JP[cr.mentor.field]+'）')}
+ var ds=world.life.filter(function(c){return c.alive!==false&&c.mentor&&c.mentor.id===cr.id});if(ds.length)out.push('弟子：'+ds.map(function(c){return c.name}).slice(0,4).join('・')+(ds.length>4?' ほか'+(ds.length-4)+'体':''));
+ return out}
+function teachDaily(st,p,wt){
+ if(st.lastTeachDay&&p.day-st.lastTeachDay<2)return;
+ var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
+ if(res.length<2||Math.random()>0.45)return;
+ var teacher=null,tField=null,tSkill=0;
+ res.forEach(function(c){if(stageOf(c)==='幼体')return;for(var f in TECH_JP){var v=skillOf(c,f);if(v>tSkill){tSkill=v;teacher=c;tField=f}}});
+ if(!teacher||tSkill<25){
+  var APTF={arch:'建築家',farm:'農夫',art:'芸術家',record:'研究者',tool:'建築家'};
+  res.forEach(function(c){if(teacher||stageOf(c)==='幼体')return;for(var f2 in TECH_JP){if(((st.techTier&&st.techTier[f2])||0)>=1&&aptitudeOf(c)===APTF[f2]&&(c.ageDays||0)>=200){teacher=c;tField=f2;tSkill=25+(st.techTier[f2])*5;grantSkill(c,f2,tSkill);return}}});
+ }
+ if(!teacher)return;
+ var kids=res.filter(function(c){return c.id!==teacher.id&&(c.parents||[]).indexOf(teacher.id)>=0&&skillOf(c,tField)<tSkill});
+ var pool=res.filter(function(c){return c.id!==teacher.id&&skillOf(c,tField)<=tSkill-10});
+ var student=null,isChild=false;
+ if(kids.length){kids.sort(function(a,b){return (a.ageDays||0)-(b.ageDays||0)});student=kids[0];isChild=true}
+ else if(pool.length){pool.sort(function(a,b){return skillOf(a,tField)-skillOf(b,tField)});student=pool[0]}
+ if(!student)return;
+ st.lastTeachDay=p.day;
+ var before=skillOf(student,tField);
+ var gain=5+Math.round(tSkill/20)+((student.personality&&student.personality.curiosity>=70)?2:0);
+ var after=grantSkill(student,tField,gain);
+ logLife(student,teacher.name+'に'+TECH_JP[tField]+'を教わった',wt);
+ if(!student.mentor||student.mentor.id!==teacher.id||student.mentor.field!==tField)student.mentor={id:teacher.id,field:tField,count:1};
+ else student.mentor.count++;
+ if(isChild&&before===0)add('inheritance',teacher.name+'が子'+student.name+'に'+TECH_JP[tField]+'を教え始めた',wt,teacher.id);
+ if(student.mentor.count===3)add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);
+ if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt)}
+ if(st.lostTech&&st.lostTech[tField]&&after>=40){delete st.lostTech[tField];add('inheritance','途絶えていた'+TECH_JP[tField]+'が、'+student.name+'によって'+st.name+'に受け継がれ直した',wt,student.id)}
+}
+function checkLastBearer(dc,p,wt){
+ if(!dc.skills)return;
+ world.settlements.forEach(function(st){if(st.region!==dc.region&&st.region!==dc.home)return;
+  for(var f in TECH_JP){if((dc.skills[f]||0)<40)continue;if(!st.techTier||(st.techTier[f]||0)<1)continue;if(st.lostTech&&st.lostTech[f])continue;
+   var others=world.life.some(function(c){return c.alive!==false&&c.id!==dc.id&&(c.region===st.region||c.home===st.region)&&(c.skills&&c.skills[f]>=40)});
+   if(!others){if(!st.lostTech)st.lostTech={};st.lostTech[f]=p.day;add('inheritance',st.name+'で'+TECH_JP[f]+'の最後の担い手、'+dc.name+'が亡くなった。この技を知る者はもういない',wt,dc.id)}
+  }});
+}
 function buildNeed(st,pop){
  var has=function(n){for(var i=0;i<(st.buildings||[]).length;i++)if(st.buildings[i].name===n)return true;return false};
  for(var j=0;j<FACILITIES.length;j++){var fac=FACILITIES[j];
@@ -1509,6 +1555,7 @@ function buildDaily(st,p,wt,pop){
     st.buildings.push(nb);st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
     var hnames=(nb.helpers||[]).map(function(id){var h=findLife(id);return h?h.name:id}).join('・');
     add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt);
+    var bf=fieldOfFac(nb.name);if(bb)grantSkill(bb,bf,10);(nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)grantSkill(h,bf,4)});
     if(bb)logLife(bb,nb.name+'を建てた（理由：'+nb.need+'）',wt);
     (nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)logLife(h,nb.name+'の建設に協力した',wt)});
    }
@@ -1635,6 +1682,7 @@ function drawLife(){
  ['名前：'+cr.name+' / 種族：'+cr.species,'性別：'+sexOf(cr)+' / 体格：'+sizeOf(cr)+'%（80=小柄〜120=大柄）','年齢：'+cr.ageDays+'日（'+stageOf(cr)+' / 第'+(cr.generation||1)+'世代）'+(cr.alive===false?' / 死亡（'+cr.deathDay+'日目）':'')+' / 体力：'+cr.hp,'訪れた地域：'+(cr.visited?cr.visited.length:1)+'地域','空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state,'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial),'記憶：'+cr.memories.length+'件'].forEach(function(t){line(d,t)});
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
+ skillText(cr).forEach(function(t){line(d,t)});
  var gp2=grudgePartner(cr);if(gp2)line(d,'対立中：'+gp2.name+'（けんかの遺恨が残っている）');
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
  var kidN=[];world.life.forEach(function(k3){if(k3.parents&&k3.parents.indexOf(cr.id)>=0)kidN.push(k3.name)});
@@ -2650,6 +2698,7 @@ function drawTown(){
   var withB=bl.filter(function(b){return b.builderId});if(withB.length){var lastB=withB[withB.length-1];var boB=findLife(lastB.builderId);line(el,'建築記録： 最新は '+lastB.name+'（建築：'+(boB?boB.name:'記録なし')+' ／ 素材：'+(lastB.material||'記録なし')+(lastB.flair?' ／ 特徴：'+lastB.flair:'')+'）','dim')}
   var bcnt={};bl.forEach(function(b){if(b.builderId)bcnt[b.builderId]=(bcnt[b.builderId]||0)+1});var bks=Object.keys(bcnt);if(bks.length)line(el,'建築者たち：'+bks.map(function(id){var bo2=findLife(id);return (bo2?bo2.name:id)+'（'+bcnt[id]+'棟）'}).join('、'),'dim');
   if(st.plan){var pb=findLife(st.plan.builderId);line(el,'建築中： '+st.plan.fac+'（'+st.plan.stage+(st.plan.stage==='資材集め'?' '+st.plan.gotMat+'/'+st.plan.needMat:' '+st.plan.progress+'%')+' ／ 建築：'+(pb?pb.name:'引き継ぎ待ち')+' ／ 理由：'+st.plan.need+'）','dim')}
+  if(st.lostTech){var lk=Object.keys(st.lostTech);if(lk.length)line(el,'途絶えた技：'+lk.map(function(f){return TECH_JP[f]+'（第'+st.lostTech[f]+'日に最後の担い手を失った）'}).join('、'),'dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
@@ -2941,6 +2990,8 @@ function civEnsure(st){
  if(st.buildings)st.buildings.forEach(function(b,i){if(!b.id)b.id='b-'+st.region+'-'+(b.builtDay||0)+'-'+i});
  if(!('plan' in st))st.plan=null;
  if(!('lastBuilderId' in st))st.lastBuilderId=null;
+ if(!st.lostTech)st.lostTech={};
+ if(!('lastTeachDay' in st))st.lastTeachDay=0;
 }
 function initV14(w){
  if(!w.knowledge)w.knowledge=[];
@@ -2967,6 +3018,7 @@ function civDailyV14(p,wt){
   }
   /* 建設：必要性から計画が生まれ、資材集めと建築を経て完成する（PHASE I 自律建築） */
   buildDaily(st,p,wt,pop);
+  teachDaily(st,p,wt);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
@@ -3456,6 +3508,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  var bb=null,bs2=0;for(var oi in cr.relations){if(cr.relations[oi]>bs2){bs2=cr.relations[oi];bb=findLife(oi)}}
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
  ll('適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）','dim');
+ skillText(cr).forEach(function(t){ll(t,'dim')});
  var gp=grudgePartner(cr);if(gp)ll('対立中：'+gp.name+'（けんかの遺恨が残っている）','dim');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
  var lg=cr.lifeLog&&cr.lifeLog.length?cr.lifeLog[cr.lifeLog.length-1]:null;if(lg)ll('最近の出来事：'+(lg.text||lg),'dim');
