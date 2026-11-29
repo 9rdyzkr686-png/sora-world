@@ -250,7 +250,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>SAVE DATA / 保存状態</h2><div id="saveInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD INTEGRITY / 世界の整合性</h2><div id="integrityInfo" class="small"></div></div>
 <div class="panel"><h2>BACKUP / 書き出し</h2>
-<button id="export">JSONを書き出す</button><button id="show">テキストで表示</button>
+<button id="export">JSONを書き出す</button><button id="show">テキストで表示</button><button id="delBak">古い移行バックアップを削除する</button>
 <textarea id="out" readonly style="display:none"></textarea></div>
 <div class="panel dangerpanel"><h2>RESTORE / 読み込み（注意）</h2>
 <div class="small">同じ惑星のデータは、不足している記録だけを追加します。今の生命・地域の状態は保持します（歴史のみ追加）。</div>
@@ -317,6 +317,12 @@ function attachArchive(){try{var raw=get(arcKey());if(!raw)return;var arc=JSON.p
  if(arc.logs)world.life.forEach(function(cr){var a=arc.logs[cr.id];if(a&&a.length>((cr.lifeLogArchive||[]).length))cr.lifeLogArchive=a});
  if(arc.soraExp&&world.soraLife&&arc.soraExp.length>((world.soraLife.expArchive||[]).length))world.soraLife.expArchive=arc.soraExp;
 }catch(e){}}
+var SAVE_RECOVERED=0;
+function putWithRecovery(key,str){
+ try{put(key,str);return true}catch(e){
+  try{var bak=get(BAK);if(bak){localStorage.removeItem(BAK);try{put(key,str);SAVE_RECOVERED++;return true}catch(e2){}}}catch(e3){}
+  return false}
+}
 function save(){
  if(readOnly)return false;
  try{
@@ -330,16 +336,18 @@ function save(){
   world.lastSaveOk=Date.now();
   var arc={worldId:world.seed.worldId,logs:{},soraExp:(world.soraLife&&world.soraLife.expArchive)?world.soraLife.expArchive:[]};
   world.life.forEach(function(cr){if(cr.lifeLogArchive&&cr.lifeLogArchive.length)arc.logs[cr.id]=cr.lifeLogArchive});
-  var arcOk=true;try{put(arcKey(),JSON.stringify(arc))}catch(e3){arcOk=false}
+  var recBefore=SAVE_RECOVERED;
+  var arcOk=putWithRecovery(arcKey(),JSON.stringify(arc));
   if(arcOk){
    var keepL={},keepE=null;
    world.life.forEach(function(cr){if(cr.lifeLogArchive&&cr.lifeLogArchive.length){keepL[cr.id]=cr.lifeLogArchive;cr.lifeLogArchive=[]}});
    if(world.soraLife&&world.soraLife.expArchive&&world.soraLife.expArchive.length){keepE=world.soraLife.expArchive;world.soraLife.expArchive=[]}
-   try{put(KEY,JSON.stringify(world))}finally{world.life.forEach(function(cr){if(keepL[cr.id])cr.lifeLogArchive=keepL[cr.id]});if(world.soraLife&&keepE)world.soraLife.expArchive=keepE}
+   try{if(!putWithRecovery(KEY,JSON.stringify(world)))throw new Error('quota')}finally{world.life.forEach(function(cr){if(keepL[cr.id])cr.lifeLogArchive=keepL[cr.id]});if(world.soraLife&&keepE)world.soraLife.expArchive=keepE}
   }else{
-   put(KEY,JSON.stringify(world));
+   if(!putWithRecovery(KEY,JSON.stringify(world)))throw new Error('quota');
    warn('アーカイブの保存に失敗しました（本体は保存済み）。SYSTEM画面からJSONを書き出してください。');
   }
+  if(SAVE_RECOVERED>recBefore)world.saveRecovered=(world.saveRecovered||0)+(SAVE_RECOVERED-recBefore);
   return true;
  }catch(e){try{world.saveFailCount=(world.saveFailCount||0)+1}catch(e4){}warn('保存できませんでした。SYSTEM画面からJSONを書き出してください。');return false}
 }
@@ -2847,6 +2855,9 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  var kb=function(b){return (b/1024).toFixed(1)+' KB'};
  var mainB=0,arcB=0;try{var rk=get(KEY);if(rk)mainB=unescape(encodeURIComponent(rk)).length;var ra=get(arcKey());if(ra)arcB=unescape(encodeURIComponent(ra)).length}catch(e){}
  line(el,'本体キー：'+kb(mainB)+' ／ アーカイブキー：'+kb(arcB)+' ／ 合計：'+kb(mainB+arcB));
+ var bakB=0;try{var rb=get(BAK);if(rb)bakB=unescape(encodeURIComponent(rb)).length}catch(e){}
+ line(el,'移行バックアップ：'+kb(bakB)+(bakB?'（容量不足のとき、自動回復のために削除されることがあります）':'（なし）'),'dim');
+ if(world.saveRecovered)line(el,'自動回復：これまでに '+world.saveRecovered+' 回、古いバックアップを退かして保存を回復しました','dim');
  var evTot=0,legN=0,aliveN=0,deadN=0;world.life.forEach(function(cr){evTot+=(cr.lifeEvents?cr.lifeEvents.length:0);if(cr.legacy)legN++;if(cr.alive===false)deadN++;else aliveN++});
  line(el,'個体：'+world.life.length+'体（生存 '+aliveN+' ／ 死亡 '+deadN+'）／ 重要イベント台帳：'+evTot+' 件 ／ 生涯記録：'+legN+' 件');
  var sh=world.sizeHist||[];var rate=0;
@@ -4679,6 +4690,7 @@ function init(){
   if(world&&world.seed&&!readOnly)draw();
  }});
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
+ $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{localStorage.removeItem(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
   var a=document.createElement('a');
   if(!('download' in a)||!window.Blob||!window.URL){$('show').onclick();msg('表示された文章をすべてコピーして保存してください。');return}
