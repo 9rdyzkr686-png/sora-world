@@ -1457,6 +1457,9 @@ function civTypeOf(st){
  if(bv<3)return '発展途上（技術の芽生え）';
  return {arch:'建築発展型',farm:'自然共生型',art:'芸術発展型',record:'技術研究型',tool:'探索・交易型'}[best];
 }
+function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var best=null,bs=-1;res.forEach(function(c){var sc=(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0);if(sc>bs){bs=sc;best=c}});return best}
+function materialOf(st){var t=(st.techTier&&st.techTier.arch)||0;return t>=3?'石材と装飾':t>=2?'石と木':t>=1?'石材':'木と草'}
+function flairOf(cr){var ps=cr.personality||{};if((ps.creativity||0)>=70&&(ps.playfulness||0)>=60)return '装飾を好む';if((ps.adventurous||0)>=70)return '独創的な構造';if((ps.patience||0)>=70)return '堅実で機能的';if((ps.kindness||0)>=70)return '住む人に優しい';return '標準的'}
 function topDrive(cr){var ps=cr.personality||{};var d=[['食事',cr.hunger||0],['睡眠',cr.fatigue||0],['安全',(cr.emo&&cr.emo.k==='恐怖')?90:(world.regions[cr.region]?world.regions[cr.region].danger:0)],['交流',(cr.emo&&cr.emo.k==='寂しさ')?85:(ps.sociability||0)*0.4],['探索',(ps.curiosity||0)*0.5],['遊び',(ps.playfulness||0)*0.4],['創作',(ps.creativity||0)*0.4]];d.sort(function(a,b){return b[1]-a[1]});return d[0][0]}
 function emoDaily(cr,wt){
  if(cr.alive===false)return;
@@ -2530,7 +2533,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   pxShadow(ctx,bx+2,by+23,32);
   ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(bx+6,by+22,34,4); /* 落影（南東） */
   var tall=(b.name==='研究所'||b.name==='観測所'),wy=tall?by+4:by+8,wh=tall?20:16,ry=tall?by-1:by+3;
-  ctx.fillStyle=dmg?'#57534e':'#92400e';ctx.fillRect(bx+2,wy,32,wh); /* 壁 */
+  var wallC=dmg?'#57534e':(b.material&&b.material.indexOf('石')>=0)?'#8a8378':'#92400e';ctx.fillStyle=wallC;ctx.fillRect(bx+2,wy,32,wh); /* 壁（素材で変化） */
   ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(bx+24,wy,10,wh); /* 壁の東の陰 */
   ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(bx+2,wy,1,wh); /* 壁の西の光 */
   ctx.fillStyle='#78716c';ctx.fillRect(bx+2,wy+wh-2,32,3); /* 土台 */
@@ -2561,6 +2564,7 @@ function drawTown(){
   var bl=st.buildings||[];
   var tday=parts(elapsedNow()).day;
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
+  var withB=bl.filter(function(b){return b.builderId});if(withB.length){var lastB=withB[withB.length-1];var boB=findLife(lastB.builderId);line(el,'建築記録： 最新は '+lastB.name+'（建築：'+(boB?boB.name:'記録なし')+' ／ 素材：'+(lastB.material||'記録なし')+(lastB.flair?' ／ 特徴：'+lastB.flair:'')+'）','dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
@@ -2848,6 +2852,7 @@ function civEnsure(st){
  if(!isNum(st.recoveries))st.recoveries=0;
  if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
  if(!st.techTier)st.techTier={};
+ if(st.buildings)st.buildings.forEach(function(b,i){if(!b.id)b.id='b-'+st.region+'-'+(b.builtDay||0)+'-'+i});
 }
 function initV14(w){
  if(!w.knowledge)w.knowledge=[];
@@ -2878,8 +2883,8 @@ function civDailyV14(p,wt){
     for(var b=0;b<st.buildings.length;b++)if(st.buildings[b].name===fac)has=true;
     if(has)continue;
     if(pop>=3+j&&st.materials>=10&&st.level>=Math.min(5,Math.floor(j/2))){
-     st.materials-=10;st.buildings.push({name:fac,builtDay:p.day,status:'ok'});st.lastBuildDay=p.day;
-     add('culture',st.name+'に'+fac+'が建てられた',wt);break;
+     st.materials-=10;var bld=pickBuilder(st);var nb={name:fac,builtDay:p.day,status:'ok',id:'b-'+st.region+'-'+p.day+'-'+st.buildings.length,material:materialOf(st)};if(bld){nb.builderId=bld.id;nb.flair=flairOf(bld)}st.buildings.push(nb);st.lastBuildDay=p.day;
+     add('culture',st.name+'に'+fac+'が建てられた'+(bld?'（建築：'+bld.name+'／素材：'+nb.material+'）':''),wt);break;
     }
    }
   }
