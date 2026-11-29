@@ -721,6 +721,8 @@ function dailyLiving(p,wt){
  var i,r;
  for(i=0;i<world.regions.length;i++){r=world.regions[i];
   if(!isNum(r.foodBase))r.foodBase=isNum(r.food)?r.food:40;if(!isNum(r.food))r.food=r.foodBase;
+  var resN=0;for(var rj=0;rj<world.life.length;rj++){var rc=world.life[rj];if(rc.alive!==false&&rc.region===i)resN++}
+  r.crowd=Math.max(0,resN-Math.round(r.food/8));
   var target=r.foodBase+(r.waterLevel>60?8:0)-(r.waterLevel<25?12:0);
   r.food=clamp(Math.round(r.food+(target-r.food)*0.05+(r.vegetation>60?0.4:-0.2)),0,100);
   if(L.causal.rainDays>=2&&r.water>=60)fx('rain'+i,'因果：雨が続いたため'+r.name+'の水辺が潤い、食料が増えつつある',6);
@@ -1200,7 +1202,9 @@ function dailyEcosystem(p,wt){
    if(a.region!==b.region)continue;
    if(Math.max(a.relations[b.id]||0,b.relations[a.id]||0)<75)continue;
    if(p.day-a.lastBirthDay<30||p.day-b.lastBirthDay<30)continue;
-   if(Math.random()>0.3)continue;
+   var bReg=world.regions[a.region];
+   if(bReg.food<25||bReg.waterLevel<20)continue;
+   if(Math.random()>((bReg.food>=60&&bReg.waterLevel>=40)?0.5:0.3))continue;
    world.childCount++;
    var mut=Math.random();
    var cname=NAMES[Math.floor(Math.random()*NAMES.length)]+'-'+world.childCount;
@@ -1282,7 +1286,7 @@ function simulate(){
    if(cr.alive===false)continue;
    var wasSleep=cr.state==='睡眠中';
    cr.ageFrac=(cr.ageFrac||0)+1/world.seed.calendar.hours;if(cr.ageFrac>=1){cr.ageDays++;cr.ageFrac-=1}
-   cr.hunger=clamp(cr.hunger+2,0,100);
+   cr.hunger=clamp(cr.hunger+2+((reg.crowd>0&&cr.id!=='sora-01')?1:0),0,100);
    if(cr.state==='睡眠中'){cr.fatigue=clamp(cr.fatigue-12,0,100);cr.hunger=clamp(cr.hunger-1,0,100)}
    else cr.fatigue=clamp(cr.fatigue+2,0,100);
    cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:1),10,100);
