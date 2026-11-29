@@ -2506,6 +2506,8 @@ function drawTown(){
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
+  var festN=(st.works||[]).filter(function(w){return w.kind==='祭り'}).length;
+  line(el,'町の歩み： 作品・行事 '+(st.works||[]).length+' 件 / 祭り '+festN+' 回 / 復興 '+(st.recoveries||0)+' 回','dim');
   var sora=findLife('sora-01');
   if(sora&&sora.region===st.region)line(el,'☾ SORA-01は今この町にいます');
   var btn=document.createElement('button');btn.textContent='この町を観測する';btn.onclick=function(){REGION_VIEW=st.region;REGION_FOLLOW=false;var nb=document.querySelectorAll('#nav button');for(var i=0;i<nb.length;i++){if(nb[i].getAttribute('data-s')==='map')nb[i].click()}drawRegionView()};el.appendChild(btn);
@@ -2582,7 +2584,10 @@ function drawMapPx(){
  world.groups.forEach(function(g){var r=world.regions[g.homeRegion];if(!r||!r.discovered)return;ctx.fillStyle='#f0abfc';ctx.fillRect(r.x*12+1,r.y*12+1,2,2);ctx.fillRect(r.x*12+8,r.y*12+8,2,2)});
  var sora=findLife('sora-01');
  if(sora){var sr=world.regions[sora.region];var cx2=sr.x*12+5,cy2=sr.y*12+5;ctx.fillStyle=(pxFrame%2===0)?'#fbbf24':'#fde047';ctx.beginPath();ctx.arc(cx2,cy2,3.4,0,6.3);ctx.fill();ctx.fillStyle='#021207';ctx.beginPath();ctx.arc(cx2+1.6,cy2-1,2.7,0,6.3);ctx.fill()} /* SORA-01は三日月マーカー */
- if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*12+0.5,10,10)}
+ if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*12+0.5,10,10);
+  if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*12-3))}}
+ ctx.strokeStyle='rgba(45,212,191,0.35)';ctx.strokeRect(0.5,0.5,287,119);
+ ctx.fillStyle='#2dd4bf';ctx.font='9px monospace';ctx.fillText('北↑',262,11);
 }
 function mapTap(ev){
  var cv=$('mapPx');if(!cv||!world)return;
