@@ -1148,7 +1148,7 @@ function dailyEcosystem(p,wt){
   if(dc2.alive===false||dc2.id==='sora-01')continue;
   var die=(dc2.ageDays>1000&&Math.random()<0.02)||(dc2.hp<=12&&Math.random()<0.05);
   if(die){dc2.alive=false;dc2.deathDay=p.day;dc2.state='死亡';
-   add('death',dc2.name+'（'+dc2.species+'）が'+world.regions[dc2.region].name+'で生涯を終えた',wt);
+   add('death',dc2.name+'（'+dc2.species+'）が'+world.regions[dc2.region].name+'で生涯を終えた',wt,null,null,{description:(dc2.ageDays>1000&&dc2.hp<=12)?'高齢と衰弱のため':(dc2.ageDays>1000?'老衰のため（'+Math.floor(dc2.ageDays)+'日齢）':'衰弱のため（体力の低下）'),targetIds:[dc2.id]});
    checkLastBearer(dc2,p,wt);
    onDeathMourn(dc2,p,wt);
    for(j=0;j<world.life.length;j++){var fr=world.life[j];
@@ -1503,7 +1503,7 @@ function ruinsDiscoveryCheck(cr,pt,p,wt){
  var so=findLife('sora-01');if(!so)return;
  var desc=descendantsOf(so);for(var i=0;i<desc.length;i++)if(desc[i].c.id===cr.id)return;
  rn.flagship=true;rn.foundBy=cr.id;rn.foundDay=p.day;
- add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id);
+ add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id,null,{description:'集落の放棄から'+(p.day-(rn.abandonedDay||0))+'日後の発見',targetIds:[cr.id]});
  addMemory(cr,'過去の文明の遺跡を発見した：'+rn.name,wt);
 }
 var ADAPT_JP={'洪水':'高床式','嵐':'防風','火山活動':'防火','干ばつ':'貯水'};
@@ -1662,7 +1662,7 @@ function buildDaily(st,p,wt,pop){
     if(pl.helpers&&pl.helpers.length)nb.helpers=pl.helpers.slice();
     st.buildings.push(nb);if(nb.name==='記念碑'){nb.forWhom=st.mournName||'';st.mourn=0}var adp=adaptFor(st);if(adp)nb.adapt=adp;if(st.techTier&&st.techTier.record>=2){var bb=findLife(pl.builderId);if(bb)nb.mark=bb.name}st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
     var hnames=(nb.helpers||[]).map(function(id){var h=findLife(id);return h?h.name:id}).join('・');
-    add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt);
+    add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt,null,null,{description:'建設の理由：'+nb.need,targetIds:[pl.builderId].concat(pl.helpers||[])});
     var bf=fieldOfFac(nb.name);if(bb)grantSkill(bb,bf,10);if(bb&&bb.goal&&bb.goal.kind==='build')completeGoal(bb,wt);(nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)grantSkill(h,bf,4)});
     if(bb)logLife(bb,nb.name+'を建てた（理由：'+nb.need+'）',wt);
     (nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)logLife(h,nb.name+'の建設に協力した',wt)});
@@ -1711,6 +1711,8 @@ function drawHistDetail(){
  else if(!(e.causeObj&&e.causeObj.description))line(el,'原因の記録はありません。','dim');
  if(e.causeObj&&e.causeObj.description)line(el,'因果の記録：'+e.causeObj.description);
  if(e.causeObj&&e.causeObj.targetIds&&e.causeObj.targetIds.length){var nm=[];e.causeObj.targetIds.forEach(function(id){var o=findLife(id);if(o)nm.push(o.name)});if(nm.length)line(el,'関係する生命：'+nm.join('、'))}
+  if(e.causeObj&&e.causeObj.causeEventIds&&e.causeObj.causeEventIds.length){var ct=[];e.causeObj.causeEventIds.forEach(function(cid){for(var q2=0;q2<world.chronicle.length;q2++)if(world.chronicle[q2].id===cid)ct.push(world.chronicle[q2].text)});if(ct.length)line(el,'原因となった出来事：'+ct.join(' ／ '))}
+  var caused=[];world.chronicle.forEach(function(e2){if(e2.causeObj&&e2.causeObj.causeEventIds&&e2.causeObj.causeEventIds.indexOf(e.id)>=0)caused.push(e2.text)});if(caused.length)line(el,'この出来事が引き起こした記録：'+caused.length+'件（'+caused[0]+'）')
  if(e.ref){var t=null,q;for(q=0;q<world.chronicle.length;q++)if(world.chronicle[q].id===e.ref){t=world.chronicle[q];break}if(t)line(el,'関連する記録（#'+(world.chronicle.indexOf(t)+1)+'）：'+t.text)}
 }
 var IX_LAST={};
@@ -3143,7 +3145,8 @@ function civDailyV14(p,wt){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
    if(vic.status==='ok'&&vic.adapt&&world.lastDisasterType&&vic.adapt===ADAPT_JP[world.lastDisasterType]){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は'+vic.adapt+'の備えで被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
    else if(vic.status==='ok'){vic.status='damaged';st.techPoints=Math.max(0,st.techPoints-5);
-    add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt)}
+    var dev=null;for(var q9=world.chronicle.length-1;q9>=0;q9--){var ce9=world.chronicle[q9];if(ce9.type==='disaster'&&isNum(ce9.wt)&&parts(ce9.wt).day===p.day){dev=ce9.id;break}}
+     add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt,null,null,{description:(world.lastDisasterType||'災害')+'による被害',causeEventIds:dev?[dev]:[]})}
   }
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-30);add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
   if(st.foodStock<=0&&(!isNum(st.lastShortageDay)||p.day-st.lastShortageDay>=10)){
