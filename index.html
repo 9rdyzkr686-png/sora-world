@@ -963,7 +963,7 @@ function dailyCivilization(p,wt){
   var hasSettle=false;for(j=0;j<world.settlements.length;j++)if(world.settlements[j].region===i)hasSettle=true;
   if(!hasSettle&&world.homeDays[i]>=20){
    var rng2=makeRng((world.seed.terrainSeed+i*331+p.day)>>>0);
-   var st={id:'settle-'+i,name:world.regions[i].name+'の集落',region:i,level:0,techPoints:0,foundedDay:p.day,culture:makeCulture(rng2)};
+   var st={id:'settle-'+i,name:world.regions[i].name+'の集落',region:i,level:0,techPoints:0,foundedDay:p.day,culture:makeCulture(rng2)};civEnsure(st);
    world.settlements.push(st);
    add('culture',st.name+'が'+world.regions[i].name+'に生まれた（文明の始まり）',wt);
   }
@@ -1433,6 +1433,7 @@ function grudgePartner(cr){var S=world.living&&world.living.social;if(!S||!S.gru
 var TECH_JP={arch:'建築技術',farm:'農業技術',tool:'道具技術',art:'芸術文化',record:'記録技術'};
 var TECH_STAGE={arch:['石積みの工夫','柱と梁の構造','様式の確立'],farm:['選種の知恵','輪作の仕組み','水利の整備'],tool:['石器の改良','道具の分業','精密な加工'],art:['模様の表現','歌と踊りの型','壁画と彫刻'],record:['印の記録','言葉の保存','年代記の編纂']};
 function techDaily(st,p,wt){
+ if(!st.buildings)st.buildings=[];
  if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
  if(!st.techTier)st.techTier={};
  var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
