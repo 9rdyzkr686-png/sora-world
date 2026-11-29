@@ -560,10 +560,10 @@ function lifeEvent(cr,type,level,text,day,relIds){
  if(relIds&&relIds.length)ev.rel=relIds;
  cr.lifeEvents.push(ev);
 }
-function buildLegacy(dc,p){
+function buildLegacy(dc,p,causeOverride){
  if(!dc||dc.legacy)return;
  var L={id:dc.id,name:dc.name,species:dc.species,deathDay:p.day,ageAtDeath:Math.floor(dc.ageDays||0),region:dc.region};
- L.cause=(dc.ageDays>1000&&dc.hp<=12)?'高齢と衰弱のため':(dc.ageDays>1000?'老衰のため':'衰弱のため（体力の低下）');
+ L.cause=causeOverride||((dc.ageDays>1000&&dc.hp<=12)?'高齢と衰弱のため':(dc.ageDays>1000?'老衰のため':'衰弱のため（体力の低下）'));
  try{var ap=aptitudeOf(dc);if(ap)L.role=ap}catch(e){}
  var fam={parents:(dc.parents||[]).slice(),partner:dc.partner||null,children:world.life.filter(function(c){return (c.parents||[]).indexOf(dc.id)>=0}).map(function(c){return c.id})};
  L.family=fam;
@@ -1149,7 +1149,7 @@ function dailyEcosystem(p,wt){
  /* 食物連鎖バランス（STEP 3）：地域の食性構成が植生と移動に圧力をかける */
  for(i=0;i<world.regions.length;i++){r=world.regions[i];
   var herb=0,carn=0,herbList=[];
-  for(j=0;j<world.life.length;j++){var c3=world.life[j];if(c3.alive===false||c3.region!==i||c3.id==='sora-01')continue;var ro=roleOf(c3.species);if(ro==='草食'){herb++;herbList.push(c3)}else if(ro==='肉食')carn++}
+  for(j=0;j<world.life.length;j++){var c3=world.life[j];if(c3.alive===false||c3.region!==i||c3.id==='sora-01')continue;var ro=roleOf(c3.species);if(ro==='草食'){herb++;herbList.push(c3)}else if(ro==='雑食'){herbList.push(c3)}else if(ro==='肉食')carn++}
   if(herb>=4&&r.vegetation<40)r.vegetation=clamp(r.vegetation-0.3,0,100);
   if(carn>=2&&carn>herb&&herbList.length&&Math.random()<0.25){
    var hv=herbList[Math.floor(Math.random()*herbList.length)],dests=[],dj;
@@ -1158,7 +1158,12 @@ function dailyEcosystem(p,wt){
   }
   var decN=0;for(j=0;j<world.life.length;j++){var c4=world.life[j];if(c4.alive!==false&&c4.region===i&&c4.id!=='sora-01'&&roleOf(c4.species)==='分解者')decN++}
   if(decN>0)r.food=clamp((r.food||0)+0.2,0,100);
-   if(carn>=1&&herbList.length>=1&&Math.random()<0.12){var hv2=herbList[Math.floor(Math.random()*herbList.length)];hv2.hp=clamp(hv2.hp-12,10,100);addMemory(hv2,'捕食者に襲われ、傷を負った',wt);logLife(hv2,'捕食者に襲われた',wt);var ds3=[],d3;for(d3=0;d3<world.regions.length;d3++)if(d3!==i&&world.regions[d3].discovered)ds3.push(d3);if(ds3.length)hv2.fleeTo=ds3[Math.floor(Math.random()*ds3.length)]}
+   if(carn>=1&&herbList.length>=1&&Math.random()<0.12){var hv2=herbList[Math.floor(Math.random()*herbList.length)];
+    if(hv2.hp<=25&&Math.random()<0.35){
+     var pred=null;for(j=0;j<world.life.length;j++){var pc=world.life[j];if(pc.alive!==false&&pc.region===i&&pc.id!=='sora-01'&&roleOf(pc.species)==='肉食'){pred=pc;break}}
+     if(pred&&killCreature(hv2,p,wt,'捕食者（'+pred.name+'／'+pred.species+'）による捕食')){pred.hunger=clamp(pred.hunger-50,0,100);logLife(pred,hv2.name+'を仕留めた',wt);addMemory(pred,'獲物を仕留めた：'+hv2.name,wt)}
+    }else{hv2.hp=clamp(hv2.hp-12,10,100);addMemory(hv2,'捕食者に襲われ、傷を負った',wt);logLife(hv2,'捕食者に襲われた',wt);var ds3=[],d3;for(d3=0;d3<world.regions.length;d3++)if(d3!==i&&world.regions[d3].discovered)ds3.push(d3);if(ds3.length)hv2.fleeTo=ds3[Math.floor(Math.random()*ds3.length)]}
+   }
   if(carn>=1&&herb===0&&Math.random()<0.2){var cv=null;for(j=0;j<world.life.length;j++){var c5=world.life[j];if(c5.alive!==false&&c5.region===i&&c5.id!=='sora-01'&&roleOf(c5.species)==='肉食'&&!c5.fleeTo){cv=c5;break}}
    if(cv){var dests2=[],dk;for(dk=0;dk<world.regions.length;dk++)if(dk!==i&&world.regions[dk].discovered)dests2.push(dk);if(dests2.length){cv.fleeTo=dests2[Math.floor(Math.random()*dests2.length)];logLife(cv,'獲物がいなくなり、獲物を求めて'+r.name+'を離れようとしている',wt)}}}
  }
@@ -1216,19 +1221,24 @@ function dailyEcosystem(p,wt){
    i=world.life.length;j=world.life.length;
   }
  }
+ /* 死亡処理（自然死・捕食死で共用）。SORA-01は対象外（特別個体のため） */
+ function killCreature(dc,p,wt,causeDesc){
+  if(!dc||dc.alive===false||dc.id==='sora-01')return false;
+  dc.alive=false;dc.deathDay=p.day;dc.state='死亡';dc.transit=null;
+  add('death',dc.name+'（'+dc.species+'）が'+world.regions[dc.region].name+'で生涯を終えた',wt,null,null,{description:causeDesc,targetIds:[dc.id]});
+  checkLastBearer(dc,p,wt);
+  onDeathMourn(dc,p,wt);
+  buildLegacy(dc,p,causeDesc);
+  for(var j=0;j<world.life.length;j++){var fr=world.life[j];
+   if(fr.alive!==false&&fr.id!==dc.id&&Math.max(fr.relations[dc.id]||0,dc.relations[fr.id]||0)>=45)addMemory(fr,'仲間との別れ：'+dc.name,wt);
+  }
+  return true;
+ }
  /* 死亡: 老齢または重傷時のみ。SORA-01は対象外（特別個体のため） */
  for(i=0;i<world.life.length;i++){var dc2=world.life[i];
   if(dc2.alive===false||dc2.id==='sora-01')continue;
   var die=(dc2.ageDays>1000&&Math.random()<0.02)||(dc2.hp<=12&&Math.random()<0.05);
-  if(die){dc2.alive=false;dc2.deathDay=p.day;dc2.state='死亡';
-   add('death',dc2.name+'（'+dc2.species+'）が'+world.regions[dc2.region].name+'で生涯を終えた',wt,null,null,{description:(dc2.ageDays>1000&&dc2.hp<=12)?'高齢と衰弱のため':(dc2.ageDays>1000?'老衰のため（'+Math.floor(dc2.ageDays)+'日齢）':'衰弱のため（体力の低下）'),targetIds:[dc2.id]});
-   checkLastBearer(dc2,p,wt);
-   onDeathMourn(dc2,p,wt);
-   buildLegacy(dc2,p);
-   for(j=0;j<world.life.length;j++){var fr=world.life[j];
-    if(fr.alive!==false&&fr.id!==dc2.id&&Math.max(fr.relations[dc2.id]||0,dc2.relations[fr.id]||0)>=45)addMemory(fr,'仲間との別れ：'+dc2.name,wt);
-   }
-  }
+  if(die)killCreature(dc2,p,wt,(dc2.ageDays>1000&&dc2.hp<=12)?'高齢と衰弱のため':(dc2.ageDays>1000?'老衰のため（'+Math.floor(dc2.ageDays)+'日齢）':'衰弱のため（体力の低下）'));
  }
  var pop=aliveCount();
  if(p.day>world.healthHist.lastDay){world.healthTrend=pop-world.healthHist.lastPop;world.healthHist.lastPop=pop;world.healthHist.lastDay=p.day}
@@ -1305,7 +1315,7 @@ function simulate(){
    }
    if(cr.hunger>=70){
     cr.state='食事中';
-    if(reg.food>=30){cr.hunger=clamp(cr.hunger-40,0,100);logLife(cr,reg.name+'で食事をした',wt);if(cr.id==='sora-01'&&world.lastPatienceDay!==p.day){world.lastPatienceDay=p.day;bumpTrait(cr,'patience',wt)}}
+    if(reg.food>=30){cr.hunger=clamp(cr.hunger-40,0,100);if(cr.id!=='sora-01'){var roE=roleOf(cr.species);if(roE==='草食'){reg.food=clamp(reg.food-1,0,100);reg.vegetation=clamp(reg.vegetation-0.3,0,100)}else if(roE==='雑食'){reg.food=clamp(reg.food-1,0,100)}}logLife(cr,reg.name+'で食事をした',wt);if(cr.id==='sora-01'&&world.lastPatienceDay!==p.day){world.lastPatienceDay=p.day;bumpTrait(cr,'patience',wt)}}
     else{cr.hunger=clamp(cr.hunger-10,0,100);logLife(cr,reg.name+'で食料を探した',wt)}
     continue;
    }
