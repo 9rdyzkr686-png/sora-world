@@ -157,6 +157,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="sora">
 <div class="tabhead"><span class="th-t">SORA-01</span> <span class="th-s">PERSONAL LIFE OBSERVATION / 特別個体観測室</span><div class="th-st" id="thSt-sora"></div></div>
 <div class="zonehead">■ CURRENT LIFE / 現在の生活</div>
+<div class="panel"><h2>LIVING SPACE / SORA-01の生活空間</h2><canvas id="soraSpace" class="bigcv" width="288" height="288"></canvas><div id="soraSpaceInfo"></div></div>
 <div class="panel"><h2>ACTION VIEW / 横向きの空</h2><canvas id="soraSide" width="288" height="84" style="width:288px;height:84px;image-rendering:pixelated"></canvas><div class="small">移動中の横顔。状態に合わせて歩き・眠り・食事が変わります。</div></div>
 <div class="panel"><h2>SORA-01 / 新デザイン</h2><canvas id="soraPxBig" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="small">新デザイン「三日月ツノの子」：三日月ツノ／お腹のうずまき模様／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません。</div></div>
 <div class="panel"><h2>SORA-01 / 特別個体</h2><div id="soraData"></div></div>
@@ -3476,7 +3477,64 @@ function drawSoraPxTo(cv){
 function drawSoraPx(){
  soraFrame++;
  drawSoraPxTo($('soraPx'));
- if(secActive('sora')){drawSoraPxTo($('soraPxBig'));drawSoraSide()}
+ if(secActive('sora')){drawSoraPxTo($('soraPxBig'));drawSoraSide();drawSoraSpace()}
+}
+function drawSoraSpace(){
+ var cv=$('soraSpace');if(!cv||!cv.getContext||!world||!world.life)return;var ctx=cv.getContext('2d');if(!ctx)return;
+ var cr=findLife('sora-01');if(!cr)return;
+ var wt=elapsedNow(),p=parts(wt),reg=world.regions[cr.region],terr=reg.terrain;
+ var wx=weatherFor(p.day,p.seasonIdx),lite=vq()==='lite',F=soraFrame,i;
+ var HY=196,GY=254;
+ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ var night=(p.h<5||p.h>=19),dawn=(p.h>=5&&p.h<8),dusk=(p.h>=17&&p.h<19);
+ var sky=dawn?['#1e3a5f','#3b5a80','#c97b2d','#f2a541']:dusk?['#1e1b4b','#43307a','#b44a63','#f59e0b']:night?['#020617','#0b1120','#16213b','#1e2c4d']:['#075985','#0284c7','#38bdf8','#7dd3fc'];
+ if(terr==='洞窟')sky=['#05070d','#05070d','#070a12','#0a0f1a'];
+ for(i=0;i<4;i++)R(0,i*49,288,49,sky[i]);
+ if(terr!=='洞窟'){
+  if(night||dawn){for(i=0;i<44;i++){if((idHash('ss'+i)+F)%4===0)continue;R((idHash('ss'+i)%280)+4,(idHash('ss2'+i)%150)+4,2,2,i%6===0?'#fef9c3':'#cbd5e1')}}
+  if(p.h>=6&&p.h<=18){var sx=24+(p.h-6)/12*240,sy=HY-26-Math.sin((p.h-6)/12*3.14159)*104;ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(sx,sy,13,0,6.3);ctx.fill();ctx.fillStyle='rgba(253,224,71,0.35)';ctx.beginPath();ctx.arc(sx,sy,18,0,6.3);ctx.fill()}
+  if(night){var mt=p.h>=19?(p.h-19)/11:(p.h+5)/11,mx=24+mt*240,my=HY-36-Math.sin(mt*3.14159)*96;ctx.fillStyle='#fef9c3';ctx.beginPath();ctx.arc(mx,my,10,0,6.3);ctx.fill();ctx.fillStyle=sky[0];ctx.beginPath();ctx.arc(mx+5,my-3,8,0,6.3);ctx.fill()}
+  var nc=lite?3:5;for(i=0;i<nc;i++){var clx=((idHash('sc'+i)*37+F*(1+i%2))%340)-30,cly=14+(idHash('sc2'+i)%70);ctx.fillStyle=night?'rgba(148,163,184,0.35)':'rgba(255,255,255,0.55)';ctx.fillRect(clx,cly,44,7);ctx.fillRect(clx+9,cly-5,24,5)}
+  if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.7)';for(i=0;i<26;i++){R((idHash('sr'+i)*13+F*7)%288,(idHash('sr2'+i)*29+F*11)%HY,1,6,'#7dd3fc')}}
+  if(wx==='雪'){for(i=0;i<22;i++){R((idHash('sn'+i)*17+F*2)%288,(idHash('sn2'+i)*23+F*3)%HY,2,2,'#f8fafc')}}
+  if(wx==='霧')R(0,HY-44,288,44,'rgba(226,232,240,0.20)');
+  if(terr==='洞窟'){for(i=0;i<7;i++){var stx=8+i*40+(idHash('cvx'+i)%16);R(stx,0,5,16+(idHash('cvx2'+i)%14),'#1e293b')}}
+ }
+ /* 遠景：地形のシルエット＋実在する集落 */
+ var sil=night?'rgba(2,6,23,0.55)':'rgba(2,6,23,0.32)';
+ if(terr==='山脈'||terr==='雪原'||terr==='火山'){for(i=0;i<5;i++){var px0=i*62-8,ph=44+(idHash('mt'+cr.region+'x'+i)%36);for(var stp=0;stp<6;stp++){var wdt=(6-stp)*9;R(px0+stp*4,HY-stp*(ph/6)-4,wdt,ph/6+4,sil)}if(terr!=='火山')R(px0+22,HY-ph,14,6,'rgba(255,255,255,0.5)')}}
+ else if(terr==='森林'||terr==='遺跡周辺'){for(i=0;i<11;i++){var tx0=i*27+(idHash('ft'+cr.region+'x'+i)%8),sway=(((F>>1)+i*3)%4<2)?0:1;R(tx0+5,HY-12,3,12,'rgba(2,6,23,0.4)');R(tx0+sway,HY-24,13,13,sil);R(tx0+3+sway,HY-28,7,5,sil)}}
+ else if(terr==='砂漠'){for(i=0;i<3;i++){R(i*110-20,HY-14-(i%2)*6,150,16,sil)}}
+ var stHere=null;world.settlements.forEach(function(st2){if(st2.region===cr.region)stHere=st2});
+ if(stHere){var bl2=stHere.buildings||[];for(i=0;i<Math.min(6,bl2.length);i++){var hx=18+i*44;R(hx,HY-20,26,20,'rgba(2,6,23,0.5)');R(hx-3,HY-26,32,7,cultureRoof(stHere,'#78350f'));if(night)R(hx+9,HY-13,5,5,'#fde047');if(i===0&&!lite){var smp=((F>>1)%3);R(hx+16+smp*2,HY-30-smp*6,4-smp,3,'rgba(209,213,219,'+(0.5-smp*0.15)+')')}}}
+ /* 地面と水辺 */
+ var ter=PX_TER[terr]||['#14532d','#166534','#22c55e'];
+ R(0,HY,288,288-HY,ter[0]);R(0,HY,288,3,ter[1]);
+ if(terr==='湖'||terr==='海岸'||terr==='河川'){R(0,HY+4,288,52,'#075985');for(i=0;i<9;i++){R((idHash('rp'+i)*31+F*3)%288,HY+10+(idHash('rp2'+i)%40),16,2,'rgba(186,230,253,0.5)')}R(0,HY+56,288,36,ter[0])}
+ else{for(i=0;i<26;i++){R((idHash('gt'+i+cr.region)%280)+4,HY+8+(idHash('gt2'+i)%70),3,2,'rgba(0,0,0,0.18)')}
+  if(terr==='草原'||terr==='森林'||terr==='湿地'){for(i=0;i<16;i++){var fx=(idHash('fl'+i+cr.region)%276)+6,fy=HY+12+(idHash('fl2'+i)%66),gsw2=(((F>>1)+i)%3===0)?1:0;R(fx+gsw2,fy,1,4,'#22c55e');if(i%4===0)R(fx+gsw2-1,fy-2,3,2,'#f9a8d4')}}}
+ /* 一緒にいる仲間（実在する個体だけ） */
+ var pals=[];world.life.forEach(function(o){if(o.id!==cr.id&&o.alive!==false&&o.region===cr.region)pals.push(o)});
+ pals.slice(0,3).forEach(function(o,pi){var px1=34+((idHash(o.id)%190))+pi*22,by1=GY-4-(((F>>1)+idHash(o.id))%4<2?0:1),col=PX_COL[speciesIdxOf(o.species)%PX_COL.length];
+  ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(px1-1,GY-2,20,3);ctx.fillStyle=col;ctx.fillRect(px1,by1-12,18,12);ctx.fillRect(px1+1,by1-16,4,4);ctx.fillRect(px1+13,by1-16,4,4);ctx.fillStyle='#111827';ctx.fillRect(px1+4,by1-9,2,3);ctx.fillRect(px1+12,by1-9,2,3)});
+ /* SORA-01（正面・実寸の暮らし） */
+ var U=5;function Q(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(144+x*U,GY+y*U,w*U,h*U)}
+ var sleeping=cr.state==='睡眠中',moving=(cr.state==='探索中'||cr.state==='交流中'),playing=cr.state==='遊び中';
+ var br=(F%6<3)?0:-1,jp=playing?(F%5===2?-2:0):0,byS=(sleeping?2:0)+br+jp+(moving?(F%2?-1:0):0);
+ Q(7,-3+byS,3,2,'#fde68a');Q(8,-5+byS,3,2,'#fde68a');Q(9,-6+byS,2,2,'#34d399');
+ if(!sleeping){Q(-5,0+byS,3,2,'#334155');Q(3,0+byS,3,2,'#334155')}
+ var bh2=sleeping?4:9,ri3;for(ri3=0;ri3<bh2;ri3++){var ins=sleeping?0:(ri3===0?2:ri3===1?1:0);Q(-6+ins,-2-bh2+ri3+byS,12-ins*2,1,ri3>=bh2-2?'#fde68a':'#fff7dd')}
+ if(!sleeping){Q(-1,-4+byS,5,1,'#34d399');Q(2,-3+byS,1,2,'#34d399');Q(-1,-2+byS,4,1,'#34d399')}
+ Q(-8,-6+byS,2,3,'#7dd3fc');Q(6,-6+byS,2,3,'#7dd3fc');
+ Q(-6,-13+byS,2,2,'#fbbf24');Q(-8,-15+byS,2,2,'#fbbf24');Q(-8,-17+byS,3,2,'#fbbf24');Q(-6,-18+byS,2,1,'#fbbf24');
+ Q(4,-13+byS,2,2,'#fbbf24');Q(6,-15+byS,2,2,'#fbbf24');Q(5,-17+byS,3,2,'#fbbf24');Q(4,-18+byS,2,1,'#fbbf24');
+ Q(-5,-5+byS,2,1,'#f9a8d4');Q(3,-5+byS,2,1,'#f9a8d4');
+ var blink=(F%23===0),lk=moving?((F%8<4)?-1:1):0;
+ ctx.fillStyle='#111827';
+ if(sleeping||blink){ctx.fillRect(144-4*U,GY+(-7+byS)*U,3*U,4);ctx.fillRect(144+1*U,GY+(-7+byS)*U,3*U,4)}
+ else{ctx.fillRect(144+(-4+lk)*U,GY+(-8+byS)*U,2*U,3*U);ctx.fillRect(144+(2+lk)*U,GY+(-8+byS)*U,2*U,3*U);ctx.fillStyle='#ffffff';ctx.fillRect(144+(-4+lk)*U,GY+(-8+byS)*U,U,U);ctx.fillRect(144+(2+lk)*U,GY+(-8+byS)*U,U,U)}
+ if(sleeping){ctx.fillStyle='#e0f2fe';ctx.fillRect(144+9*U,GY+(-16-(F%3))*U,2*U,2*U)}
+ var info=$('soraSpaceInfo');if(info){info.innerHTML='';line(info,'いまの場所：'+reg.name+'（'+terr+'）／天気：'+wx+'／'+(night?'夜':dawn?'夜明け':dusk?'夕方':'昼')+'／一緒にいる仲間：'+(pals.length?pals.slice(0,3).map(function(o){return o.name}).join('、'):'なし'))}
 }
 /* 横向きアクションビュー（PHASE 8.2） */
 function drawSoraSide(){
