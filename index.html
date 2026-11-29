@@ -3231,6 +3231,11 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  drawList.sort(function(a,b){var ya=pxPos[a.id]?pxPos[a.id].y:pxTarget(a).y,yb=pxPos[b.id]?pxPos[b.id].y:pxTarget(b).y;return ya-yb});
  drawList.forEach(function(cr){pxDrawGrounded(ctx,cr,EL)});
  if(soraCr)pxDrawGrounded(ctx,soraCr,EL); /* SORA-01は最前面 */
+ /* PHASE F: 木の南の樹冠を生物の後に描き直し、木の後ろに隠れる前後関係を作る */
+ if(vq()!=='lite'){for(var oy=1;oy<15;oy++)for(var ox=0;ox<24;ox++){var ori=pxNearRegion(ox,oy);if(world.regions[ori].terrain!=='森林')continue;var oh=idHash(ox+'_'+oy+'_'+ori);if(oh%3!==0)continue;var occ=false;for(var oi=0;oi<world.life.length;oi++){var oc=world.life[oi];if(oc.alive===false)continue;var op=pxPos[oc.id]||pxTarget(oc);if(Math.floor(op.y/10)===oy-1&&Math.floor(op.x/10)===ox){occ=true;break}}if(!occ)continue;var oe=EL[oy][ox],opal=PX_TER['森林'];ctx.save();ctx.translate(0,-oe*PX_HSTEP);
+ if(oh%9===0){ctx.fillStyle=opal[2];ctx.fillRect(ox*10+4,oy*10-1,3,4);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(ox*10+4,oy*10-1,1,1)}
+ else{ctx.fillStyle=opal[2];ctx.fillRect(ox*10+2,oy*10-3,6,6);ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(ox*10+5,oy*10,3,3);ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(ox*10+2,oy*10-3,4,4);ctx.fillStyle='rgba(255,255,255,0.30)';ctx.fillRect(ox*10+3,oy*10-3,2,2)}
+ ctx.restore()}}
  /* 時間帯 */
  var phase=phase0;
  if(phase==='夕方'){ctx.fillStyle='rgba(249,115,22,0.18)';ctx.fillRect(0,0,240,150)}
