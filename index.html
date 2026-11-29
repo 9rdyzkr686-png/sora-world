@@ -838,6 +838,28 @@ function dailyEvolution(p,wt){
    add('nature','地域適応：'+world.regions[rgi].name+'に暮らす'+spn+'に地域型の特徴が定着し始めた',wt);
    world.newsExtra.push({wt:wt,text:'進化：'+spn+'の地域型（'+world.regions[rgi].name+'）が現れた'});while(world.newsExtra.length>20)world.newsExtra.shift();
    break}}
+ /* 地域×種の定着トラッキング（PHASE 2 S4）：島では移住そのものが定着、本土では実在の群れだけを数える。消滅と再定着を歴史に残す */
+ if(!E.regional)E.regional={};
+ var presentN={},spTotal={};for(i=0;i<world.life.length;i++){var c3=world.life[i];if(c3.alive===false||c3.species==='ホシクイ（特別個体）')continue;spTotal[c3.species]=(spTotal[c3.species]||0)+1;var pk3=c3.species+'|'+c3.region;presentN[pk3]=(presentN[pk3]||0)+1}
+ var rk;
+ for(rk in presentN){var prA=rk.split('|'),rgiA=parseInt(prA[1],10),isFarA=!!world.regions[rgiA].far;
+  var rec=E.regional[rk];
+  if(!rec){E.regional[rk]={score:0,est:0,gone:false,abs:0};rec=E.regional[rk]}
+  rec.abs=0;
+  if(!rec.est){var gain=0,th=3;
+   if(isFarA)gain=presentN[rk]>=2?2:1;
+   else if(presentN[rk]>=2&&(spTotal[prA[0]]||0)>=3){gain=2;th=4}
+   rec.score=(rec.score||0)+gain;
+   if(gain>0&&rec.score>=th){rec.est=p.day;
+    if(rec.gone){add('nature','再定着：'+prA[0]+' が '+world.regions[rgiA].name+' に戻ってきた',wt,null,null,{description:'地域的絶滅の後、再び定着が確認された',targetIds:[]});rec.gone=false}
+    else if(isFarA)add('nature','定着：'+prA[0]+' が '+world.regions[rgiA].name+' に定着し始めた',wt);
+   }}}
+ for(rk in E.regional){var rec2=E.regional[rk];
+  if(!presentN[rk]){rec2.score=Math.max(0,(rec2.score||0)-1);
+   if(rec2.est){rec2.abs=(rec2.abs||0)+1;
+    if(rec2.abs>=2){var pr3=rk.split('|'),rgi3=parseInt(pr3[1],10);
+     add('nature','地域的絶滅：'+world.regions[rgi3].name+' から '+pr3[0]+' が姿を消した',wt,null,null,{description:'この地域での生存個体が長く確認できなくなった',targetIds:[]});
+     rec2.est=0;rec2.gone=true;rec2.abs=0}}}}
 }
 function dailySpace(p,wt){
  if(p.day%7!==0||!world.space||!world.space.planets)return;
