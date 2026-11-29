@@ -34,6 +34,15 @@ body.lite:after{display:none}
 body.lite *{animation:none!important}
 #scenePx{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 .bigcv{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
+#pxWorld{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid #3fbf5f;background:#010409}
+#scenePx{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#soraSide{width:100%!important;height:auto!important}
+#deepPanel{position:fixed;left:0;right:0;bottom:0;max-height:64%;overflow-y:auto;background:#021207;border-top:2px solid #3fbf5f;color:#5dff7a;z-index:60;display:none;padding:10px 12px;font-size:13px;text-align:left}
+#deepPanel .deepTitle{font-size:15px;color:#bbf7d0;font-weight:bold}
+#deepPanel button{background:#052e16;color:#5dff7a;border:1px solid #2ea44f;padding:4px 8px;margin:2px;cursor:pointer;font-family:inherit;font-size:12px}
+.deepBar{height:6px;background:#052e16;border:1px solid #2ea44f;display:inline-block;width:90px;vertical-align:middle;margin-left:6px}
+.deepBar i{display:block;height:100%;background:#4ade80}
+@media(min-width:900px){#deepPanel{left:auto;width:370px;top:0;bottom:0;max-height:none;border-top:none;border-left:2px solid #3fbf5f}}
 .memcard{border:1px solid #2ea44f;background:#021207;padding:6px 8px;margin:0 0 6px 0;font-size:12px;line-height:1.6}
 .memcard .mc-t{color:#ffa332}
 .yrhead{color:#ffa332;border-bottom:1px solid #b45309;margin-top:8px}
@@ -189,7 +198,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
-<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="190"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
+<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="240"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
 <div class="panel"><h2>STRONGEST BONDS / 最も強い絆</h2><div id="relTop"></div></div>
 </section>
@@ -249,6 +258,7 @@ section.active{animation:tabin .12s steps(2)}
 <button id="import">読み込む</button></div>
 </section>
 <div class="panel small" id="message">SYSTEM READY...</div>
+<div id="deepPanel"><div><span id="deepTitle" class="deepTitle"></span> <button id="deepBack">← 戻る</button> <button id="deepClose">✕ 閉じる</button></div><div id="deepBody"></div></div>
 <script>
 (function(){
 var KEY='sora_world_v1',BAK='sora_world_v1_backup';
@@ -1715,7 +1725,7 @@ function drawHistDetail(){
   if(e.causeObj&&e.causeObj.causeEventIds&&e.causeObj.causeEventIds.length){var ct=[];e.causeObj.causeEventIds.forEach(function(cid){for(var q2=0;q2<world.chronicle.length;q2++)if(world.chronicle[q2].id===cid)ct.push(world.chronicle[q2].text)});if(ct.length)line(el,'原因となった出来事：'+ct.join(' ／ '))}
   var caused=[];world.chronicle.forEach(function(e2){if(e2.causeObj&&e2.causeObj.causeEventIds&&e2.causeObj.causeEventIds.indexOf(e.id)>=0)caused.push(e2.text)});if(caused.length)line(el,'この出来事が引き起こした記録：'+caused.length+'件（'+caused[0]+'）')
  if(e.ref){var t=null,q;for(q=0;q<world.chronicle.length;q++)if(world.chronicle[q].id===e.ref){t=world.chronicle[q];break}if(t)line(el,'関連する記録（#'+(world.chronicle.indexOf(t)+1)+'）：'+t.text)}
-}
+var dbb=document.createElement('button');dbb.textContent='▶ 深く観測する';dbb.onclick=function(){openDeep('history',histSel)};el.appendChild(dbb);}
 var IX_LAST={};
 function ixSet(id,txt){var el=$(id);if(el&&IX_LAST[id]!==txt){IX_LAST[id]=txt;el.textContent=txt}}
 function drawInfoExtras(){
@@ -1735,7 +1745,7 @@ function drawInfoExtras(){
   ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText())}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
-  if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras()};pb.appendChild(b)})}
+  if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
    if(SPACE_VIEW>=pls.length)SPACE_VIEW=0;
    for(var bi2=0;bi2<pb.children.length;bi2++)pb.children[bi2].className=(parseInt(pb.children[bi2].getAttribute('data-pi'),10)===SPACE_VIEW)?'on':'';
    if(pls.length&&IX_LAST.pd!==SPACE_VIEW){IX_LAST.pd=SPACE_VIEW;var px3=pls[SPACE_VIEW];pd.innerHTML='';line(pd,'詳細観測： '+px3.name,'big');line(pd,'距離 '+px3.distance+' / 環境 '+px3.environment);line(pd,'生命の可能性 '+planetLifeNow(px3,SPACE_VIEW)+'% / 観測段階： '+(['未観測','観測中','詳細観測済み'][px3.stage||0])+(px3.lifeSign?' / ★生命の兆候あり':' / 生命の兆候は未検出'));line(pd,'※ 他惑星は観測のみ。詳細な生態系シミュレーションは行いません。','dim')}}}
@@ -2814,7 +2824,8 @@ function drawTown(){
  sts.forEach(function(st,si){
   var r=world.regions[st.region];if(!r)return;
   line(el,'■ '+st.name+'（'+r.name+'）Lv'+st.level+' ― 世界第'+(st.foundedDay||0)+'日に誕生');
-  var tcv=document.createElement('canvas');tcv.width=288;tcv.height=96;tcv.className='townPx';el.appendChild(tcv);drawTownPx(tcv,st);
+  var tcv=document.createElement('canvas');tcv.width=288;tcv.height=96;tcv.className='townPx';tcv.style.cssText='width:100%;height:auto;image-rendering:pixelated;cursor:pointer';el.appendChild(tcv);drawTownPx(tcv,st);
+   tcv.onclick=(function(stI,tc){return function(ev){var rect=tc.getBoundingClientRect();if(!rect.width)return;var mx=(ev.clientX-rect.left)/rect.width*288,my=(ev.clientY-rect.top)/rect.height*96;var st2=world.settlements[stI];if(!st2)return;var bl2=st2.buildings||[];for(var bi=0;bi<Math.min(8,bl2.length);bi++){var bx=10+(bi%4)*70,by=bi<4?12:60;if(mx>=bx-4&&mx<=bx+42&&my>=by-6&&my<=by+38){openDeep('building',stI+':'+bi);return}}openDeep('town',stI)}})(si,tcv);
   var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
   line(el,'住民：'+res.length+'体'+(res.length?' ― '+res.map(function(c){return c.name+'（'+c.state+'）'}).join('、'):''),'dim');
   var bl=st.buildings||[];
@@ -2932,7 +2943,7 @@ function mapTap(ev){
  world.settlements.forEach(function(st){if(st.region===best)line(md,'集落：'+st.name+'（'+CIV_LABELS[st.level]+'）')});
  var vis=(world.soraLife&&world.soraLife.visits)?(world.soraLife.visits[best]||0):0;
  if(vis)line(md,'SORA-01の訪問：'+vis+'回'+(vis>=3?'（お気に入り）':''));
-}
+if(best>=0)openDeep('region',best);}
 function drawSpeciesCards(){
  var el=$('speciesCards');if(!el)return;el.innerHTML='';
  var bySp={};world.life.forEach(function(cr){if(!bySp[cr.species])bySp[cr.species]=[];bySp[cr.species].push(cr)});
@@ -3013,12 +3024,12 @@ function drawMemoryCards(){
 var relNetNodes=[];
 function drawRelNet(){
  var cv=$('relNet');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
- ctx.fillStyle='#021207';ctx.fillRect(0,0,288,190);
+ ctx.fillStyle='#021207';ctx.fillRect(0,0,288,240);
  if(vq()!=='lite'){ctx.save();ctx.globalAlpha=0.10;for(var bi2=0;bi2<12;bi2++){var bt=PX_TER[world.regions[bi2].terrain];if(bt){ctx.fillStyle=bt[0];ctx.fillRect((bi2%4)*72,Math.floor(bi2/4)*63,72,63)}}ctx.restore()}
  var sora=findLife('sora-01');if(!sora)return;
  var others=world.life.filter(function(c){return c.id!=='sora-01'&&c.alive!==false}).slice(0,13);
- relNetNodes=[{cr:sora,x:144,y:95}];
- others.forEach(function(cr,i){var ang=i/Math.max(1,others.length)*6.283;var rv=(sora.relations&&sora.relations[cr.id])||(cr.relations&&cr.relations['sora-01'])||0;var dd=105-Math.min(55,rv*0.55);relNetNodes.push({cr:cr,x:144+Math.cos(ang)*dd,y:95+Math.sin(ang)*dd*0.686})});
+ relNetNodes=[{cr:sora,x:144,y:120}];
+ others.forEach(function(cr,i){var ang=i/Math.max(1,others.length)*6.283;var rv=(sora.relations&&sora.relations[cr.id])||(cr.relations&&cr.relations['sora-01'])||0;var dd=105-Math.min(55,rv*0.55);relNetNodes.push({cr:cr,x:144+Math.cos(ang)*dd,y:120+Math.sin(ang)*dd*0.686})});
  function nodeOf(id){for(var i=0;i<relNetNodes.length;i++)if(relNetNodes[i].cr.id===id)return relNetNodes[i];return null}
  relNetNodes.forEach(function(nd){
   for(var k in nd.cr.relations){var sc=nd.cr.relations[k];var isSoraEdge=(nd.cr.id==='sora-01'||k==='sora-01');if(sc<(isSoraEdge?20:45))continue;var ot=nodeOf(k);if(!ot)continue;
@@ -3041,7 +3052,7 @@ function drawRelNet(){
 }
 function relNetTap(ev){
  var cv=$('relNet');if(!cv)return;var rect=cv.getBoundingClientRect();
- var mx=(ev.clientX-rect.left)/rect.width*288,my=(ev.clientY-rect.top)/rect.height*190;
+ var mx=(ev.clientX-rect.left)/rect.width*288,my=(ev.clientY-rect.top)/rect.height*(cv.height||240);
  var best=null,bd=1e9;relNetNodes.forEach(function(nd){var d=(nd.x-mx)*(nd.x-mx)+(nd.y-my)*(nd.y-my);if(d<bd){bd=d;best=nd}});
  var el=$('relNetDetail');if(!el||!best)return;el.innerHTML='';
  var cr=best.cr;selectedLife=cr.id;
@@ -3049,7 +3060,7 @@ function relNetTap(ev){
  line(el,cr.name+'（'+cr.species+'） '+world.regions[cr.region].name+' / '+cr.state);
  line(el,'関係：'+(rels.length?rels.join(' / '):'目立つ関係はまだありません'));
  drawLife();
-}
+if(best)openDeep('life',best.cr.id);}
 function drawSpacePx(){
  var cv=$('spacePx');if(!cv||!cv.getContext||!world.space)return;var ctx=cv.getContext('2d');if(!ctx)return;
  var p=parts(elapsedNow()),i;
@@ -3478,6 +3489,129 @@ function drawSoraPx(){
  soraFrame++;
  drawSoraPxTo($('soraPx'));
  if(secActive('sora')){drawSoraPxTo($('soraPxBig'));drawSoraSide();drawSoraSpace()}
+}
+/* ===== INTERACTIVE DEEP OBSERVATION（EXPANDED OBSERVATION PHASE D） ===== */
+var DEEP_STACK=[];
+function deepShow(){var d=$('deepPanel');if(d)d.style.display='block'}
+function closeDeep(){DEEP_STACK=[];var d=$('deepPanel');if(d)d.style.display='none'}
+function deepBack(){DEEP_STACK.pop();if(!DEEP_STACK.length)closeDeep();else renderDeep()}
+function openDeep(kind,id){DEEP_STACK.push({kind:kind,id:id});renderDeep();deepShow()}
+function deepBtn(parent,label,kind,id){var b=document.createElement('button');b.textContent=label;b.onclick=(function(k,i){return function(){openDeep(k,i)}})(kind,id);parent.appendChild(b);return b}
+function deepBar(parent,val){var w=document.createElement('span');w.className='deepBar';var f=document.createElement('i');f.style.width=Math.max(0,Math.min(100,val))+'%';w.appendChild(f);parent.appendChild(w)}
+function renderDeep(){
+ var body=$('deepBody'),title=$('deepTitle');if(!body||!title)return;
+ var top=DEEP_STACK[DEEP_STACK.length-1];if(!top)return;
+ body.innerHTML='';
+ var bk=$('deepBack');if(bk)bk.style.display=DEEP_STACK.length>1?'':'none';
+ if(top.kind==='life')deepLife(body,title,top.id);
+ else if(top.kind==='region')deepRegion(body,title,top.id);
+ else if(top.kind==='town')deepTown(body,title,top.id);
+ else if(top.kind==='building')deepBuilding(body,title,top.id);
+ else if(top.kind==='history')deepHistory(body,title,top.id);
+ else if(top.kind==='planet')deepPlanet(body,title,top.id);
+}
+function deepLife(body,title,id){
+ var cr=findLife(id);if(!cr){title.textContent='個体観測';line(body,'記録なし');return}
+ title.textContent='個体観測：'+cr.name+(id==='sora-01'?'（SORA-01）':'');
+ line(body,'種族：'+cr.species+' ／ 個体ID：'+cr.id+' ／ '+faceOne(cr));
+ line(body,'年齢：'+Math.floor(cr.ageDays||0)+'日齢（'+stageOf(cr)+'）／誕生日：記録なし');
+ var rn=world.regions[cr.region]?world.regions[cr.region].name:'不明';
+ line(body,'いま：'+rn+' で '+(cr.state||'活動中'));
+ if(cr.emo)line(body,'感情：'+cr.emo.k+'（'+Math.round(cr.emo.v||0)+'）');
+ goalText(cr).forEach(function(t){line(body,t)});
+ var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
+ skillText(cr).forEach(function(t){line(body,t)});
+ deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
+ var fam=[];
+ (cr.parents||[]).forEach(function(pid){var o=findLife(pid);if(o)fam.push(['親：'+o.name,pid])});
+ if(cr.partner){var pt=findLife(cr.partner);if(pt)fam.push(['パートナー：'+pt.name,cr.partner])}
+ if(cr.mentor&&cr.mentor.id){var mn=findLife(cr.mentor.id);if(mn)fam.push(['師匠：'+mn.name,cr.mentor.id])}
+ if(fam.length){line(body,'― 家族・師弟 ―');fam.forEach(function(f){deepBtn(body,'▶ '+f[0],'life',f[1])})}
+ var rels=[];for(var k in (cr.relations||{}))rels.push([k,cr.relations[k]]);
+ rels.sort(function(a,b){return b[1]-a[1]});
+ if(rels.length){line(body,'― 関係（強い順）―');rels.slice(0,5).forEach(function(r2){var o=findLife(r2[0]);if(!o)return;var d=document.createElement('div');d.textContent=o.name+'：'+Math.round(r2[1]);deepBar(d,r2[1]);body.appendChild(d);deepBtn(body,'▶ '+o.name+' を観測','life',r2[0])})}
+ var mems=(cr.memories||[]).slice(-3).reverse();
+ if(mems.length){line(body,'― 最近の記憶 ―');mems.forEach(function(m){line(body,'・'+(m.text||''),'dim')})}
+ var logs=(cr.lifeLog||[]).slice(-3).reverse();
+ if(logs.length){line(body,'― 最近の生活記録 ―');logs.forEach(function(t){line(body,'・'+(t.text||t.log||''),'dim')})}
+ if(id==='sora-01'&&world.soraLife){
+  var fav=world.soraLife.favorites||[];
+  if(fav.length){line(body,'― 好きな場所 ―');fav.forEach(function(fi){if(world.regions[fi])deepBtn(body,'▶ '+world.regions[fi].name,'region',fi)})}
+  line(body,'― 最近の出来事 ―');
+  var cnt=0;for(var ci=world.chronicle.length-1;ci>=0&&cnt<2;ci--){var e=world.chronicle[ci];if(e.text&&e.text.indexOf('SORA-01')>=0){(function(idx){deepBtn(body,'▶ '+impMark(e)+e.text.slice(0,34),'history',idx)})(ci);cnt++}}
+ }
+}
+function deepRegion(body,title,idx){
+ var r=world.regions[idx];if(!r){title.textContent='地域観測';line(body,'記録なし');return}
+ title.textContent='地域観測：'+r.name;
+ if(!r.discovered){line(body,'未発見の地域です。詳細は記録なし。');return}
+ var p=parts(elapsedNow());
+ line(body,'地形：'+r.terrain+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
+ line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0));
+ var here=[];world.life.forEach(function(c){if(c.alive!==false&&c.region===idx)here.push(c)});
+ if(here.length){line(body,'― ここにいる生命 ―');here.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name+'（'+c.species+'）','life',c.id)})}
+ else line(body,'いま、この地域に生命はいません。','dim');
+ world.settlements.forEach(function(st,si){if(st.region===idx)deepBtn(body,'▶ 集落：'+st.name,'town',si)});
+ (r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){var ru=pt.ruins;line(body,'遺跡：'+(ru.name||pt.name)+' ／ 研究 '+(ru.study||0)+'%'+(ru.flagship?' ／ ★歴史的発見':''));
+  if(ru.foundBy){var fb=findLife(ru.foundBy);if(fb)deepBtn(body,'▶ 発見者：'+fb.name,'life',ru.foundBy)}}});
+ if(r.disHist){var dk=[];for(var k2 in r.disHist)if(r.disHist[k2]>0)dk.push(k2+'×'+r.disHist[k2]);if(dk.length)line(body,'災害履歴：'+dk.join('、'))}
+}
+function deepTown(body,title,si){
+ var st=world.settlements[si];if(!st){title.textContent='集落観測';line(body,'記録なし');return}
+ title.textContent='集落観測：'+st.name;
+ var r=world.regions[st.region];
+ line(body,'成立：世界第'+(st.foundedDay||0)+'日 ／ 文明段階：'+CIV_LEVELS[settlementLevel(st)]);
+ line(body,'文明の個性：'+civTypeOf(st)+' ／ 言語：'+langStageOf(st));
+ var res=[];world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)res.push(c)});
+ var dots='';for(var di=0;di<Math.min(15,res.length);di++)dots+='●';
+ line(body,'住民：'+res.length+'体 '+dots);
+ res.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name,'life',c.id)});
+ if(st.tech){var tl=[];for(var f in TECH_JP)tl.push(TECH_JP[f]+' 段階'+((st.techTier&&st.techTier[f])||0));line(body,'技術 ― '+tl.join(' ／ '))}
+ if(st.plan)line(body,'建築中：'+st.plan.fac+'（理由：'+st.plan.need+'）');
+ var bl=st.buildings||[];
+ if(bl.length){line(body,'― 建物 ―');bl.slice(0,8).forEach(function(b,bi){deepBtn(body,'▶ '+b.name+(b.status==='damaged'?'（損傷）':''),'building',si+':'+bi)})}
+ if(world.civRel){for(var k in world.civRel){var pr=k.split('|');if(pr[0]===st.id||pr[1]===st.id){var oid=pr[0]===st.id?pr[1]:pr[0];world.settlements.forEach(function(o2,oi){if(o2.id===oid)deepBtn(body,'▶ 交易相手：'+o2.name+'（'+civRelLabel(world.civRel[k].score)+'）','town',oi)})}}}
+ deepBtn(body,'▶ 地域：'+(r?r.name:''),'region',st.region);
+}
+function deepBuilding(body,title,id){
+ var pr=String(id).split(':'),si=parseInt(pr[0],10),bi=parseInt(pr[1],10);
+ var st=world.settlements[si],b=st&&(st.buildings||[])[bi];
+ if(!b){title.textContent='建物観測';line(body,'記録なし');return}
+ title.textContent='建物観測：'+b.name;
+ line(body,'状態：'+(b.status==='damaged'?'損傷':'健全')+' ／ 建築：世界第'+(b.builtDay||0)+'日');
+ if(b.builderId){var bd=findLife(b.builderId);line(body,'建築者：'+(bd?bd.name:b.builderId));if(bd)deepBtn(body,'▶ 建築者を観測','life',b.builderId)}
+ else line(body,'建築者：記録なし');
+ if(b.helpers&&b.helpers.length){line(body,'協力者：');b.helpers.forEach(function(h){var o=findLife(h);if(o)deepBtn(body,'▶ '+o.name,'life',h)})}
+ line(body,'建築理由：'+(b.need||'記録なし'));
+ line(body,'素材：'+(b.material||'記録なし')+' ／ 特徴：'+(b.flair||'記録なし'));
+ if(b.adapt)line(body,'災害への備え：'+b.adapt);
+ if(b.mark)line(body,'銘：'+b.mark);
+ if(b.forWhom)line(body,'悼む相手：'+b.forWhom);
+ deepBtn(body,'▶ 集落：'+st.name,'town',si);
+ var ib=document.createElement('button');ib.textContent='▶ 内部を観測する';ib.onclick=function(){closeDeep();enterInterior(st.region,si,bi)};body.appendChild(ib);
+}
+function deepHistory(body,title,idx){
+ var e=world.chronicle[idx];if(!e){title.textContent='歴史観測';line(body,'記録なし');return}
+ title.textContent='歴史観測：記録 #'+(idx+1);
+ line(body,impMark(e)+'［'+e.type+'］ '+(isNum(e.wt)?stampFull(e.wt):'日付の記録なし'));
+ line(body,e.text);
+ if(e.causeObj){
+  if(e.causeObj.description)line(body,'原因：'+e.causeObj.description);
+  (e.causeObj.targetIds||[]).forEach(function(tid){var o=findLife(tid);if(o)deepBtn(body,'▶ 関係者：'+o.name,'life',tid)});
+  (e.causeObj.causeEventIds||[]).forEach(function(cid){for(var i=0;i<world.chronicle.length;i++){if(world.chronicle[i].id===cid){(function(ii){deepBtn(body,'▶ 原因となった出来事','history',ii)})(i);break}}});
+ }
+ var caused=[];if(e.id)world.chronicle.forEach(function(x,xi){if(x.causeObj&&x.causeObj.causeEventIds&&x.causeObj.causeEventIds.indexOf(e.id)>=0)caused.push(xi)});
+ if(caused.length){line(body,'― この出来事が引き起こした記録 ―');caused.slice(0,4).forEach(function(xi){deepBtn(body,'▶ '+world.chronicle[xi].text.slice(0,34),'history',xi)})}
+ if(e.ref&&findLife(e.ref))deepBtn(body,'▶ 関係する個体','life',e.ref);
+}
+function deepPlanet(body,title,pi){
+ var pl=world.space&&world.space.planets?world.space.planets[pi]:null;
+ if(!pl){title.textContent='天体観測';line(body,'記録なし');return}
+ title.textContent='天体観測：'+pl.name;
+ line(body,'種類：惑星 ／ 大きさ：記録なし');
+ line(body,'距離：'+pl.distance+' ／ 環境：'+pl.environment);
+ line(body,'段階：'+pl.stage+' ／ 生命の兆候：'+(pl.lifeSign?'あり':'なし'));
+ line(body,'生命可能性：'+planetLifeNow(pl,pi)+'%（観測推定）');
 }
 function drawSoraSpace(){
  var cv=$('soraSpace');if(!cv||!cv.getContext||!world||!world.life)return;var ctx=cv.getContext('2d');if(!ctx)return;
@@ -4150,7 +4284,7 @@ function init(){
  var pxb=$('pxPause');if(pxb)pxb.onclick=function(){if(!world.visual)initV12(world);world.visual.pxPaused=!world.visual.pxPaused;if(save())msg('ピクセルアニメーションを'+(world.visual.pxPaused?'止めました':'再開しました'));drawPxWorld()};
  var atg=$('animToggle');if(atg)atg.onclick=function(){if(world.visual){world.visual.pxPaused=!world.visual.pxPaused;atg.textContent='アニメーション: '+(world.visual.pxPaused?'OFF':'ON');save();draw()}};
  var mpx=$('mapPx');if(mpx)mpx.onclick=mapTap;
- var rgx=$('regionPx');if(rgx)rgx.onclick=function(ev){var rect=rgx.getBoundingClientRect();if(!rect.width)return;var vw3=REGION_ZOOM===2?144:288,vh3=REGION_ZOOM===2?108:216;var mx=RCAM.x+(ev.clientX-rect.left)/rect.width*vw3,my=RCAM.y+(ev.clientY-rect.top)/rect.height*vh3;var ri=regionViewIdx(),TS=18;for(var si2=0;si2<world.settlements.length;si2++){var st2=world.settlements[si2];if(st2.region!==ri)continue;var bl2=st2.buildings||[];for(var bi3=0;bi3<Math.min(8,bl2.length);bi3++){if(bl2[bi3].name==='道路')continue;var bx3=(1+(bi3%4)*4)*TS,by3=(bi3<4?5:9)*TS;if(mx>=bx3-2&&mx<=bx3+TS*2+2&&my>=by3&&my<=by3+TS+16){enterInterior(ri,si2,bi3);msg(bl2[bi3].name+'の内部を観測します');return}}}msg('建物のある地域では、建物をタップすると内部を観測できます')};
+ var rgx=$('regionPx');if(rgx)rgx.onclick=function(ev){var rect=rgx.getBoundingClientRect();if(!rect.width)return;var vw3=REGION_ZOOM===2?144:288,vh3=REGION_ZOOM===2?108:216;var mx=RCAM.x+(ev.clientX-rect.left)/rect.width*vw3,my=RCAM.y+(ev.clientY-rect.top)/rect.height*vh3;var ri=regionViewIdx(),TS=18;for(var cid in TILE_POS){var tp2=TILE_POS[cid];if(tp2.ri===ri&&Math.abs(tp2.x-mx)<=11&&Math.abs(tp2.y-my)<=11){openDeep('life',cid);return}}for(var si2=0;si2<world.settlements.length;si2++){var st2=world.settlements[si2];if(st2.region!==ri)continue;var bl2=st2.buildings||[];for(var bi3=0;bi3<Math.min(8,bl2.length);bi3++){if(bl2[bi3].name==='道路')continue;var bx3=(1+(bi3%4)*4)*TS,by3=(bi3<4?5:9)*TS;if(mx>=bx3-2&&mx<=bx3+TS*2+2&&my>=by3&&my<=by3+TS+16){enterInterior(ri,si2,bi3);msg(bl2[bi3].name+'の内部を観測します');return}}}msg('建物のある地域では、建物をタップすると内部を観測できます')};
  var ibk=$('interiorBack');if(ibk)ibk.onclick=function(){exitInterior()};
  var rnc=$('relNet');if(rnc)rnc.onclick=relNetTap;
  var pxc=$('pxWorld');if(pxc)pxc.onclick=function(ev){
@@ -4161,7 +4295,12 @@ function init(){
  };
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)})}},800);
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx()},400);
- $('addNote').onclick=function(){
+ 
+ var dbk=$('deepBack');if(dbk)dbk.onclick=function(){deepBack()};
+ var dcl=$('deepClose');if(dcl)dcl.onclick=function(){closeDeep()};
+ var plx=$('planetPx');if(plx)plx.onclick=function(ev){var rect=plx.getBoundingClientRect();if(!rect.width)return;var mx=(ev.clientX-rect.left)/rect.width*288,my=(ev.clientY-rect.top)/rect.height*216,CX=144,CY=106,R=82,best=-1,bd=1e9;world.regions.forEach(function(r,i){if(!isNum(r.x))return;var bx=CX+(r.x/23-0.5)*2*R*0.94,by=CY+(r.y/9-0.5)*2*R*0.94;var dx=bx-CX,dy=by-CY,dd=Math.sqrt(dx*dx+dy*dy);if(dd>R-9){bx=CX+dx/dd*(R-9);by=CY+dy/dd*(R-9)}var d2=(bx-mx)*(bx-mx)+(by-my)*(by-my);if(d2<bd){bd=d2;best=i}});if(best>=0&&bd<1225)openDeep('region',best)};
+ var ssx=$('soraSpace');if(ssx)ssx.onclick=function(){openDeep('life','sora-01')};
+$('addNote').onclick=function(){
   var i=parseInt($('refNo').value,10),t=$('note').value.replace(/^\s+|\s+$/g,'');
   if(readOnly||!t||!(i>=1&&i<=world.chronicle.length)){msg('番号と内容を確認してください。');return}
   add('correction',t,elapsedNow(),null,world.chronicle[i-1].id);
