@@ -1070,6 +1070,11 @@ function ruinLoreFor(pt,ti){
  var cm=/文化「([^」]+)」/.exec(R.decline||'');
  return cm?('最奥の記録：この文明は「'+cm[1]+'」と呼ばれていた。その名が、再び読めるようになった'):'最奥の記録に到達した。文明の名は残っていないが、確かにここに営みがあった';
 }
+function glyphReading(rname,g){
+ var syl=['ホ','シ','ミ','ヌ','カ','ラ','ト','メ','ピ','ソ','ル','ア'],mean=['星','水','恵み','風','火','月','実り','守り','旅','歌','種','光','大地','祈り'];
+ var h=idHash(rname+'|'+g);
+ return {word:syl[h%12]+syl[Math.floor(h/12)%12],meaning:mean[Math.floor(h/144)%14]};
+}
 function dailyRuins(p,wt){
  world.regions.forEach(function(r,ri2){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found)return;
   var best=null;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri2){if(c.id==='sora-01')best=c;else if(!best||best.id!=='sora-01')if(!best||(c.personality.curiosity||0)>(best.personality.curiosity||0))best=c}});
@@ -1080,6 +1085,22 @@ function dailyRuins(p,wt){
   for(var ti=0;ti<ths.length;ti++){if(prev<ths[ti]&&pt.ruins.study>=ths[ti]){
    var frags=['碑文の一部が読めた：「'+pt.ruins.name.slice(0,2)+'」は水と恵みを表すようだ','衰退の記録が深まった：'+pt.ruins.decline+' ― 新しい手がかりが見つかった','暮らしの痕跡：祭りの道具とみられる石器と、歌の節を刻んだ板が見つかった','遺跡の中心部に到達した。最奥の文字はまだ読めないが、星の位置を刻んだ盤がある'];
    pt.ruins.lore.push(ruinLoreFor(pt,ti));
+   /* 文字の解読：節目ごとにグリフの読みが1つ判明する（100%で残り全部） */
+   if(!pt.ruins.deciphered)pt.ruins.deciphered=[];
+   var gIdx=ti===3?[3,4,5]:[ti];
+   gIdx.forEach(function(gi){var g=(pt.ruins.glyphs||'').charAt(gi);if(!g)return;
+    if(pt.ruins.deciphered.some(function(d){return d.g===g}))return;
+    var rd=glyphReading(pt.ruins.name,g);
+    pt.ruins.deciphered.push({g:g,word:rd.word,meaning:rd.meaning,day:p.day,by:best.id});
+    pt.ruins.lore.push('文字の解読：「'+g+'」は「'+rd.word+'」（'+rd.meaning+'）と読めるようになった');
+    /* 解読された言葉が、研究者の集落の言葉になることがある */
+    if(ti>=1&&!pt.ruins.wordGiven){pt.ruins.wordGiven=1;
+     var hst2=null;for(var hi3=0;hi3<world.settlements.length;hi3++)if(world.settlements[hi3].region===(best.home!==undefined?best.home:best.region)){hst2=world.settlements[hi3];break}
+     if(hst2&&hst2.culture&&!(hst2.culture.words||[]).some(function(w){return w.w===rd.word})){
+      hst2.culture.words.push({w:rd.word,meaning:rd.meaning+'（遺跡の文字から）',from:'遺跡「'+pt.ruins.name+'」'});
+      world.newsExtra.push({wt:wt,text:'言葉の発掘：遺跡の文字「'+rd.word+'」が'+hst2.name+'の言葉になった'});while(world.newsExtra.length>20)world.newsExtra.shift();
+     }}
+   });
    add('discovery',best.name+'が'+pt.ruins.name+'を研究し、新しい記録を読み解いた（研究度 '+ths[ti]+'%）',wt);
    if(best.id==='sora-01')addMemory(best,'遺跡の研究：'+pt.ruins.name+'（'+ths[ti]+'%）',wt);addExperience(best,'冒険','わくわく',pt.ruins.name+'の記録を読み解いた',wt,null);
    world.newsExtra.push({wt:wt,text:'発見：'+pt.ruins.name+'の研究が進んだ（'+ths[ti]+'%）'});while(world.newsExtra.length>20)world.newsExtra.shift();
