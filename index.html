@@ -976,6 +976,7 @@ function dailyCivilization(p,wt){
   if(nl>st2.level){st2.level=nl;st2.culture.song=st2.culture.song+'・第'+(nl+1)+'章';
    add('culture',st2.name+'が発展した：'+CIV_LABELS[nl],wt);
   }
+  techDaily(st2,p,wt);
  }
  if(world.settlements.length>=2&&Math.random()<0.05){
   var s1=world.settlements[Math.floor(Math.random()*world.settlements.length)],s2=world.settlements[Math.floor(Math.random()*world.settlements.length)];
@@ -1429,6 +1430,33 @@ function draw(){
 function aptitudeOf(cr){var ps=cr.personality||{};var cand=[['建築家',(ps.creativity||0)+(ps.challenge||0)],['芸術家',(ps.creativity||0)+(ps.playfulness||0)],['研究者',(ps.curiosity||0)+(ps.patience||0)],['農夫',(ps.patience||0)+(ps.kindness||0)],['探索者',(ps.adventurous||0)+(ps.curiosity||0)],['守り手',(ps.caution||0)+(ps.territorial||0)]];cand.sort(function(a,b){return b[1]-a[1]});return cand[0][0]}
 function groupAptText(g){var cnt={};(g.memberIds||[]).forEach(function(id){var o=findLife(id);if(o&&o.alive!==false){var a=aptitudeOf(o);cnt[a]=(cnt[a]||0)+1}});var ks=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,2);return ks.length?(' ／ 適性：'+ks.map(function(k){return k+'×'+cnt[k]}).join('・')):''}
 function grudgePartner(cr){var S=world.living&&world.living.social;if(!S||!S.grudge)return null;for(var k in S.grudge){var pp=k.split('|');if(pp[0]===cr.id||pp[1]===cr.id){var o=findLife(pp[0]===cr.id?pp[1]:pp[0]);if(o)return o}}return null}
+var TECH_JP={arch:'建築技術',farm:'農業技術',tool:'道具技術',art:'芸術文化',record:'記録技術'};
+var TECH_STAGE={arch:['石積みの工夫','柱と梁の構造','様式の確立'],farm:['選種の知恵','輪作の仕組み','水利の整備'],tool:['石器の改良','道具の分業','精密な加工'],art:['模様の表現','歌と踊りの型','壁画と彫刻'],record:['印の記録','言葉の保存','年代記の編纂']};
+function techDaily(st,p,wt){
+ if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
+ if(!st.techTier)st.techTier={};
+ var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
+ var apt={};res.forEach(function(c){var a=aptitudeOf(c);apt[a]=(apt[a]||0)+1});
+ var T=st.tech;
+ if(civHas(st,'農園'))T.farm+=0.1+0.05*(apt['農夫']||0);
+ if(st.buildings&&st.buildings.length)T.arch+=0.03*st.buildings.length+0.05*(apt['建築家']||0);
+ if(civHas(st,'工房'))T.tool+=0.08+0.004*res.length;
+ if((st.works||[]).length)T.art+=0.02*(st.works.length)+0.05*(apt['芸術家']||0);
+ if(civHas(st,'学習施設')||civHas(st,'研究所'))T.record+=0.1;
+ if(civHas(st,'観測所'))T.record+=0.05;
+ for(var k in T){T[k]=Math.round(T[k]*100)/100;
+  var tier=T[k]>=50?3:T[k]>=25?2:T[k]>=10?1:0;
+  if(tier>(st.techTier[k]||0)){st.techTier[k]=tier;add('culture',st.name+'で'+TECH_JP[k]+'が新しい段階に達した（'+TECH_STAGE[k][tier-1]+'）',wt,null,null,'技術の蓄積：'+TECH_JP[k]+' '+Math.floor(T[k])+'pt に到達')}}
+}
+function civTypeOf(st){
+ if(!st.tech)return '発展途上（技術の芽生え）';
+ var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
+ var g=0;res.forEach(function(c){if(aptitudeOf(c)==='守り手')g++});
+ if(world.regions[st.region].danger>=50&&g>=2)return '防衛重視型';
+ var best='farm',bv=-1;for(var k in st.tech)if(st.tech[k]>bv){bv=st.tech[k];best=k}
+ if(bv<3)return '発展途上（技術の芽生え）';
+ return {arch:'建築発展型',farm:'自然共生型',art:'芸術発展型',record:'技術研究型',tool:'探索・交易型'}[best];
+}
 function topDrive(cr){var ps=cr.personality||{};var d=[['食事',cr.hunger||0],['睡眠',cr.fatigue||0],['安全',(cr.emo&&cr.emo.k==='恐怖')?90:(world.regions[cr.region]?world.regions[cr.region].danger:0)],['交流',(cr.emo&&cr.emo.k==='寂しさ')?85:(ps.sociability||0)*0.4],['探索',(ps.curiosity||0)*0.5],['遊び',(ps.playfulness||0)*0.4],['創作',(ps.creativity||0)*0.4]];d.sort(function(a,b){return b[1]-a[1]});return d[0][0]}
 function emoDaily(cr,wt){
  if(cr.alive===false)return;
@@ -2534,6 +2562,8 @@ function drawTown(){
   var tday=parts(elapsedNow()).day;
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
+  line(el,'文明の個性：'+civTypeOf(st),'dim');
+  if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
   var festN=(st.works||[]).filter(function(w){return w.kind==='祭り'}).length;
   line(el,'町の歩み： 作品・行事 '+(st.works||[]).length+' 件 / 祭り '+festN+' 回 / 復興 '+(st.recoveries||0)+' 回','dim');
@@ -2816,6 +2846,8 @@ function civEnsure(st){
  if(!isNum(st.knowledge))st.knowledge=0;
  if(!isNum(st.energy))st.energy=0;
  if(!isNum(st.recoveries))st.recoveries=0;
+ if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
+ if(!st.techTier)st.techTier={};
 }
 function initV14(w){
  if(!w.knowledge)w.knowledge=[];
