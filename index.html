@@ -198,7 +198,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
-<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="240"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
+<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="288"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
 <div class="panel"><h2>STRONGEST BONDS / 最も強い絆</h2><div id="relTop"></div></div>
 </section>
@@ -3024,12 +3024,14 @@ function drawMemoryCards(){
 var relNetNodes=[];
 function drawRelNet(){
  var cv=$('relNet');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
- ctx.fillStyle='#021207';ctx.fillRect(0,0,288,240);
- if(vq()!=='lite'){ctx.save();ctx.globalAlpha=0.10;for(var bi2=0;bi2<12;bi2++){var bt=PX_TER[world.regions[bi2].terrain];if(bt){ctx.fillStyle=bt[0];ctx.fillRect((bi2%4)*72,Math.floor(bi2/4)*63,72,63)}}ctx.restore()}
+ ctx.fillStyle='#021207';ctx.fillRect(0,0,288,288);
+ if(vq()!=='lite'){ctx.save();ctx.globalAlpha=0.10;for(var bi2=0;bi2<12;bi2++){var bt=PX_TER[world.regions[bi2].terrain];if(bt){ctx.fillStyle=bt[0];ctx.fillRect((bi2%4)*72,Math.floor(bi2/4)*96,72,96)}}ctx.restore()}
  var sora=findLife('sora-01');if(!sora)return;
  var others=world.life.filter(function(c){return c.id!=='sora-01'&&c.alive!==false}).slice(0,13);
- relNetNodes=[{cr:sora,x:144,y:120}];
- others.forEach(function(cr,i){var ang=i/Math.max(1,others.length)*6.283;var rv=(sora.relations&&sora.relations[cr.id])||(cr.relations&&cr.relations['sora-01'])||0;var dd=122-Math.min(64,rv*0.64);relNetNodes.push({cr:cr,x:144+Math.cos(ang)*dd,y:120+Math.sin(ang)*dd*0.78})});
+ relNetNodes=[{cr:sora,x:144,y:144}];
+ var minRv=100;others.forEach(function(cr){var rv0=(sora.relations&&sora.relations[cr.id])||(cr.relations&&cr.relations['sora-01'])||0;if(rv0<minRv)minRv=rv0});
+ var span=Math.max(25,100-minRv),base=100-span;
+ others.forEach(function(cr,i){var ang=i/Math.max(1,others.length)*6.283;var rv=(sora.relations&&sora.relations[cr.id])||(cr.relations&&cr.relations['sora-01'])||0;var t=(rv-base)/span;if(t<0)t=0;if(t>1)t=1;var dd=134-84*t,ca=Math.cos(ang),sa=Math.sin(ang);relNetNodes.push({cr:cr,x:144+(ca<0?-1:1)*Math.pow(Math.abs(ca),0.6)*dd,y:144+(sa<0?-1:1)*Math.pow(Math.abs(sa),0.6)*dd*0.95})});
  function nodeOf(id){for(var i=0;i<relNetNodes.length;i++)if(relNetNodes[i].cr.id===id)return relNetNodes[i];return null}
  relNetNodes.forEach(function(nd){
   for(var k in nd.cr.relations){var sc=nd.cr.relations[k];var isSoraEdge=(nd.cr.id==='sora-01'||k==='sora-01');if(sc<(isSoraEdge?20:45))continue;var ot=nodeOf(k);if(!ot)continue;
