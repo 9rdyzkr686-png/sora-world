@@ -889,9 +889,17 @@ function dailySpace(p,wt){
   if(px.stage>=2){add('discovery','惑星'+px.name+'の詳細観測が完了した（'+px.environment+'）',wt);world.newsExtra.push({wt:wt,text:'宇宙：惑星'+px.name+'の詳細観測が完了'})}
   while(world.newsExtra.length>20)world.newsExtra.shift();return}
  for(i=0;i<world.space.planets.length;i++){px=world.space.planets[i];
-  if((px.stage||0)>=2&&!px.lifeSign&&(px.lifeChance||0)>=35&&Math.random()<0.10){px.lifeSign=true;
+  if((px.stage||0)>=2&&!px.lifeSign&&(px.lifeChance||0)>=35&&Math.random()<0.10){px.lifeSign=true;px.lifeSignDay=p.day;px.lifeStage=0;
    add('discovery','惑星'+px.name+'に生命の兆候が観測された',wt);world.newsExtra.push({wt:wt,text:'宇宙：惑星'+px.name+'に生命の兆候！'});while(world.newsExtra.length>20)world.newsExtra.shift();
    var so=findLife('sora-01');if(so&&so.alive!==false)addExperience(so,'宇宙','わくわく','空の向こうの惑星に生命の兆候があると知った',wt,null);
+   return}}
+ /* 生命のある惑星は、観測の向こうでゆっくり育つ（段階のみを追う。生態系の詳細シミュレーションはしない） */
+ var LIFE_STAGES=['生命の兆候','微生物の海の広がり','多細胞生物の兆し','複雑な生態系の兆し'];
+ for(i=0;i<world.space.planets.length;i++){px=world.space.planets[i];
+  if(px.lifeSign&&(px.lifeStage||0)<3&&Math.random()<0.02){px.lifeStage=(px.lifeStage||0)+1;
+   add('discovery','惑星'+px.name+'の生命が新しい段階に達した：'+LIFE_STAGES[px.lifeStage],wt);
+   world.newsExtra.push({wt:wt,text:'宇宙：惑星'+px.name+'の生命が進んだ（'+LIFE_STAGES[px.lifeStage]+'）'});while(world.newsExtra.length>20)world.newsExtra.shift();
+   if(px.lifeStage>=3){var so2=findLife('sora-01');if(so2&&so2.alive!==false)addExperience(so2,'宇宙','わくわく','遠い惑星にも豊かな生命の世界が育っていると知った',wt,null)}
    return}}
 }
 function civRelOf(a,b){if(!world.civRel)world.civRel={};var k=[a.id,b.id].sort().join('|');if(!world.civRel[k])world.civRel[k]={score:0,trades:0,lastDay:0};return world.civRel[k]}
@@ -2034,7 +2042,8 @@ function drawInfoExtras(){
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
    if(SPACE_VIEW>=pls.length)SPACE_VIEW=0;
    for(var bi2=0;bi2<pb.children.length;bi2++)pb.children[bi2].className=(parseInt(pb.children[bi2].getAttribute('data-pi'),10)===SPACE_VIEW)?'on':'';
-   if(pls.length&&IX_LAST.pd!==SPACE_VIEW){IX_LAST.pd=SPACE_VIEW;var px3=pls[SPACE_VIEW];pd.innerHTML='';line(pd,'詳細観測： '+px3.name,'big');line(pd,'距離 '+px3.distance+' / 環境 '+px3.environment);line(pd,'生命の可能性 '+planetLifeNow(px3,SPACE_VIEW)+'% / 観測段階： '+(['未観測','観測中','詳細観測済み'][px3.stage||0])+(px3.lifeSign?' / ★生命の兆候あり':' / 生命の兆候は未検出'));line(pd,'※ 他惑星は観測のみ。詳細な生態系シミュレーションは行いません。','dim')}}}
+   if(pls.length&&IX_LAST.pd!==SPACE_VIEW){IX_LAST.pd=SPACE_VIEW;var px3=pls[SPACE_VIEW];pd.innerHTML='';line(pd,'詳細観測： '+px3.name,'big');line(pd,'距離 '+px3.distance+' / 環境 '+px3.environment);line(pd,'生命の可能性 '+planetLifeNow(px3,SPACE_VIEW)+'% / 観測段階： '+(['未観測','観測中','詳細観測済み'][px3.stage||0])+(px3.lifeSign?' / ★生命の兆候あり':' / 生命の兆候は未検出'));
+   if(px3.lifeSign)line(pd,'生命の発達： '+(['生命の兆候','微生物の海の広がり','多細胞生物の兆し','複雑な生態系の兆し'][px3.lifeStage||0])+(px3.lifeSignDay?('（世界第'+px3.lifeSignDay+'日に兆候を検出）'):''));line(pd,'※ 他惑星は観測のみ。詳細な生態系シミュレーションは行いません。','dim')}}}
 }
 var SPACE_VIEW=0;
 var TH_LAST={};
