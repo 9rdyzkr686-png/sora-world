@@ -920,7 +920,8 @@ function dailyCulture(p,wt){
   if(!st.works)st.works=[];if(st.culture&&!st.culture.words)st.culture.words=[];
   if(st.level>=2&&st.works.length<20&&Math.random()<0.06){
    var kinds=['歌','踊り','物語','絵画','祭り'],kind=kinds[Math.floor(Math.random()*kinds.length)],nm=word()+'の'+kind;
-   st.works.push({kind:kind,name:nm,day:p.day});
+   var author=null,asc=-1;world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'){var sc=(c.personality.creativity||0)+skillOf(c,'art')+(aptitudeOf(c)==='芸術家'?30:0);if(sc>asc){asc=sc;author=c}}});
+    st.works.push({kind:kind,name:nm,day:p.day,by:author?author.name:null,byId:author?author.id:null});
    add('culture',st.name+'で新しい'+kind+'「'+nm+'」が生まれた',wt);
    if(kind==='祭り'){world.life.forEach(function(c){if(c.alive!==false&&c.region===st.region)c.fatigue=clamp(c.fatigue-15,0,100)});world.newsExtra.push({wt:wt,text:'文化：'+st.name+'で祭り「'+nm+'」が開かれた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
   }
@@ -957,7 +958,7 @@ function dailyCulture(p,wt){
   if(fb&&fa.works&&fb.works){
    var fsrc=fa.works.filter(function(w2){return w2.kind==='祭り'&&!fb.works.some(function(bw){return bw.name===w2.name})});
    if(fsrc.length){var fw=fsrc[Math.floor(Math.random()*fsrc.length)];
-    fb.works.push({kind:'祭り',name:fw.name,day:p.day,from:fa.name});
+    var nfw={kind:'祭り',name:fw.name,day:p.day,from:fa.name};if(fw.by){nfw.by=fw.by;nfw.byId=fw.byId}fb.works.push(nfw);
     add('culture',fb.name+'に'+fa.name+'の祭り「'+fw.name+'」が伝わった',wt,null,null,'集落同士の交流による文化伝播');
    }
   }
@@ -1364,7 +1365,7 @@ function draw(){
   line(cv,st.name+'（'+world.regions[st.region].name+'） 段階：'+CIV_LABELS[st.level]+' 人口：'+pop2+' 技術：'+Math.floor(st.techPoints)+' 誕生：'+st.foundedDay+'日目');
   line(cv,'　文化： あいさつ「'+st.culture.greeting+'」'+(st.culture.greetingAlt?' ／ 伝わったあいさつ「'+st.culture.greetingAlt+'」（'+(st.culture.greetingFrom||'')+'から）':'')+' シンボル '+st.culture.symbol+' 儀式 '+st.culture.ritual+' 歌 '+st.culture.song);
   line(cv,'　資源： 地域の食料 '+Math.round(world.regions[st.region].food||0)+((st.shortDays||0)>=5?' ／ ⚠ 食料不足 '+(st.shortDays||0)+'日目':''),'dim');
-  if(st.works&&st.works.length)line(cv,'　作品：'+st.works.slice(-3).map(function(wk){return wk.name}).join(' ／ '),'dim');
+  if(st.works&&st.works.length)line(cv,'　作品：'+st.works.slice(-3).map(function(wk){return wk.name+(wk.by?'（作：'+wk.by+'）':'')}).join(' ／ '),'dim');
   if(st.culture.words&&st.culture.words.length)line(cv,'　集落の言葉：'+st.culture.words.map(function(wd){return '「'+wd.w+'」='+wd.meaning}).join(' '),'dim');
  });
  world.groups.forEach(function(g){if(g.culture)line(cv,'群れ文化 '+g.name+'： あいさつ「'+g.culture.greeting+'」 シンボル '+g.culture.symbol+' 儀式 '+g.culture.ritual)});
@@ -1483,6 +1484,8 @@ function techDaily(st,p,wt){
   var tier=T[k]>=50?3:T[k]>=25?2:T[k]>=10?1:0;
   if(tier>(st.techTier[k]||0)){st.techTier[k]=tier;add('culture',st.name+'で'+TECH_JP[k]+'が新しい段階に達した（'+TECH_STAGE[k][tier-1]+'）',wt,null,null,'技術の蓄積：'+TECH_JP[k]+' '+Math.floor(T[k])+'pt に到達')}}
 }
+function langStageOf(st){var rec=st.techTier?st.techTier.record:0,nw=(st.culture&&st.culture.words)?st.culture.words.length:0,nwk=(st.works||[]).length;
+ if(rec>=2)return '記録の文化（文字による継承）';if(nwk>=3)return '物語の文化';if(nw>=3)return '言葉の文化';if(st.culture&&st.culture.greeting)return '挨拶の文化';return '言葉の芽生え'}
 function civTypeOf(st){
  if(!st.tech)return '発展途上（技術の芽生え）';
  var res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region});
@@ -1657,7 +1660,7 @@ function buildDaily(st,p,wt,pop){
     var nb={name:pl.fac,builtDay:p.day,status:'ok',id:'b-'+st.region+'-'+p.day+'-'+st.buildings.length,material:materialOf(st),need:pl.need,planStartDay:pl.startDay};
     if(bb){nb.builderId=bb.id;nb.flair=flairOf(bb)}
     if(pl.helpers&&pl.helpers.length)nb.helpers=pl.helpers.slice();
-    st.buildings.push(nb);if(nb.name==='記念碑'){nb.forWhom=st.mournName||'';st.mourn=0}var adp=adaptFor(st);if(adp)nb.adapt=adp;st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
+    st.buildings.push(nb);if(nb.name==='記念碑'){nb.forWhom=st.mournName||'';st.mourn=0}var adp=adaptFor(st);if(adp)nb.adapt=adp;if(st.techTier&&st.techTier.record>=2){var bb=findLife(pl.builderId);if(bb)nb.mark=bb.name}st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
     var hnames=(nb.helpers||[]).map(function(id){var h=findLife(id);return h?h.name:id}).join('・');
     add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt);
     var bf=fieldOfFac(nb.name);if(bb)grantSkill(bb,bf,10);if(bb&&bb.goal&&bb.goal.kind==='build')completeGoal(bb,wt);(nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)grantSkill(h,bf,4)});
@@ -2809,11 +2812,13 @@ function drawTown(){
   var bcnt={};bl.forEach(function(b){if(b.builderId)bcnt[b.builderId]=(bcnt[b.builderId]||0)+1});var bks=Object.keys(bcnt);if(bks.length)line(el,'建築者たち：'+bks.map(function(id){var bo2=findLife(id);return (bo2?bo2.name:id)+'（'+bcnt[id]+'棟）'}).join('、'),'dim');
   if(world.settlements.length>=2){var rels=[];world.settlements.forEach(function(o2){if(o2.id===st.id)return;var rr=world.civRel?world.civRel[[st.id,o2.id].sort().join('|')]:null;if(rr&&rr.trades>0)rels.push(o2.name+'（'+civRelLabel(rr.score)+'／交易'+rr.trades+'回）')});if(rels.length)line(el,'他の集落との関係：'+rels.join('、'),'dim')}
   var adps={};st.buildings.forEach(function(b){if(b.adapt)adps[b.adapt]=(adps[b.adapt]||0)+1});var adl=[];for(var ak in adps)adl.push(ak+' '+adps[ak]+'棟');if(adl.length)line(el,'災害への備え：'+adl.join('、'),'dim');
+  var marks=st.buildings.filter(function(b){return b.mark});if(marks.length)line(el,'銘のある建物：'+marks.length+'棟（'+marks.slice(-2).map(function(b){return b.mark+'の銘'}).join('、')+'）','dim');
   var mems=st.buildings.filter(function(b){return b.name==='記念碑'});if(mems.length)line(el,'記念碑：'+mems.map(function(b){return b.forWhom?b.forWhom+'を悼んで':'故人を悼んで'}).join('、'),'dim');
   if(st.plan){var pb=findLife(st.plan.builderId);line(el,'建築中： '+st.plan.fac+'（'+st.plan.stage+(st.plan.stage==='資材集め'?' '+st.plan.gotMat+'/'+st.plan.needMat:' '+st.plan.progress+'%')+' ／ 建築：'+(pb?pb.name:'引き継ぎ待ち')+' ／ 理由：'+st.plan.need+'）','dim')}
   if(st.lostTech){var lk=Object.keys(st.lostTech);if(lk.length)line(el,'途絶えた技：'+lk.map(function(f){return TECH_JP[f]+'（第'+st.lostTech[f]+'日に最後の担い手を失った）'}).join('、'),'dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
+   line(el,'言語の段階：'+langStageOf(st),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
   var ulF=unlockList(st);line(el,'見た目の進化：'+(ulF.length?ulF.join('・'):'まだ素朴な姿（技術が育つと解放される）'),'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
