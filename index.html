@@ -599,7 +599,7 @@ function arriveRegion(cr,wt){
     break}}
  }
  if(reg.points)for(var i=0;i<reg.points.length;i++){var pt=reg.points[i];
-  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);break}
+  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);if(pt.ruins)ruinsDiscoveryCheck(cr,pt,parts(wt),wt);break}
  }
 }
 var CIV_LABELS=['集落','住居群','道具','農耕','交易','知識の継承'];
@@ -792,7 +792,7 @@ function dailyCivLife(p,wt){
  });
  ruinList.forEach(function(rl){var st=rl.st,r=world.regions[st.region];if(!r.points)r.points=[];
   var gl='',gs='◯△◇☆⌒∴∵';for(var gi=0;gi<6;gi++)gl+=gs.charAt(idHash(st.id+gi)%gs.length);
-  r.points.push({kind:'遺跡の入口',name:st.name+'の跡',found:false,ruins:{name:st.name+'の跡',glyphs:gl,decline:rl.why+'放棄された集落。文化「'+(st.culture?st.culture.name:'')+'」の営みがここにあった',study:0,lore:[],fromSettlement:st.id,foundedDay:st.foundedDay||0,abandonedDay:p.day}});
+  r.points.push({kind:'遺跡の入口',name:st.name+'の跡',found:false,ruins:{name:st.name+'の跡',glyphs:gl,decline:rl.why+'放棄された集落。文化「'+(st.culture?st.culture.name:'')+'」の営みがここにあった',study:0,lore:[],techTier:JSON.parse(JSON.stringify(st.techTier||{})),fromSettlement:st.id,foundedDay:st.foundedDay||0,abandonedDay:p.day}});
   world.settlements=world.settlements.filter(function(x){return x!==st});
   var ce=[];for(var ci=world.chronicle.length-1;ci>=0;ci--){var ce0=world.chronicle[ci];if(ce0.text&&ce0.text.indexOf(st.name)===0&&ce0.text.indexOf('規模を縮小した')>0){ce.push(ce0.id);break}}
   add('culture',st.name+'は'+rl.why+'放棄された。跡地は遺跡として残る',wt,null,null,{description:rl.why+'集落が放棄された',targetIds:[st.id],causeEventIds:ce});
@@ -879,6 +879,11 @@ function dailyRuins(p,wt){
    if(best.id==='sora-01')addMemory(best,'遺跡の研究：'+pt.ruins.name+'（'+ths[ti]+'%）',wt);addExperience(best,'冒険','わくわく',pt.ruins.name+'の記録を読み解いた',wt,null);
    world.newsExtra.push({wt:wt,text:'発見：'+pt.ruins.name+'の研究が進んだ（'+ths[ti]+'%）'});while(world.newsExtra.length>20)world.newsExtra.shift();
    if(world.visual2)world.visual2.lastDiscovery={region:ri2,day:p.day,text:pt.ruins.name};
+   if(ths[ti]>=50&&pt.ruins.techTier){var rf=null,rt2=0;for(var fk in pt.ruins.techTier){if(pt.ruins.techTier[fk]>=1&&!(pt.ruins.relearned&&pt.ruins.relearned[fk])&&pt.ruins.techTier[fk]>rt2){rt2=pt.ruins.techTier[fk];rf=fk}}
+    if(rf){if(!pt.ruins.relearned)pt.ruins.relearned={};pt.ruins.relearned[rf]=p.day;grantSkill(best,rf,15);
+     var hst=null;for(var hi2=0;hi2<world.settlements.length;hi2++)if(world.settlements[hi2].region===(best.home!==undefined?best.home:best.region)){hst=world.settlements[hi2];break}
+     if(hst&&hst.tech)hst.tech[rf]=Math.round(((hst.tech[rf]||0)+4)*100)/100;
+     add('inheritance',best.name+'の研究により、遺跡「'+pt.ruins.name+'」に眠っていた'+TECH_JP[rf]+'が再発見された',wt,best.id);addMemory(best,'遺跡から'+TECH_JP[rf]+'を再発見した',wt)}}
   }}
  })});
 }
@@ -1339,7 +1344,9 @@ function draw(){
  });
  world.groups.forEach(function(g){if(g.culture)line(cv,'群れ文化 '+g.name+'： あいさつ「'+g.culture.greeting+'」 シンボル '+g.culture.symbol+' 儀式 '+g.culture.ritual)});
  var ru=$('ruinsList');ru.innerHTML='';var hasRu=false;
- world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){hasRu=true;line(ru,pt.ruins.name+'（'+r.name+'） 未解読の文字：'+pt.ruins.glyphs+' / '+pt.ruins.decline+' / 解明段階：'+discStage(pt,r)+'（研究度 '+(pt.ruins.study||0)+'%）');line(ru,'　研究度 '+(pt.ruins.study||0)+'%'+(pt.ruins.lore&&pt.ruins.lore.length?' ― 読み解かれた記録：'+pt.ruins.lore[pt.ruins.lore.length-1]:''),'dim')}})});
+ world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){hasRu=true;line(ru,pt.ruins.name+'（'+r.name+'） 未解読の文字：'+pt.ruins.glyphs+' / '+pt.ruins.decline+' / 解明段階：'+discStage(pt,r)+'（研究度 '+(pt.ruins.study||0)+'%）');line(ru,'　研究度 '+(pt.ruins.study||0)+'%'+(pt.ruins.lore&&pt.ruins.lore.length?' ― 読み解かれた記録：'+pt.ruins.lore[pt.ruins.lore.length-1]:''),'dim');
+   if(pt.ruins.techTier){var tk=Object.keys(pt.ruins.techTier).filter(function(f){return pt.ruins.techTier[f]>=1});if(tk.length)line(ru,'　往時の技術：'+tk.map(function(f){return TECH_JP[f]+' 段階'+pt.ruins.techTier[f]}).join('、'),'dim')}
+   if(pt.ruins.foundBy){var fb=findLife(pt.ruins.foundBy);line(ru,'　発見者：'+(fb?fb.name:pt.ruins.foundBy)+'（第'+(pt.ruins.foundDay||0)+'日に発見）','dim')}}})});
  if(!hasRu)line(ru,'発見された遺跡はまだありません。');
  drawObserve();drawLife();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();if(!heavySkip){drawPxWorld();drawScenePx()}
  var stg=$('soundToggle');if(stg)stg.textContent='効果音: '+(world.soundEnabled?'ON':'OFF');var atg=$('ambientToggle');if(atg)atg.textContent='環境音: '+(world.ambientEnabled?'ON':'OFF');
@@ -1461,6 +1468,16 @@ function civTypeOf(st){
  return {arch:'建築発展型',farm:'自然共生型',art:'芸術発展型',record:'技術研究型',tool:'探索・交易型'}[best];
 }
 function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var scored=[];res.forEach(function(c){scored.push({c:c,sc:(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0)})});scored.sort(function(a,b){return b.sc-a.sc});if(scored.length>1&&st.lastBuilderId&&scored[0].c.id===st.lastBuilderId&&scored[1].sc>=scored[0].sc*0.6)return scored[1].c;return scored[0].c}
+function ruinsDiscoveryCheck(cr,pt,p,wt){
+ var rn=pt.ruins;if(!rn||!rn.fromSettlement||rn.flagship)return;
+ if(cr.id==='sora-01')return;
+ if(p.day-(rn.abandonedDay||0)<20)return;
+ var so=findLife('sora-01');if(!so)return;
+ var desc=descendantsOf(so);for(var i=0;i<desc.length;i++)if(desc[i].c.id===cr.id)return;
+ rn.flagship=true;rn.foundBy=cr.id;rn.foundDay=p.day;
+ add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id);
+ addMemory(cr,'過去の文明の遺跡を発見した：'+rn.name,wt);
+}
 function fieldOfFac(n){if(n==='農園')return 'farm';if(n==='工房'||n==='発電施設')return 'tool';if(n==='文化施設')return 'art';if(n==='学習施設'||n==='研究所'||n==='観測所')return 'record';return 'arch'}
 function skillOf(cr,f){return (cr.skills&&cr.skills[f])||0}
 function grantSkill(cr,f,amt){if(!cr.skills)cr.skills={};cr.skills[f]=Math.min(100,(cr.skills[f]||0)+amt);return cr.skills[f]}
