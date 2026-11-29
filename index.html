@@ -22,19 +22,14 @@ section{display:none}
 section.active{display:block}
 #log div,#aiLog div,#newsList div,#memoryList div,#relationList div,#mapList div,#lifeDetail div{font-size:12px;line-height:1.6;border-bottom:1px dotted #1d5c2e;padding:5px 0;word-wrap:break-word}
 #warn{display:none;border-color:#ffa332;color:#ffa332}
-#planet,#soraArt{text-align:center;font-size:12px;line-height:1.15;white-space:pre;color:#5dff7a}
 body:after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;background:repeating-linear-gradient(transparent 0,transparent 2px,rgba(0,0,0,.25) 3px)}
-#asciiMap{font-size:12px;line-height:1.3;white-space:pre;overflow:hidden}
 #memoText{height:52px}
 .soraArea{border-color:#ffa332}
-.artbox{text-align:center;font-size:12px;line-height:1.15;white-space:pre;color:#5dff7a}
-.scenebox{text-align:center;font-size:12px;line-height:1.2;white-space:pre;margin-top:6px}
 .sc-day{color:#5dff7a}
 .sc-eve{color:#ffa332}
 .sc-night{color:#6f87a0}
 .spr{display:inline-block;vertical-align:middle;font-size:10px;line-height:1.1;white-space:pre;margin:0 8px 0 0;color:#5dff7a}
 .spr.dead{color:#2f6b3c;opacity:.6}
-.liferow{border-bottom:1px dotted #1d5c2e;padding:5px 0}
 body.lite:after{display:none}
 body.lite *{animation:none!important}
 #scenePx{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -47,7 +42,7 @@ body.lite *{animation:none!important}
 .imp3{color:#fbbf24}
 .imp2{color:#86efac}
 .dim{color:#4d7a5a}
-.liferow{overflow:hidden}
+.liferow{border-bottom:1px dotted #1d5c2e;padding:5px 0;overflow:hidden}
 #soraPx{width:192px;max-width:100%;height:auto;display:block;margin:0 auto;background:#04180a;border:1px solid #ffa332;image-rendering:pixelated;image-rendering:crisp-edges}
 #pxWorld{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 #pxEvent div{color:#ffa332;font-size:12px;line-height:1.6;border-bottom:1px dotted #7a4a12;padding:4px 0}
@@ -68,12 +63,28 @@ body.lite *{animation:none!important}
 #memory canvas{border:1px solid #7e4a68}
 #sora canvas{border-color:#8a6d1f}
 section canvas{outline:1px solid #14532d;outline-offset:-1px}
+.tabhead{border:1px solid #2a8a44;background:#020a04;padding:8px 10px;margin-top:12px}
+.tabhead .th-t{font-size:15px;letter-spacing:2px;color:#5dff7a}
+.tabhead .th-s{font-size:11px;opacity:.85}
+.tabhead .th-st{font-size:11px;color:#c9ffd2;margin-top:3px;min-height:13px}
+#planetsec .tabhead{border-color:#7dd3fc}#planetsec .tabhead .th-t{color:#7dd3fc}
+#map .tabhead{border-color:#2dd4bf}#map .tabhead .th-t{color:#2dd4bf}
+#town .tabhead{border-color:#fbbf24}#town .tabhead .th-t{color:#fbbf24}
+#life .tabhead{border-color:#a3e635}#life .tabhead .th-t{color:#a3e635}
+#sora .tabhead{border-color:#fcd34d}#sora .tabhead .th-t{color:#fcd34d}
+#memory .tabhead{border-color:#f9a8d4}#memory .tabhead .th-t{color:#f9a8d4}
+#relation .tabhead{border-color:#c4b5fd}#relation .tabhead .th-t{color:#c4b5fd}
+#news .tabhead{border-color:#fdba74}#news .tabhead .th-t{color:#fdba74}
+#history .tabhead{border-color:#fde68a}#history .tabhead .th-t{color:#fde68a}
+#space .tabhead{border-color:#67e8f9}#space .tabhead .th-t{color:#67e8f9}
+#replay .tabhead{border-color:#fda4af}#replay .tabhead .th-t{color:#fda4af}
+#system .tabhead{border-color:#94a3b8}#system .tabhead .th-t{color:#94a3b8}
 #nav button{min-height:40px;padding:8px 4px}
 </style>
 </head>
 <body>
 <header>
-<div class="small">SORA OBSERVATION SYSTEM / Ver.1.0 PIXEL ENGINE & LIVING WORLD</div>
+<div class="small">SORA OBSERVATION SYSTEM / Ver.1.6 UNIFIED OBSERVATION INTERFACE</div>
 <h1>SORA WORLD</h1>
 <div class="small">A WORLD THAT LIVES ON.</div>
 </header>
@@ -88,6 +99,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <button data-s="main" class="on">MAIN</button><button data-s="planetsec">PLANET</button><button data-s="map">MAP</button><button data-s="town">TOWN</button><button data-s="life">LIFE</button><button data-s="sora">SORA-01</button><button data-s="memory">MEMORY</button><button data-s="relation">RELATION</button><button data-s="news">NEWS</button><button data-s="history">HISTORY</button><button data-s="space">SPACE</button><button data-s="replay">REPLAY</button><button data-s="system">SYSTEM</button>
 </div>
 <section id="main" class="active">
+<div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
@@ -98,6 +110,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>観測メモ / OBSERVER MEMO</h2><textarea id="memoText" placeholder="観測メモ（自由に書けます）"></textarea><button id="memoSave">メモを保存</button><button id="memoLog">観測を歴史に記録</button></div>
 </section>
 <section id="planetsec">
+<div class="tabhead"><span class="th-t">PLANET</span> <span class="th-s">PLANETARY OBSERVATION / 惑星環境観測室</span><div class="th-st" id="thSt-planetsec"></div></div>
 <div class="panel"><h2>PLANET VISUAL / 惑星の姿</h2><canvas id="planetPx" class="bigcv" width="288" height="110"></canvas><div id="planetMeters"></div></div>
 <div class="panel"><h2>PLANET / 惑星の状態・環境</h2><div id="planetData"></div></div>
 <div class="panel"><h2>WORLD HEALTH / 惑星の健全度</h2><div id="healthData"></div></div>
@@ -106,6 +119,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>CIVILIZATION / 文明</h2><div id="civData"></div></div>
 </section>
 <section id="map">
+<div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
 <div class="panel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" class="bigcv" width="288" height="120"></canvas><div class="small">地図をタップすると地域の詳細を表示します。☾=SORA-01 / 家=集落 / 柱=遺跡</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><canvas id="regionPx" class="bigcv" width="288" height="216"></canvas><div class="row"><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORA-01の地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
@@ -113,9 +127,11 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>CIVILIZATION / 文明・集落</h2><div id="civList"></div></div>
 </section>
 <section id="town">
+<div class="tabhead"><span class="th-t">TOWN</span> <span class="th-s">CIVILIZATION OBSERVATION / 文明観測・都市資料室</span><div class="th-st" id="thSt-town"></div></div>
 <div class="panel"><h2>TOWN / 町の記録</h2><div id="townBody"></div></div>
 </section>
 <section id="life">
+<div class="tabhead"><span class="th-t">LIFE</span> <span class="th-s">LIFE ENCYCLOPEDIA / 生命図鑑・生物研究室</span><div class="th-st" id="thSt-life"></div></div>
 <div class="panel"><h2>LIFE / 生物一覧</h2><div id="lifeList"></div></div>
 <div class="panel"><h2>DETAIL / 個体詳細</h2><div id="lifeDetail"></div></div>
 <div class="panel"><h2>系図 / 世代と種族</h2><div id="familyList"></div></div>
@@ -123,6 +139,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>発見アルバム / DISCOVERY ALBUM</h2><div class="small">見つけた生物・地域・特殊地点を記録します。世界が広がるほど充実します。</div><div id="albumList"></div></div>
 </section>
 <section id="sora">
+<div class="tabhead"><span class="th-t">SORA-01</span> <span class="th-s">PERSONAL LIFE OBSERVATION / 特別個体観測室</span><div class="th-st" id="thSt-sora"></div></div>
 <div class="panel"><h2>ACTION VIEW / 横向きの空</h2><canvas id="soraSide" width="288" height="84" style="width:288px;height:84px;image-rendering:pixelated"></canvas><div class="small">移動中の横顔。状態に合わせて歩き・眠り・食事が変わります。</div></div>
 <div class="panel"><h2>SORA-01 / 新デザイン</h2><canvas id="soraPxBig" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="small">新デザイン「三日月ツノの子」：三日月ツノ／お腹のうずまき模様／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません。</div></div>
 <div class="panel"><h2>SORA-01 / 特別個体</h2><div id="soraData"></div></div>
@@ -142,19 +159,23 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>お気に入り・思い出の場所 / PLACES</h2><div id="soraPlaces"></div></div>
 </section>
 <section id="memory">
+<div class="tabhead"><span class="th-t">MEMORY</span> <span class="th-s">MEMORY ARCHIVE / 記憶の保管庫</span><div class="th-st" id="thSt-memory"></div></div>
 <div class="panel"><h2>DESIGN SHEET / デザイン確定図</h2><canvas id="designSheet" width="240" height="90" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">正面・横向き・後ろ姿。全ページのSORA-01はこのデザインで統一されています。</div></div>
 <div class="panel"><h2>MEMORY ALBUM / 記憶のアルバム</h2><div class="small">全生命体の最近の重要な記憶です。</div><div id="memoryCards"></div></div>
 <div class="panel"><h2>MEMORY FRAGMENT / 重要な記憶</h2><div id="memoryList"></div></div>
 </section>
 <section id="relation">
+<div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
 <div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="190"></canvas><div class="small">中心はSORA-01。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
 </section>
 <section id="news">
+<div class="tabhead"><span class="th-t">NEWS</span> <span class="th-s">PLANETARY NEWS CENTER / 惑星ニュース速報室</span><div class="th-st" id="thSt-news"></div></div>
 <div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsList"></div></div>
 <div class="panel"><h2>AI NEWS / AIによる惑星解説</h2><button id="aiNewsBtn">AIに惑星の今を解説してもらう</button><div id="aiNewsOut"></div></div>
 </section>
 <section id="history">
+<div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -170,11 +191,13 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <button id="addNote">追記する</button></div>
 </section>
 <section id="space">
+<div class="tabhead"><span class="th-t">SPACE</span> <span class="th-s">DEEP SPACE OBSERVATORY / 深宇宙観測室</span><div class="th-st" id="thSt-space"></div></div>
 <div class="panel"><h2>UNIVERSE OBSERVATORY / 宇宙観測</h2><canvas id="spacePx" class="bigcv" width="288" height="130"></canvas><div class="small" id="spaceInfo"></div></div>
 <div class="panel"><h2>SPACE / 宇宙・衛星・恒星</h2><div id="spaceData"></div></div>
 <div class="panel"><h2>OTHER PLANETS / 他惑星</h2><div id="planetList"></div></div>
 </section>
 <section id="replay">
+<div class="tabhead"><span class="th-t">REPLAY</span> <span class="th-s">TEMPORAL OBSERVATION / 時間観測・記録再生装置</span><div class="th-st" id="thSt-replay"></div></div>
 <div class="panel"><h2>OBSERVATION REPLAY / 過去の再現</h2>
 <div class="small">再表示は保存された記録に基づきます。記録文から再現できる範囲で表示します。</div>
 <div id="replayList"></div></div>
@@ -183,6 +206,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>REPLAY DETAIL</h2><div id="replayDetail"></div></div>
 </section>
 <section id="system">
+<div class="tabhead"><span class="th-t">SYSTEM</span> <span class="th-s">SYSTEM CONTROL ROOM / 宇宙船管理コンソール</span><div class="th-st" id="thSt-system"></div></div>
 <div class="panel"><h2>WORLD SEED / 暦の設定</h2><div id="seed" class="small"></div></div>
 <div class="panel"><h2>効果音 / SOUND</h2><button id="soundToggle">効果音: OFF</button><button id="ambientToggle">環境音: OFF</button><div class="small">環境音はSORA-01のいる地域の地形・天候・昼夜に合わせた小さな生成音です。初期設定はOFFで、軽量表示ONのときは鳴りません。</div><div class="small">端末音（WebAudio）。ONのときだけ小さく鳴ります。</div></div>
 <div class="panel"><h2>アニメーション / ANIMATION</h2><button id="animToggle">アニメーション: ON</button><div class="small">ドット絵の動きを止めます（データや生活の進行は止まりません）。</div></div>
@@ -1369,6 +1393,28 @@ function draw(){
  $('seed').textContent='世界ID: '+s.worldId+' / 地形SEED: '+s.terrainSeed+' / 開始: '+new Date(s.epoch).toLocaleString()+' / 1日=現実の'+(cc.dayMs/60000)+'分 / 1季='+cc.daysPerSeason+'日 / 1年='+cc.seasons.length+'季 / 週='+cc.week.length+'日 / 月周期='+cc.moonCycleDays+'日 / 気候周期='+cc.climateCycleYears+'年 / データ形式: v'+world.format;
  drawSaveInfo();
  drawIntegrity();
+ drawTabHeads();
+}
+var TH_LAST={};
+function thSet(id,txt){var el=$('thSt-'+id);if(el&&TH_LAST[id]!==txt){TH_LAST[id]=txt;el.textContent=txt}}
+function drawTabHeads(){
+ if(!world||!world.life)return;
+ var p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx);
+ var base='観測状態： LIVE / 世界第'+p.day+'日 '+p.season+' '+wx;
+ var aliveN=world.life.filter(function(c){return c.alive}).length;
+ if(secActive('main'))thSet('main',base+' / 生命 '+aliveN+' 体');
+ if(secActive('planetsec'))thSet('planetsec',base);
+ if(secActive('map'))thSet('map',base+' / 発見地域 '+world.regions.filter(function(r){return r.discovered}).length+' / '+world.regions.length);
+ if(secActive('town'))thSet('town',base+' / 集落 '+(world.settlements?world.settlements.length:0)+' 件');
+ if(secActive('life'))thSet('life',base+' / 生命 '+aliveN+' 体');
+ if(secActive('sora')){var so=findLife('sora-01');if(so)thSet('sora','観測対象： SORA-01 / 現在地 '+((world.regions[so.region]||{}).name||'不明')+' / '+base)}
+ if(secActive('memory'))thSet('memory',base);
+ if(secActive('relation'))thSet('relation',base+' / 生命 '+aliveN+' 体');
+ if(secActive('news'))thSet('news',base);
+ if(secActive('history'))thSet('history',base+' / 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件');
+ if(secActive('space'))thSet('space',base+' / 恒星 '+((world.space||{}).starName||''));
+ if(secActive('replay'))thSet('replay',base+' / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件');
+ if(secActive('system'))thSet('system','観測状態： LIVE / データ形式 v'+world.format);
 }
 function lifeRowLabel(cr){return (isFavLife(cr.id)?'★ ':'')+cr.name+'（'+cr.species+'）'+(cr.alive===false?'［死亡］':'')+' '+world.regions[cr.region].name+' / '+cr.state}
 function drawLife(){
