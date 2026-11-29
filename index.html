@@ -1443,7 +1443,7 @@ function ixSet(id,txt){var el=$(id);if(el&&IX_LAST[id]!==txt){IX_LAST[id]=txt;el
 function drawInfoExtras(){
  if(!world||!world.chronicle)return;
  if(secActive('memory')){var tm=0,sm2=0;world.life.forEach(function(c){var n=(c.memories||[]).length;tm+=n;if(c.id==='sora-01')sm2=n});ixSet('memStats','保管中の記憶： 全生命 '+tm+' 件 ／ SORA-01 '+sm2+' 件 ― 記憶は削除・上書きされません。')}
- if(secActive('relation')){var rt=$('relTop');if(rt){var pairs=[],seen={};world.life.forEach(function(a){for(var bid in (a.relations||{})){var bo=findLife(bid);if(!bo)continue;var sc2=Math.max(a.relations[bid]||0,(bo.relations||{})[a.id]||0);var key2=a.id<bid?a.id+'|'+bid:bid+'|'+a.id;if(!seen[key2]&&sc2>0){seen[key2]=1;pairs.push({a:a,b:bo,sc:sc2})}}});pairs.sort(function(x,y){return y.sc-x.sc});var key3=pairs.slice(0,5).map(function(pr){return pr.a.id+pr.b.id+pr.sc}).join(',');
+ if(secActive('relation')){var rt=$('relTop');if(rt){var pairs=[],seen={};world.life.forEach(function(a){for(var bid in (a.relations||{})){var bo=findLife(bid);if(!bo||bo.id===a.id)continue;var sc2=Math.max(a.relations[bid]||0,(bo.relations||{})[a.id]||0);var key2=a.id<bid?a.id+'|'+bid:bid+'|'+a.id;if(!seen[key2]&&sc2>0){seen[key2]=1;pairs.push({a:a,b:bo,sc:sc2})}}});pairs.sort(function(x,y){return y.sc-x.sc});var key3=pairs.slice(0,5).map(function(pr){return pr.a.id+pr.b.id+pr.sc}).join(',');
   if(IX_LAST.rt!==key3){IX_LAST.rt=key3;rt.innerHTML='';if(!pairs.length)line(rt,'まだ絆の記録はありません。','dim');pairs.slice(0,5).forEach(function(pr){line(rt,pr.a.name+' ⇔ '+pr.b.name+'：関係 '+pr.sc+'（'+(pr.sc>=75?'親友':pr.sc>=45?'友人':'知り合い')+'）')})}}}
  if(secActive('news')){var c50=world.chronicle.slice(-50),n3=0,n2=0;c50.forEach(function(e){var t9=impTier(e);if(t9===3)n3++;else if(t9===2)n2++});ixSet('newsSummary','速報サマリー（年代記の直近50件）： 歴史級 '+n3+' / 重要 '+n2+' ／ 全年代記 '+world.chronicle.length+' 件')}
  if(secActive('news')){var hd=$('newsHeadline');if(hd){var best=null,bi=-1,i,e;
@@ -1504,7 +1504,7 @@ function drawLife(){
    row.appendChild(pre)}
    var b=document.createElement('button');
    b.textContent=lifeRowLabel(cr);
-   b.onclick=(function(id){return function(){selectedLife=id;drawLife()}})(cr.id);
+   b.onclick=(function(id){return function(){selectedLife=id;drawLife();drawFamTree()}})(cr.id);
    row.appendChild(b);
    ll.appendChild(row);
   });
@@ -2750,7 +2750,7 @@ function drawSpacePx(){
  ctx.fillStyle='#0369a1';ctx.fillRect(228,78,10,7);ctx.fillRect(242,88,9,6);
  var mang=(p.day%world.seed.calendar.moonCycleDays)/world.seed.calendar.moonCycleDays*6.283;
  ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(240+Math.cos(mang)*26,84+Math.sin(mang)*20,4,0,6.3);ctx.fill();
- ctx.fillStyle='#42b45a';ctx.font='9px monospace';ctx.fillText('惑星No.001',216,116);ctx.fillStyle='#9ca3af';ctx.fillText(world.space.moonName,240+Math.cos(mang)*26-8,84+Math.sin(mang)*20+14);
+ ctx.fillStyle='#42b45a';ctx.font='9px monospace';ctx.fillText('惑星No.001',216,128);ctx.fillStyle='#9ca3af';ctx.fillText(world.space.moonName,240+Math.cos(mang)*26-8,84+Math.sin(mang)*20-8);
  var si=$('spaceInfo');if(si)si.textContent='恒星 '+world.space.starName+'（'+world.space.starType+'）を中心に '+world.space.planets.length+'惑星。右は惑星No.001と衛星'+world.space.moonName+'（現在：'+moonName(p.day)+'）';
 }
 function drawEraTimeline(){
