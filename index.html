@@ -3131,7 +3131,7 @@ function heightAt(tx,ty){var sw=0,sh=0,i;for(i=0;i<world.regions.length;i++){var
 function pxSideColor(t,df){if(t==='雪原')return df>=2?'#4b5563':'#9ca3af';if(t==='砂漠'||t==='海岸')return df>=2?'#b45309':'#d97706';if(t==='火山')return df>=2?'#292524':'#57534e';if(t==='森林'||t==='草原'||t==='湿地')return df>=2?'#713f12':'#4d7c0f';if(t==='洞窟')return '#292524';return df>=2?'#44403c':'#78716c'}
 function pxDrawGrounded(ctx,cr,EL){var pos=pxPos[cr.id]||pxTarget(cr);var gx=Math.max(0,Math.min(23,Math.floor(pos.x/10))),gy=Math.max(0,Math.min(14,Math.floor(pos.y/10)));var e=EL?EL[gy][gx]:0;ctx.save();ctx.translate(0,-e*PX_HSTEP);pxDrawCreature(ctx,cr);ctx.restore()}
 function terrTestRegions(){var defs=[['山脈',7,3],['雪原',21,1],['森林',12,3],['河川',15,5],['砂漠',21,4],['森林',7,6],['草原',3,5],['湿地',2,8],['湖',19,7],['草原',12,8],['洞窟',2,9],['海岸',22,9]];return defs.map(function(d,i){return {name:'テスト'+d[0],terrain:d[0],x:d[1],y:d[2],discovered:true,waterLevel:50,water:50,vegetation:50,food:50,danger:0,tempOff:0,points:[]}})}
-function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=5){e=6.5-d*1.1;if(y>5)e=Math.max(0,e-(y-5)*0.7)}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x>=10&&x<=14&&y>=8&&y<=12)e=Math.max(e,Math.max(0,2-(y-8)*0.5));if(y>=1&&y<=6){if(x===11)e=Math.max(e,3.4-y*0.08);else if(x===10||x===12)e=Math.max(e,2.1);if(x===9)e=Math.min(e,0.9)}if(x===15||x===16)e=0;else if(x===14||x===17)e=Math.min(e,1);r.push(e)}E.push(r)}return E}
+function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=5){e=6.5-d*1.1;if(y>5)e=Math.max(0,e-(y-5)*0.7)}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x>=10&&x<=14&&y>=8&&y<=12)e=Math.max(e,Math.max(0,2-(y-8)*0.5));if(y>=1&&y<=6){if(x===11)e=Math.max(e,3.4-y*0.08);else if(x===10||x===12)e=Math.max(e,2.1);if(x===9)e=Math.min(e,0.9)}if(x===15||x===16)e=(y<=5)?1.6:0;else if(x===14||x===17)e=(y<=5)?2.0:Math.min(e,1);r.push(e)}E.push(r)}return E}
 function drawPxWorld(){
  var cv=$('pxWorld');if(!cv||!world||!world.regions)return;
  var wt=elapsedNow(),p=parts(wt),wx=weatherFor(p.day,p.seasonIdx);
@@ -3200,6 +3200,13 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   else if(terr==='草原'){if(h%4===0)ctx.fillRect(tx*10+2,ty*10+6,1,3);if(h%11===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(tx*10+6,ty*10+4,2,2)}}
   else if(terr==='湖'||terr==='河川'||terr==='海岸'){if((h+pxFrame)%4===0)ctx.fillRect(tx*10+2,ty*10+4,5,1)} /* 水面の揺れ */
   if((terr==='湖'||terr==='河川'||terr==='海岸')&&ty>0&&EL[ty-1][tx]>0.35){ctx.fillStyle='rgba(217,180,110,0.55)';ctx.fillRect(tx*10,ty*10,10,1);ctx.fillStyle='rgba(186,230,253,0.45)';ctx.fillRect(tx*10,ty*10+1,10,2)} /* 湖岸の浅瀬 */
+  if(terr==='湖'||terr==='河川'||terr==='海岸'){
+   var nW=0;if(tx>0){var tW=world.regions[pxNearRegion(tx-1,ty)].terrain;if(tW==='湖'||tW==='河川'||tW==='海岸')nW++}if(tx<23){var tE=world.regions[pxNearRegion(tx+1,ty)].terrain;if(tE==='湖'||tE==='河川'||tE==='海岸')nW++}if(ty>0){var tN=world.regions[pxNearRegion(tx,ty-1)].terrain;if(tN==='湖'||tN==='河川'||tN==='海岸')nW++}if(ty<14){var tS=world.regions[pxNearRegion(tx,ty+1)].terrain;if(tS==='湖'||tS==='河川'||tS==='海岸')nW++}
+   if(nW>=3){ctx.fillStyle='rgba(2,20,60,0.22)';ctx.fillRect(tx*10,ty*10,10,10)} /* 深水 */
+   else if(nW<=1){ctx.fillStyle='rgba(125,211,252,0.15)';ctx.fillRect(tx*10,ty*10,10,10)} /* 浅瀬 */
+   if(ty>0){var nTerr2=world.regions[pxNearRegion(tx,ty-1)].terrain;
+    if((nTerr2==='湖'||nTerr2==='河川'||nTerr2==='海岸')&&EL[ty-1][tx]-e>=1.0){var fl2=Math.min(16,Math.round((EL[ty-1][tx]-e)*PX_HSTEP));ctx.fillStyle='rgba(224,242,254,0.85)';for(var fk=0;fk<3;fk++)ctx.fillRect(tx*10+1+fk*3,ty*10-fl2+((pxFrame+fk)%2),2,fl2-((pxFrame+fk)%2));ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(tx*10,ty*10-1,10,2);ctx.fillStyle='rgba(186,230,253,0.6)';ctx.fillRect(tx*10+1,ty*10+1,8,2)}} /* 滝 */
+  }
   else if(terr==='山脈'||terr==='火山'){if(h%3===0){ctx.fillRect(tx*10+2,ty*10+2,6,6)}}
   else if(terr==='雪原'){if(h%4===0)ctx.fillRect(tx*10+3,ty*10+3,2,2)}
   else if(terr==='砂漠'){if(h%5===0)ctx.fillRect(tx*10+1,ty*10+7,7,1)}
