@@ -183,17 +183,18 @@ section.active{animation:tabin .12s steps(2)}
 <section id="memory">
 <div class="tabhead"><span class="th-t">MEMORY</span> <span class="th-s">MEMORY ARCHIVE / 記憶の保管庫</span><div class="th-st" id="thSt-memory"></div></div>
 <div class="panel"><h2>DESIGN SHEET / デザイン確定図</h2><canvas id="designSheet" width="240" height="90" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">正面・横向き・後ろ姿。全ページのSORA-01はこのデザインで統一されています。</div></div>
-<div class="panel"><h2>MEMORY ALBUM / 記憶のアルバム</h2><div class="small">全生命体の最近の重要な記憶です。</div><div id="memoryCards"></div></div>
+<div class="panel"><h2>MEMORY ALBUM / 記憶のアルバム</h2><div class="small">全生命体の最近の重要な記憶です。</div><div class="small" id="memStats"></div><div id="memoryCards"></div></div>
 <div class="panel"><h2>MEMORY FRAGMENT / 重要な記憶</h2><div id="memoryList"></div></div>
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
 <div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="190"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
+<div class="panel"><h2>STRONGEST BONDS / 最も強い絆</h2><div id="relTop"></div></div>
 </section>
 <section id="news">
 <div class="tabhead"><span class="th-t">NEWS</span> <span class="th-s">PLANETARY NEWS CENTER / 惑星ニュース速報室</span><div class="th-st" id="thSt-news"></div></div>
-<div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsHeadline"></div><div id="newsList"></div></div>
+<div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsHeadline"></div><div class="small" id="newsSummary"></div><div id="newsList"></div></div>
 <div class="panel"><h2>AI NEWS / AIによる惑星解説</h2><button id="aiNewsBtn">AIに惑星の今を解説してもらう</button><div id="aiNewsOut"></div></div>
 </section>
 <section id="history">
@@ -1441,6 +1442,10 @@ var IX_LAST={};
 function ixSet(id,txt){var el=$(id);if(el&&IX_LAST[id]!==txt){IX_LAST[id]=txt;el.textContent=txt}}
 function drawInfoExtras(){
  if(!world||!world.chronicle)return;
+ if(secActive('memory')){var tm=0,sm2=0;world.life.forEach(function(c){var n=(c.memories||[]).length;tm+=n;if(c.id==='sora-01')sm2=n});ixSet('memStats','保管中の記憶： 全生命 '+tm+' 件 ／ SORA-01 '+sm2+' 件 ― 記憶は削除・上書きされません。')}
+ if(secActive('relation')){var rt=$('relTop');if(rt){var pairs=[],seen={};world.life.forEach(function(a){for(var bid in (a.relations||{})){var bo=findLife(bid);if(!bo)continue;var sc2=Math.max(a.relations[bid]||0,(bo.relations||{})[a.id]||0);var key2=a.id<bid?a.id+'|'+bid:bid+'|'+a.id;if(!seen[key2]&&sc2>0){seen[key2]=1;pairs.push({a:a,b:bo,sc:sc2})}}});pairs.sort(function(x,y){return y.sc-x.sc});var key3=pairs.slice(0,5).map(function(pr){return pr.a.id+pr.b.id+pr.sc}).join(',');
+  if(IX_LAST.rt!==key3){IX_LAST.rt=key3;rt.innerHTML='';if(!pairs.length)line(rt,'まだ絆の記録はありません。','dim');pairs.slice(0,5).forEach(function(pr){line(rt,pr.a.name+' ⇔ '+pr.b.name+'：関係 '+pr.sc+'（'+(pr.sc>=75?'親友':pr.sc>=45?'友人':'知り合い')+'）')})}}}
+ if(secActive('news')){var c50=world.chronicle.slice(-50),n3=0,n2=0;c50.forEach(function(e){var t9=impTier(e);if(t9===3)n3++;else if(t9===2)n2++});ixSet('newsSummary','速報サマリー（年代記の直近50件）： 歴史級 '+n3+' / 重要 '+n2+' ／ 全年代記 '+world.chronicle.length+' 件')}
  if(secActive('news')){var hd=$('newsHeadline');if(hd){var best=null,bi=-1,i,e;
    for(i=world.chronicle.length-1;i>=0;i--){e=world.chronicle[i];var t=impTier(e);if(t===3){best=e;bi=3;break}if(t===2&&!best){best=e;bi=2}}
    var key=best?('h'+best.id+bi):'none';
@@ -1450,7 +1455,7 @@ function drawInfoExtras(){
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
   ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件')}
- if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。')}
+ if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras()};pb.appendChild(b)})}
    if(SPACE_VIEW>=pls.length)SPACE_VIEW=0;
