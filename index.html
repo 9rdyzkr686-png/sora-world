@@ -1458,7 +1458,74 @@ function civTypeOf(st){
  if(bv<3)return '発展途上（技術の芽生え）';
  return {arch:'建築発展型',farm:'自然共生型',art:'芸術発展型',record:'技術研究型',tool:'探索・交易型'}[best];
 }
-function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var best=null,bs=-1;res.forEach(function(c){var sc=(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0);if(sc>bs){bs=sc;best=c}});return best}
+function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var scored=[];res.forEach(function(c){scored.push({c:c,sc:(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0)})});scored.sort(function(a,b){return b.sc-a.sc});if(scored.length>1&&st.lastBuilderId&&scored[0].c.id===st.lastBuilderId&&scored[1].sc>=scored[0].sc*0.6)return scored[1].c;return scored[0].c}
+function buildNeed(st,pop){
+ var has=function(n){for(var i=0;i<(st.buildings||[]).length;i++)if(st.buildings[i].name===n)return true;return false};
+ for(var j=0;j<FACILITIES.length;j++){var fac=FACILITIES[j];
+  if(has(fac))continue;
+  if(!(pop>=3+j&&st.level>=Math.min(5,Math.floor(j/2))))continue;
+  var need=null;
+  if(fac==='住居'&&pop>st.buildings.length*2)need='住居不足';
+  else if(fac==='農園'&&(st.foodStock<50||(st.shortDays||0)>0))need='食料の確保';
+  else if(fac==='食堂'&&st.foodStock<35)need='食料不足';
+  else if(fac==='倉庫'&&st.materials>100)need='資材の保管場所';
+  else if(fac==='工房'&&st.materials>=40)need='道具と素材の加工';
+  else if(fac==='観測所'&&(st.techTier&&st.techTier.record>=1))need='星の観測';
+  else if(fac==='研究所'&&((st.knowledge||0)>=8||(st.techTier&&st.techTier.record>=1)))need='研究の発展';
+  else if(fac==='発電施設'&&st.level>=4)need='エネルギーの確保';
+  else if(fac==='道路'&&st.buildings.length>=3)need='集落内の移動';
+  else if(fac==='交易施設'&&world.settlements.length>=2)need='他の集落との交流';
+  else if(fac==='学習施設'&&(st.knowledge||0)>=4)need='知識の継承';
+  else if(fac==='文化施設'&&(st.works||[]).length>=1)need='文化・芸術活動の発展';
+  if(need)return {fac:fac,need:need};
+ }
+ return null;
+}
+function buildDaily(st,p,wt,pop){
+ var pl=st.plan;
+ if(pl){
+  var b=findLife(pl.builderId);
+  if(!b||b.alive===false||(b.home!==st.region&&b.region!==st.region)){
+   var nb3=pickBuilder(st);
+   if(nb3&&nb3.id!==pl.builderId){add('culture',st.name+'の'+pl.fac+'建設を、'+nb3.name+'が引き継いだ',wt);pl.builderId=nb3.id;b=nb3}
+   else if(!nb3)return;
+  }
+  var ids=[pl.builderId].concat(pl.helpers||[]),act=0,ii,c;
+  for(ii=0;ii<ids.length;ii++){c=findLife(ids[ii]);if(c&&c.alive!==false&&c.region!==st.region&&Math.random()<0.6){c.region=st.region;arriveRegion(c,wt);logLife(c,st.name+'の建設のために戻った',wt)}}
+  for(ii=0;ii<ids.length;ii++){c=findLife(ids[ii]);if(c&&c.alive!==false&&c.region===st.region&&c.hunger<=92&&c.hp>25)act++}
+  if(act===0)return;
+  if(pl.stage==='資材集め'){
+   var move=Math.min(pl.needMat-pl.gotMat,1+act,st.materials);
+   if(move>0){st.materials-=move;pl.gotMat+=move}
+   if(pl.gotMat>=pl.needMat){pl.stage='建築中';if(b)logLife(b,pl.fac+'の資材が集まり、建築が始まった',wt)}
+  }else{
+   pl.progress=Math.min(100,pl.progress+16+7*(act-1)+Math.round((((b&&b.personality.creativity)||0)+((b&&b.personality.challenge)||0))/20));
+   for(var jj=0;jj<ids.length;jj++){var w=findLife(ids[jj]);if(w&&w.alive!==false&&w.region===st.region){w.fatigue=clamp((w.fatigue||0)+5,0,100);w.hunger=clamp((w.hunger||0)+3,0,100)}}
+   if(pl.progress>=100){
+    var bb=findLife(pl.builderId);
+    var nb={name:pl.fac,builtDay:p.day,status:'ok',id:'b-'+st.region+'-'+p.day+'-'+st.buildings.length,material:materialOf(st),need:pl.need,planStartDay:pl.startDay};
+    if(bb){nb.builderId=bb.id;nb.flair=flairOf(bb)}
+    if(pl.helpers&&pl.helpers.length)nb.helpers=pl.helpers.slice();
+    st.buildings.push(nb);st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
+    var hnames=(nb.helpers||[]).map(function(id){var h=findLife(id);return h?h.name:id}).join('・');
+    add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt);
+    if(bb)logLife(bb,nb.name+'を建てた（理由：'+nb.need+'）',wt);
+    (nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)logLife(h,nb.name+'の建設に協力した',wt)});
+   }
+  }
+  return;
+ }
+ if(st.lastBuildDay===p.day)return;
+ var nd=buildNeed(st,pop);if(!nd)return;
+ var bld=pickBuilder(st);if(!bld)return;
+ var cands=world.life.filter(function(c){return c.alive!==false&&c.id!==bld.id&&(c.home===st.region||c.region===st.region)&&stageOf(c)!=='幼体'&&(((c.personality.cooperation||0)>=55)||((c.personality.sociability||0)>=60))});
+ cands.sort(function(a,b2){return ((b2.personality.cooperation||0)+(b2.personality.sociability||0))-((a.personality.cooperation||0)+(a.personality.sociability||0))});
+ var helpers=[];for(var hi=0;hi<Math.min(2,cands.length);hi++)helpers.push(cands[hi].id);
+ st.plan={id:'plan-'+st.region+'-'+p.day,fac:nd.fac,need:nd.need,builderId:bld.id,helpers:helpers,stage:'資材集め',gotMat:0,needMat:10,progress:0,startDay:p.day};
+ st.lastBuildDay=p.day;
+ add('culture',st.name+'で'+bld.name+'が'+nd.fac+'の建設を計画した（理由：'+nd.need+'）',wt);
+ logLife(bld,nd.fac+'の建設を計画した（理由：'+nd.need+'）',wt);
+}
 function materialOf(st){var t=(st.techTier&&st.techTier.arch)||0;return t>=3?'石材と装飾':t>=2?'石と木':t>=1?'石材':'木と草'}
 function flairOf(cr){var ps=cr.personality||{};if((ps.creativity||0)>=70&&(ps.playfulness||0)>=60)return '装飾を好む';if((ps.adventurous||0)>=70)return '独創的な構造';if((ps.patience||0)>=70)return '堅実で機能的';if((ps.kindness||0)>=70)return '住む人に優しい';return '標準的'}
 function civProgText(){var tn=0;world.chronicle.forEach(function(e){if(e.type==='culture'&&e.text.indexOf('新しい段階に達した')>=0)tn++});var bn=0;(world.settlements||[]).forEach(function(st){(st.buildings||[]).forEach(function(b){if(b.builderId)bn++})});return ' ／ 技術の節目 '+tn+' 件 / 建築者記録のある建物 '+bn+' 棟'}
@@ -2476,6 +2543,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    ctx.fillStyle=dmg?'#292524':'#451a03';ctx.fillRect(bx2+23,by2+19,6,11);
    if(dmg){ctx.fillStyle='#111827';ctx.fillRect(bx2+12,by2+8,1,8)}
    if(!dmg&&p.day-(b.builtDay||0)<=2&&p.day>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx2-2,by2-4,2,TS+16);ctx.fillRect(bx2+TS*2,by2-4,2,TS+16);ctx.fillRect(bx2-2,by2-4,TS*2+4,2);ctx.fillRect(bx2+6,by2+4,2,2);ctx.fillRect(bx2+12,by2+9,2,2);ctx.fillRect(bx2+18,by2+14,2,2)}}}
+  if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS;ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+1,8,4);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)}
  if(terr==='河川'){var bbx=4+(idHash(ri+'bridge')%8);var bc=6+(((bbx*7)%5<2)?-1:((bbx*7)%5>3)?1:0);
   for(var wy2=bc-1;wy2<=bc+1;wy2++){ctx.fillStyle='rgba(224,242,254,0.75)';ctx.fillRect(1,wy2*TS+((pxFrame*3+wy2*5)%7),3,6);ctx.fillRect(6,wy2*TS+((pxFrame*3+wy2*9)%9),2,5)}
   ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(0,(bc+1)*TS+13,12,3);
@@ -2576,6 +2644,7 @@ function drawTown(){
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
   var withB=bl.filter(function(b){return b.builderId});if(withB.length){var lastB=withB[withB.length-1];var boB=findLife(lastB.builderId);line(el,'建築記録： 最新は '+lastB.name+'（建築：'+(boB?boB.name:'記録なし')+' ／ 素材：'+(lastB.material||'記録なし')+(lastB.flair?' ／ 特徴：'+lastB.flair:'')+'）','dim')}
   var bcnt={};bl.forEach(function(b){if(b.builderId)bcnt[b.builderId]=(bcnt[b.builderId]||0)+1});var bks=Object.keys(bcnt);if(bks.length)line(el,'建築者たち：'+bks.map(function(id){var bo2=findLife(id);return (bo2?bo2.name:id)+'（'+bcnt[id]+'棟）'}).join('、'),'dim');
+  if(st.plan){var pb=findLife(st.plan.builderId);line(el,'建築中： '+st.plan.fac+'（'+st.plan.stage+(st.plan.stage==='資材集め'?' '+st.plan.gotMat+'/'+st.plan.needMat:' '+st.plan.progress+'%')+' ／ 建築：'+(pb?pb.name:'引き継ぎ待ち')+' ／ 理由：'+st.plan.need+'）','dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
@@ -2865,6 +2934,8 @@ function civEnsure(st){
  if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
  if(!st.techTier)st.techTier={};
  if(st.buildings)st.buildings.forEach(function(b,i){if(!b.id)b.id='b-'+st.region+'-'+(b.builtDay||0)+'-'+i});
+ if(!('plan' in st))st.plan=null;
+ if(!('lastBuilderId' in st))st.lastBuilderId=null;
 }
 function initV14(w){
  if(!w.knowledge)w.knowledge=[];
@@ -2889,23 +2960,15 @@ function civDailyV14(p,wt){
    st.lastSoraShareDay=p.day;st.knowledge+=3;st.techPoints=Math.round((st.techPoints+1)*100)/100;
    add('culture',st.name+'で、SORA-01の発見が仲間と共有され、知識になった',wt);
   }
-  /* 建設：人口・レベル・資源が揃った施設だけが建つ */
-  if(st.lastBuildDay!==p.day){
-   for(j=0;j<FACILITIES.length;j++){var fac=FACILITIES[j],has=false;
-    for(var b=0;b<st.buildings.length;b++)if(st.buildings[b].name===fac)has=true;
-    if(has)continue;
-    if(pop>=3+j&&st.materials>=10&&st.level>=Math.min(5,Math.floor(j/2))){
-     st.materials-=10;var bld=pickBuilder(st);var nb={name:fac,builtDay:p.day,status:'ok',id:'b-'+st.region+'-'+p.day+'-'+st.buildings.length,material:materialOf(st)};if(bld){nb.builderId=bld.id;nb.flair=flairOf(bld)}st.buildings.push(nb);st.lastBuildDay=p.day;
-     add('culture',st.name+'に'+fac+'が建てられた'+(bld?'（建築：'+bld.name+'／素材：'+nb.material+'）':''),wt);break;
-    }
-   }
-  }
+  /* 建設：必要性から計画が生まれ、資材集めと建築を経て完成する（PHASE I 自律建築） */
+  buildDaily(st,p,wt,pop);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
    if(vic.status==='ok'){vic.status='damaged';st.techPoints=Math.max(0,st.techPoints-5);
     add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt)}
   }
+  if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-30);add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
   if(st.foodStock<=0&&(!isNum(st.lastShortageDay)||p.day-st.lastShortageDay>=10)){
    st.lastShortageDay=p.day;st.techPoints=Math.max(0,st.techPoints-3);
    add('culture',st.name+'が食料不足に陥った（文明の試練）',wt);
