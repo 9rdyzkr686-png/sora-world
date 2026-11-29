@@ -766,7 +766,7 @@ function dailyLiving(p,wt){
  }
  for(i=0;i<world.life.length;i++){var cr=world.life[i];if(cr.alive===false)continue;r=world.regions[cr.region];
   if((r.food<22||r.waterLevel<15)&&cr.hunger>45&&Math.random()<0.35){
-   var best=-1,bf=-1;for(var j=0;j<world.regions.length;j++){var r2=world.regions[j];if(j!==cr.region&&r2.discovered&&r2.food>bf&&r2.danger<70){bf=r2.food;best=j}}
+   var best=-1,bf=-1;for(var j=0;j<world.regions.length;j++){var r2=world.regions[j];if(j!==cr.region&&r2.discovered&&r2.food>bf&&r2.danger<70&&!(cr.avoid&&cr.avoid[j]>p.day&&cr.hunger<85)){bf=r2.food;best=j}}
    if(best>=0&&bf>45){var from=cr.region;cr.region=best;cr.home=best;logLife(cr,world.regions[from].name+'の食料が減ったため、'+world.regions[best].name+'へ移住した',wt);arriveRegion(cr,wt);if(cr.id==='sora-01')addMemory(cr,'食料を求めて移住した：'+world.regions[best].name,wt);fx('mig'+cr.id,'因果：食料不足のため'+cr.name+'が'+world.regions[best].name+'へ移住した',10)}
   }
  }
@@ -1118,6 +1118,18 @@ function glyphReading(rname,g){
  var h=idHash(rname+'|'+g);
  return {word:syl[h%12]+syl[Math.floor(h/12)%12],meaning:mean[Math.floor(h/144)%14]};
 }
+function rescueDaily(p,wt){
+ world.life.forEach(function(dc){if(dc.alive===false||!dc.injury)return;
+  if(p.day>=dc.injury.until){dc.injury=null;logLife(dc,'怪我が治った',wt);return}
+  var nurse=null;world.life.forEach(function(h){if(h.id===dc.id||h.alive===false||h.region!==dc.region)return;if(h.injury&&p.day<h.injury.until)return;
+   var rel=Math.max(dc.relations[h.id]||0,h.relations[dc.id]||0);var fam=(dc.parents||[]).indexOf(h.id)>=0||(h.parents||[]).indexOf(dc.id)>=0||dc.partner===h.id;
+   if((rel>=40||fam)&&(!nurse||rel>nurse.rel))nurse={c:h,rel:rel}});
+  if(nurse&&Math.random()<0.5){dc.injury.until-=1;
+   dc.relations[nurse.c.id]=Math.min(100,(dc.relations[nurse.c.id]||0)+2);nurse.c.relations[dc.id]=Math.min(100,(nurse.c.relations[dc.id]||0)+2);
+   if(dc.injury.until<=p.day){dc.injury=null;logLife(dc,nurse.c.name+'の看護を受けて、怪我が治った',wt);addMemory(dc,nurse.c.name+'に看護されて回復した',wt);addMemory(nurse.c,dc.name+'を看護して回復を見届けた',wt)}
+   else logLife(dc,nurse.c.name+'に看護されている',wt)}
+ });
+}
 function dailyRuins(p,wt){
  world.regions.forEach(function(r,ri2){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found)return;
   var best=null;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri2){if(c.id==='sora-01')best=c;else if(!best||best.id!=='sora-01')if(!best||(c.personality.curiosity||0)>(best.personality.curiosity||0))best=c}});
@@ -1371,14 +1383,30 @@ function dailyEcosystem(p,wt){
   if(dtype==='洪水')reg.waterLevel=clamp(reg.waterLevel+25,0,100);
   if(dtype==='干ばつ')reg.waterLevel=clamp(reg.waterLevel-25,0,100);
   world.lastDisasterDay=p.day;world.lastDisasterRegion=ri2;world.lastDisasterType=dtype;if(!reg.disHist)reg.disHist={};reg.disHist[dtype]=(reg.disHist[dtype]||0)+1;
-  add('disaster',reg.name+'で'+dtype+'が発生した',wt,null,null,'惑星の自然変動（地形：'+reg.terrain+'）');
-  for(j=0;j<world.life.length;j++){var dc=world.life[j];
-   if(dc.alive!==false&&dc.region===ri2){dc.hp=clamp(dc.hp-25,5,100);dc.hunger=clamp(dc.hunger+20,0,100);addMemory(dc,'危険な体験：'+reg.name+'の'+dtype,wt);logLife(dc,reg.name+'で'+dtype+'に遭った',wt);bumpTrait(dc,'caution',wt);
-    var dests=[],dj;for(dj=0;dj<world.regions.length;dj++)if(dj!==ri2)dests.push(dj);
-    dc.fleeTo=dests[Math.floor(Math.random()*dests.length)];
-    if(dc.id==='sora-01'&&dc.lastFleeMemDay!==p.day){dc.lastFleeMemDay=p.day;addMemory(dc,'危険から逃れた：'+reg.name+'の'+dtype,wt)}
-   }
-  }
+  var inten=0.7+drng()*0.6,disId='dis-'+p.day+'-'+ri2;
+  var resList=world.life.filter(function(c){return c.alive!==false&&c.region===ri2});
+  var sevMap={};
+  resList.forEach(function(dc){var sc=inten*(25+Math.random()*45)-((dc.personality&&dc.personality.caution)||0)*0.3-((dc.hp||80)-50)*0.25+(stageOf(dc)==='成体'?0:10);sevMap[dc.id]=sc<28?0:sc<52?1:sc<76?2:3});
+  resList.forEach(function(dc){if(sevMap[dc.id]<2)return;var helper=null;resList.forEach(function(h){if(h.id!==dc.id&&sevMap[h.id]<=1&&Math.max(dc.relations[h.id]||0,h.relations[dc.id]||0)>=60&&!helper)helper=h});
+   if(helper&&Math.random()<0.45){sevMap[dc.id]-=1;sevMap[dc.id+'_by']=helper.id;if(Math.random()<0.4&&sevMap[helper.id]===0)sevMap[helper.id]=1}});
+  var affected=[],nSafe=0,nLight=0,nHeavy=0,nDead=0;
+  resList.forEach(function(dc){var sev=sevMap[dc.id];
+   dc.hunger=clamp(dc.hunger+20,0,100);addMemory(dc,'危険な体験：'+reg.name+'の'+dtype,wt);logLife(dc,reg.name+'で'+dtype+'に遭った',wt);bumpTrait(dc,'caution',wt);
+   if(!dc.avoid)dc.avoid={};if(sev>=1)dc.avoid[ri2]=p.day+(sev>=2?14:7);
+   var rec={id:dc.id,sev:['無傷','軽傷','重傷','死亡'][sev]};if(sevMap[dc.id+'_by'])rec.rescuedBy=sevMap[dc.id+'_by'];
+   if(sev===0){dc.hp=clamp(dc.hp-Math.floor(Math.random()*6),5,100);nSafe++;affected.push(rec)}
+   else if(sev===1){dc.hp=clamp(dc.hp-10,5,100);dc.injury={level:1,until:p.day+3,from:dtype};nLight++;affected.push(rec)}
+   else if(sev===2){dc.hp=clamp(dc.hp-25,5,100);dc.injury={level:2,until:p.day+7,from:dtype};nHeavy++;affected.push(rec)}
+   else if(dc.id!=='sora-01'&&dc.hp<=45&&Math.random()<0.6){nDead++;affected.push(rec);killCreature(dc,p,wt,'災害：'+dtype+'（'+reg.name+'）');return}
+   else{dc.hp=clamp(dc.hp-30,5,100);dc.injury={level:2,until:p.day+9,from:dtype};rec.sev='重傷';nHeavy++;affected.push(rec)}
+   var dests=[],dj;for(dj=0;dj<world.regions.length;dj++)if(dj!==ri2)dests.push(dj);
+   dc.fleeTo=dests[Math.floor(Math.random()*dests.length)];
+   if(dc.id==='sora-01'&&dc.lastFleeMemDay!==p.day){dc.lastFleeMemDay=p.day;addMemory(dc,'危険から逃れた：'+reg.name+'の'+dtype,wt)}
+  });
+  if(!world.disasters)world.disasters=[];
+  world.disasters.push({id:disId,type:dtype,day:p.day,region:ri2,terrain:reg.terrain,cause:'惑星の自然変動（地形：'+reg.terrain+'）',intensity:Math.round(inten*100)/100,affected:affected});
+  var dsum=resList.length?('（その場にいた'+resList.length+'体：無傷'+nSafe+'・軽傷'+nLight+'・重傷'+nHeavy+(nDead?('・死亡'+nDead):'')+'）'):'';
+  add('disaster',reg.name+'で'+dtype+'が発生した'+dsum,wt,null,null,{description:'惑星の自然変動（地形：'+reg.terrain+'）',targetIds:affected.map(function(a){return a.id})});
  }
  formGroupsW(world);
  /* 繁殖: 成体同士・同地域・関係が高い・クールダウン・上限24 */
@@ -1466,7 +1494,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -1480,7 +1508,8 @@ function simulate(){
    else cr.fatigue=clamp(cr.fatigue+2,0,100);
    var cStress=false;
    if(cr.id!=='sora-01'){var rT2=regionTemp(p,reg),pfT2=tempPrefOf(cr.species);cStress=(pfT2==='寒冷'&&rT2>=22)||(pfT2==='暑熱'&&rT2<=6)||(pfT2===''&&(rT2<=-4||rT2>=34))}
-   cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:(cStress?0:1)),10,100);
+   var injLv=(cr.injury&&p.day<cr.injury.until)?cr.injury.level:0;
+   cr.hp=clamp(cr.hp+(cr.hunger>=95?-3:((cStress||injLv>=2)?0:(injLv===1?(p.h%2===0?1:0):1))),10,100);
    if(cStress)cr.hunger=clamp(cr.hunger+1,0,100);
    if(isNum(cr.fleeTo)&&cr.fleeTo!==cr.region){
     var fr2=cr.fleeTo;cr.fleeTo=null;cr.transit=null;cr.region=fr2;cr.state='探索中';
@@ -1542,7 +1571,7 @@ function simulate(){
      cr.state='探索中';
     }else if(undis.length&&Math.random()<0.2){
      var fr1=frontierRegions();var ni=fr1.length?fr1[Math.floor(Math.random()*fr1.length)]:undis[Math.floor(Math.random()*undis.length)];
-     if(!cr.transit){
+     if(!cr.transit&&!(cr.injury&&cr.injury.level>=2&&p.day<cr.injury.until)){
       var td1=Math.max(1,Math.round(regionDist(cr.region,ni)/6));if(world.regions[ni].far)td1+=2;
       cr.transit={to:ni,from:cr.region,daysLeft:td1,total:td1,kind:'explore'};cr.state='遠征中';
       logLife(cr,'未知の地域を目指して遠征に出発した（約'+td1+'日の行程）',wt);
@@ -1780,6 +1809,8 @@ function draw(){
 }
 function tempPrefOf(species){var sp=species||'';while(sp.indexOf('シン')===0)sp=sp.slice(2);if(sp==='ユキフクロ')return '寒冷';if(sp==='スナトビ'||sp==='ミズトカゲ'||sp==='イワガメモドキ')return '暑熱';return ''}
 function regionTemp(p,r){var clim=[-2,0,2,1][(p.year-1)%world.seed.calendar.climateCycleYears];var longC=Math.sin(p.day/(world.seed.calendar.daysPerSeason*40)*6.283)*2;return Math.round(SEASON_TEMP[p.seasonIdx]+clim+longC)+eraOf(p.day).temp+(r.tempOff||0)}
+function injuryText(cr){if(!cr.injury)return '';var p=parts(elapsedNow());if(p.day>=cr.injury.until)return '';return '負傷：'+(cr.injury.level>=2?'重傷':'軽傷')+'（'+cr.injury.from+'による／回復まで約'+(cr.injury.until-p.day)+'日）'}
+function avoidText(cr){if(!cr.avoid)return '';var p=parts(elapsedNow()),ns=[];for(var k in cr.avoid)if(cr.avoid[k]>p.day&&world.regions[k])ns.push(world.regions[k].name);return ns.length?('警戒している場所：'+ns.join('、')):''}
 function climateText(cr){var pf=tempPrefOf(cr.species);return pf?('気候適性：'+pf+'に適応'):''}
 function aptitudeOf(cr){var ps=cr.personality||{};var cand=[['建築家',(ps.creativity||0)+(ps.challenge||0)],['芸術家',(ps.creativity||0)+(ps.playfulness||0)],['研究者',(ps.curiosity||0)+(ps.patience||0)],['農夫',(ps.patience||0)+(ps.kindness||0)],['探索者',(ps.adventurous||0)+(ps.curiosity||0)],['守り手',(ps.caution||0)+(ps.territorial||0)]];cand.sort(function(a,b){return b[1]-a[1]});return cand[0][0]}
 function groupAptText(g){var cnt={};(g.memberIds||[]).forEach(function(id){var o=findLife(id);if(o&&o.alive!==false){var a=aptitudeOf(o);cnt[a]=(cnt[a]||0)+1}});var ks=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,2);return ks.length?(' ／ 適性：'+ks.map(function(k){return k+'×'+cnt[k]}).join('・')):''}
@@ -2121,6 +2152,8 @@ function drawLife(){
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
  var ct0=climateText(cr);if(ct0)line(d,ct0);
+ var ij0=injuryText(cr);if(ij0)line(d,ij0,'warn');
+ var av0=avoidText(cr);if(av0)line(d,av0,'dim');
  skillText(cr).forEach(function(t){line(d,t)});
  goalText(cr).forEach(function(t){line(d,t)});var tt1=transitText(cr);if(tt1)line(d,tt1);lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
@@ -3905,6 +3938,8 @@ function deepLife(body,title,id){
  goalText(cr).forEach(function(t){line(body,t)});var tt2=transitText(cr);if(tt2)line(body,tt2);lifeEventText(cr).forEach(function(t){line(body,t)});legacyText(cr).forEach(function(t){line(body,t)});
  var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
  var ct1=climateText(cr);if(ct1)line(body,ct1);
+ var ij1=injuryText(cr);if(ij1)line(body,ij1,'warn');
+ var av1=avoidText(cr);if(av1)line(body,av1,'dim');
  skillText(cr).forEach(function(t){line(body,t)});
  deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
  var fam=[];
