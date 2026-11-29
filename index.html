@@ -876,17 +876,33 @@ function dailySpace(p,wt){
 }
 function civRelOf(a,b){if(!world.civRel)world.civRel={};var k=[a.id,b.id].sort().join('|');if(!world.civRel[k])world.civRel[k]={score:0,trades:0,lastDay:0};return world.civRel[k]}
 function civRelLabel(sc){return sc>=60?'深い絆':sc>=30?'親しい':sc>=10?'交流あり':'わずかな交流'}
+function routeRank(rel){if(!rel||!rel.trades)return '';return rel.trades>=20?'街道':rel.trades>=8?'交易路':'細い交易路'}
 function tradeDaily(p,wt){
- if(world.settlements.length<2||Math.random()>=0.05)return;
- var s1=world.settlements[Math.floor(Math.random()*world.settlements.length)],s2=world.settlements[Math.floor(Math.random()*world.settlements.length)];
- if(s1.id===s2.id)return;
+ if(world.settlements.length<2||Math.random()>=0.06)return;
+ /* 交易相手は地理で重みづけ：近い集落ほど頻繁、海を越える交易は稀 */
+ var pairs=[],tw=0,i,j;
+ for(i=0;i<world.settlements.length;i++)for(j=i+1;j<world.settlements.length;j++){
+  var d=regionDist(world.settlements[i].region,world.settlements[j].region);
+  var wgt=1/(1+d);if(world.regions[world.settlements[i].region].far||world.regions[world.settlements[j].region].far)wgt*=0.15;
+  pairs.push({a:world.settlements[i],b:world.settlements[j],d:d,w:wgt});tw+=wgt}
+ if(!pairs.length)return;
+ var pick=Math.random()*tw,s1=null,s2=null,pd=0;
+ for(i=0;i<pairs.length;i++){pick-=pairs[i].w;if(pick<=0){s1=pairs[i].a;s2=pairs[i].b;pd=pairs[i].d;break}}
+ if(!s1){s1=pairs[pairs.length-1].a;s2=pairs[pairs.length-1].b;pd=pairs[pairs.length-1].d}
  civEnsure(s1);civEnsure(s2);
  var rel=civRelOf(s1,s2),before=rel.score,detail='';
- if(s1.foodStock>=70&&s2.foodStock<50){s1.foodStock-=15;s2.foodStock+=15;detail='（'+s1.name+'から'+s2.name+'へ食料15）'}
- else if(s2.foodStock>=70&&s1.foodStock<50){s2.foodStock-=15;s1.foodStock+=15;detail='（'+s2.name+'から'+s1.name+'へ食料15）'}
- else if(s1.materials>=60&&s2.materials<30){s1.materials-=10;s2.materials+=10;detail='（'+s1.name+'から'+s2.name+'へ資材10）'}
- else if(s2.materials>=60&&s1.materials<30){s2.materials-=10;s1.materials+=10;detail='（'+s2.name+'から'+s1.name+'へ資材10）'}
+ var fAmt=pd>10?20:15,mAmt=pd>10?14:10;
+ if(s1.foodStock>=70&&s2.foodStock<50){s1.foodStock-=fAmt;s2.foodStock+=fAmt;detail='（'+s1.name+'から'+s2.name+'へ食料'+fAmt+'）'}
+ else if(s2.foodStock>=70&&s1.foodStock<50){s2.foodStock-=fAmt;s1.foodStock+=fAmt;detail='（'+s2.name+'から'+s1.name+'へ食料'+fAmt+'）'}
+ else if(s1.materials>=60&&s2.materials<30){s1.materials-=mAmt;s2.materials+=mAmt;detail='（'+s1.name+'から'+s2.name+'へ資材'+mAmt+'）'}
+ else if(s2.materials>=60&&s1.materials<30){s2.materials-=mAmt;s1.materials+=mAmt;detail='（'+s2.name+'から'+s1.name+'へ資材'+mAmt+'）'}
+ var prevTrades=rel.trades;
  rel.score+=detail?6:3;rel.trades++;rel.lastDay=p.day;
+ if(!rel.routeDay){rel.routeDay=p.day;
+  if(world.tradeDone){var seaRoute=world.regions[s1.region].far||world.regions[s2.region].far;
+   add('culture',(seaRoute?'海を越えた交易路':'交易路の成立')+'：'+s1.name+'と'+s2.name+'の間に交易路が開かれた',wt)}}
+ if(prevTrades<8&&rel.trades>=8)add('culture','交易路の発展：'+s1.name+'と'+s2.name+'の交易路が育ち、行き来が盛んになった（交易 '+rel.trades+' 回）',wt);
+ if(prevTrades<20&&rel.trades>=20)add('culture','街道の成立：'+s1.name+'と'+s2.name+'を結ぶ道は、街道と呼べるほどになった（交易 '+rel.trades+' 回）',wt);
  var ttext=s1.name+'と'+s2.name+'の間で交易が行われた'+detail;
  if(!world.tradeDone){world.tradeDone=true;add('culture','初めての交易：'+ttext,wt)}
  else{world.newsExtra.push({wt:wt,text:'交易：'+ttext});while(world.newsExtra.length>20)world.newsExtra.shift()}
