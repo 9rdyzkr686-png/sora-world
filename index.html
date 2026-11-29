@@ -150,7 +150,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="tabhead"><span class="th-t">LIFE</span> <span class="th-s">LIFE ENCYCLOPEDIA / 生命図鑑・生物研究室</span><div class="th-st" id="thSt-life"></div></div>
 <div class="panel"><h2>LIFE / 生物一覧</h2><div id="lifeList"></div></div>
 <div class="panel"><h2>DETAIL / 個体詳細</h2><div id="lifeDetail"></div></div>
-<div class="panel"><h2>系図 / 世代と種族</h2><div id="familyList"></div></div>
+<div class="panel"><h2>系図 / 世代と種族</h2><canvas id="famTree" class="bigcv" width="288" height="120"></canvas><div class="small">家系図：選択中の個体（未選択時は SORA-01）の親・つがい・子を表示します。実在する親子記録だけを使います。</div><div id="familyList"></div></div>
 <div class="panel"><h2>種族図鑑 / SPECIES</h2><div id="speciesCards"></div><div id="speciesList"></div></div>
 <div class="panel"><h2>発見アルバム / DISCOVERY ALBUM</h2><div class="small">見つけた生物・地域・特殊地点を記録します。世界が広がるほど充実します。</div><div id="albumList"></div></div>
 </section>
@@ -1737,7 +1737,27 @@ function expressionFor(cr){
  if(cr.state==='休息中')return base+'  ( -.- )===================\n'+tail+'  すわって休んでいる';
  return base+'  ( o.o )===================\n'+tail+'  '+cr.state;
 }
+function drawFamTree(){
+ var cv=$('famTree');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#021207';ctx.fillRect(0,0,288,120);
+ var me=null;if(selectedLife)me=(typeof selectedLife==='string')?findLife(selectedLife):selectedLife;
+ if(!me)me=findLife('sora-01');if(!me)return;
+ function box(x,y,cr,main){var w=64;ctx.fillStyle=main?'#14532d':'#052e16';ctx.fillRect(x-w/2,y,w,22);ctx.strokeStyle=main?'#fcd34d':'#3fbf5f';ctx.lineWidth=1;ctx.strokeRect(x-w/2,y,w,22);ctx.fillStyle=cr.alive===false?'#6b7280':'#d1fae5';ctx.font='9px monospace';ctx.fillText((cr.name||'?').slice(0,7),x-w/2+4,y+10);ctx.fillStyle='#42b45a';ctx.fillText((cr.species||'').slice(0,7),x-w/2+4,y+19)}
+ function link(x1,y1,x2,y2){ctx.strokeStyle='#3f6212';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ var cx=144,cy=52;
+ var pars=(me.parents||[]).map(function(id){return findLife(id)}).filter(Boolean);
+ pars.slice(0,2).forEach(function(pp,pi){var px=pars.length===1?cx:cx+(pi===0?-52:52);link(cx,cy,px,26);box(px,4,pp,false)});
+ if(me.partner){var pt=findLife(me.partner);if(pt){link(cx+32,cy+11,206,cy+11);box(238,cy,pt,false)}}
+ box(cx,cy,me,true);
+ var kids=world.life.filter(function(c){return (c.parents||[]).indexOf(me.id)>=0});
+ kids.slice(0,5).forEach(function(kd,ki){var kx=34+ki*55;link(cx,cy+22,kx,98);box(kx,98,kd,false)});
+ ctx.fillStyle='#42b45a';ctx.font='9px monospace';
+ if(kids.length>5)ctx.fillText('ほか '+(kids.length-5)+' 体の子',8,116);
+ ctx.fillText('家系図： '+me.name,190,116);
+ if(!pars.length&&!kids.length&&!me.partner)ctx.fillText('親子・つがいの記録はまだありません',64,34);
+}
 function drawFamily(){
+ drawFamTree();
  var el=$('familyList');if(!el)return;el.innerHTML='';
  var gens={},spMap={};
  world.life.forEach(function(cr){var g=cr.generation||1;if(!gens[g])gens[g]={t:0,a:0};gens[g].t++;if(cr.alive!==false)gens[g].a++;
@@ -2536,14 +2556,22 @@ function mapTap(ev){
 function drawSpeciesCards(){
  var el=$('speciesCards');if(!el)return;el.innerHTML='';
  var bySp={};world.life.forEach(function(cr){if(!bySp[cr.species])bySp[cr.species]=[];bySp[cr.species].push(cr)});
- Object.keys(bySp).forEach(function(spn2){
-  var arr=bySp[spn2],rep2=null,i;
-  for(i=0;i<arr.length;i++)if(arr[i].alive!==false){rep2=arr[i];break}
-  if(!rep2)rep2=arr[0];
+ SPECIES.forEach(function(spn2){
+  var arr=bySp[spn2]||[];
   var row=document.createElement('div');row.className='liferow';
-  var cvm=document.createElement('canvas');cvm.width=36;cvm.height=27;cvm.className='miniPx';row.appendChild(cvm);drawMini(cvm,rep2);
+  if(!arr.length){
+   var ph=document.createElement('canvas');ph.width=36;ph.height=27;ph.className='miniPx';row.appendChild(ph);
+   var pctx=ph.getContext?ph.getContext('2d'):null;if(pctx){pctx.fillStyle='#0a0f0a';pctx.fillRect(0,0,36,27);pctx.fillStyle='#2f6b3c';pctx.font='14px monospace';pctx.fillText('?',15,19)}
+   var td0=document.createElement('div');td0.textContent=spn2+'：未発見 ― まだ記録がありません（食性：'+roleOf(spn2)+'）';row.appendChild(td0);el.appendChild(row);return;
+  }
+  var rep2=null,i;for(i=0;i<arr.length;i++)if(arr[i].alive!==false){rep2=arr[i];break}if(!rep2)rep2=arr[0];
+  var cvm=document.createElement('canvas');cvm.width=36;cvm.height=27;cvm.className='miniPx';if(rep2.alive===false)cvm.style.opacity='0.5';row.appendChild(cvm);drawMini(cvm,rep2);
   var alive2=arr.filter(function(c){return c.alive!==false}).length;
-  var td=document.createElement('div');td.textContent=spn2+'：'+alive2+'体生存（登録'+arr.length+'） / 代表：'+rep2.name;
+  var terr={};arr.forEach(function(c){if(c.alive!==false){var t=world.regions[c.region].terrain;terr[t]=(terr[t]||0)+1}});
+  var tk=Object.keys(terr).sort(function(a,b){return terr[b]-terr[a]}).slice(0,3);
+  var mg=0;arr.forEach(function(c){if((c.generation||1)>mg)mg=c.generation||1});
+  var td=document.createElement('div');
+  td.textContent=spn2+'：'+(alive2>0?('生存 '+alive2+' 体（登録 '+arr.length+'）'):('現在は不在（登録 '+arr.length+' 体）'))+' / 食性：'+roleOf(spn2)+' / 生息：'+(tk.length?tk.join('・'):'―')+' / 最大 '+mg+' 世代 / 代表：'+rep2.name;
   row.appendChild(td);el.appendChild(row);
  });
 }
