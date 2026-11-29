@@ -1324,7 +1324,7 @@ function draw(){
   var ptsF=[];(r.points||[]).forEach(function(pt){if(pt.found)ptsF.push(pt.name)});
   line(ml,r.name+'（'+r.terrain+'） 水:'+r.water+' 水位:'+Math.round(r.waterLevel||0)+' 植生:'+Math.round(r.vegetation||0)+' 食料:'+r.food+' 危険:'+r.danger+' 在住:'+(who.length?who.join('、'):'なし')+(ptsF.length?' 特殊地点:'+ptsF.join('、'):''));
  });
- world.groups.forEach(function(g){line(ml,'群れ：'+g.name+'（'+g.memberIds.length+'体 / 縄張り：'+world.regions[g.territoryRegion].name+'）')});
+ world.groups.forEach(function(g){line(ml,'群れ：'+g.name+'（'+g.memberIds.length+'体 / 縄張り：'+world.regions[g.territoryRegion].name+'）'+groupAptText(g))});
  var cv=$('civList');cv.innerHTML='';
  if(!world.settlements.length)line(cv,'まだ集落は生まれていません（成体4体以上の群れが長く暮らすと生まれます）。');
  world.settlements.forEach(function(st){
@@ -1352,7 +1352,8 @@ function draw(){
  for(var a=0;a<world.life.length;a++)for(var b=a+1;b<world.life.length;b++){
   var ca=world.life[a],cb=world.life[b];
   var sc=Math.max(ca.relations[cb.id]||0,cb.relations[ca.id]||0);
-  if(sc>=5){hasR=true;line(rl,ca.name+' ⇔ '+cb.name+'：'+relLabel(sc)+'（'+sc+'）')}
+  var gk=ca.id<cb.id?ca.id+'|'+cb.id:cb.id+'|'+ca.id;var grd=world.living&&world.living.social&&world.living.social.grudge&&world.living.social.grudge[gk]!==undefined;
+  if(sc>=5||grd){hasR=true;line(rl,ca.name+' ⇔ '+cb.name+'：'+relLabel(sc)+'（'+sc+'）'+(grd?' ／ 対立中（けんかの遺恨）':''))}
  }
  if(!hasR)line(rl,'まだ関係は形成されていません。');
  /* NEWS */
@@ -1425,6 +1426,9 @@ function draw(){
  drawInfoExtras();
  drawHistDetail();
 }
+function aptitudeOf(cr){var ps=cr.personality||{};var cand=[['建築家',(ps.creativity||0)+(ps.challenge||0)],['芸術家',(ps.creativity||0)+(ps.playfulness||0)],['研究者',(ps.curiosity||0)+(ps.patience||0)],['農夫',(ps.patience||0)+(ps.kindness||0)],['探索者',(ps.adventurous||0)+(ps.curiosity||0)],['守り手',(ps.caution||0)+(ps.territorial||0)]];cand.sort(function(a,b){return b[1]-a[1]});return cand[0][0]}
+function groupAptText(g){var cnt={};(g.memberIds||[]).forEach(function(id){var o=findLife(id);if(o&&o.alive!==false){var a=aptitudeOf(o);cnt[a]=(cnt[a]||0)+1}});var ks=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,2);return ks.length?(' ／ 適性：'+ks.map(function(k){return k+'×'+cnt[k]}).join('・')):''}
+function grudgePartner(cr){var S=world.living&&world.living.social;if(!S||!S.grudge)return null;for(var k in S.grudge){var pp=k.split('|');if(pp[0]===cr.id||pp[1]===cr.id){var o=findLife(pp[0]===cr.id?pp[1]:pp[0]);if(o)return o}}return null}
 function topDrive(cr){var ps=cr.personality||{};var d=[['食事',cr.hunger||0],['睡眠',cr.fatigue||0],['安全',(cr.emo&&cr.emo.k==='恐怖')?90:(world.regions[cr.region]?world.regions[cr.region].danger:0)],['交流',(cr.emo&&cr.emo.k==='寂しさ')?85:(ps.sociability||0)*0.4],['探索',(ps.curiosity||0)*0.5],['遊び',(ps.playfulness||0)*0.4],['創作',(ps.creativity||0)*0.4]];d.sort(function(a,b){return b[1]-a[1]});return d[0][0]}
 function emoDaily(cr,wt){
  if(cr.alive===false)return;
@@ -1526,6 +1530,9 @@ function drawLife(){
  if(!world.liteMode){var cvm3=document.createElement('canvas');cvm3.width=36;cvm3.height=27;cvm3.className='miniPx';d.appendChild(cvm3);drawMini(cvm3,cr)}
  var ps=cr.personality;
  ['名前：'+cr.name+' / 種族：'+cr.species,'性別：'+sexOf(cr)+' / 体格：'+sizeOf(cr)+'%（80=小柄〜120=大柄）','年齢：'+cr.ageDays+'日（'+stageOf(cr)+' / 第'+(cr.generation||1)+'世代）'+(cr.alive===false?' / 死亡（'+cr.deathDay+'日目）':'')+' / 体力：'+cr.hp,'訪れた地域：'+(cr.visited?cr.visited.length:1)+'地域','空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state,'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial),'記憶：'+cr.memories.length+'件'].forEach(function(t){line(d,t)});
+ line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
+ line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
+ var gp2=grudgePartner(cr);if(gp2)line(d,'対立中：'+gp2.name+'（けんかの遺恨が残っている）');
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
  var kidN=[];world.life.forEach(function(k3){if(k3.parents&&k3.parents.indexOf(cr.id)>=0)kidN.push(k3.name)});
  line(d,famTxt+(kidN.length?' / 子：'+kidN.join('、'):''));line(d,'食性：'+roleOf(cr.species)+'生物'+(cr.id==='sora-01'?'（SORA-01は食物連鎖の外にある特別な存在）':''));var sibN=0;if(cr.parents&&cr.parents.length)world.life.forEach(function(k4){if(k4.id!==cr.id&&k4.parents&&k4.parents.some(function(pp2){return cr.parents.indexOf(pp2)>=0}))sibN++});line(d,'世代：第'+genOf(cr)+'世代'+(sibN?' ／ 兄弟姉妹 '+sibN+' 体':''));var fb=document.createElement('button');fb.textContent=isFavLife(cr.id)?'★ お気に入り登録済み（解除する）':'☆ お気に入りに追加';fb.onclick=(function(id){return function(){toggleFavLife(id);drawLife();drawObserve()}})(cr.id);d.appendChild(fb);var desc=descendantsOf(cr);if(desc.length){line(d,'子孫：'+desc.length+'体（記録されている子・孫・ひ孫…）');desc.slice(0,8).forEach(function(o){line(d,'・'+o.c.name+'（'+(o.d===1?'子':o.d===2?'孫':'ひ孫以降')+' ／ '+o.c.species+'）'+(world.regions[o.c.region]?world.regions[o.c.region].name:'')+(o.c.alive===false?'［死亡］':''))});if(desc.length>8)line(d,'…ほか '+(desc.length-8)+' 体')}
@@ -3331,6 +3338,8 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  ll('感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr),'dim');
  var bb=null,bs2=0;for(var oi in cr.relations){if(cr.relations[oi]>bs2){bs2=cr.relations[oi];bb=findLife(oi)}}
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
+ ll('適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）','dim');
+ var gp=grudgePartner(cr);if(gp)ll('対立中：'+gp.name+'（けんかの遺恨が残っている）','dim');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
  var lg=cr.lifeLog&&cr.lifeLog.length?cr.lifeLog[cr.lifeLog.length-1]:null;if(lg)ll('最近の出来事：'+(lg.text||lg),'dim');
  if(world.observer&&((world.observer.favLife&&world.observer.favLife.length)||(world.observer.favRegions&&world.observer.favRegions.length))){ll('-- ★ お気に入り --','dim');(world.observer.favLife||[]).forEach(function(id){var f=findLife(id);if(f)ll('★ '+f.name+'（'+f.species+'）'+world.regions[f.region].name+' ／ '+f.state+(f.alive===false?'［死亡］':''))});(world.observer.favRegions||[]).forEach(function(ri){if(world.regions[ri])ll('★ 地域：'+world.regions[ri].name)})}
