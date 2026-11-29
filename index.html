@@ -877,6 +877,34 @@ function dailySpace(p,wt){
 function civRelOf(a,b){if(!world.civRel)world.civRel={};var k=[a.id,b.id].sort().join('|');if(!world.civRel[k])world.civRel[k]={score:0,trades:0,lastDay:0};return world.civRel[k]}
 function civRelLabel(sc){return sc>=60?'深い絆':sc>=30?'親しい':sc>=10?'交流あり':'わずかな交流'}
 function routeRank(rel){if(!rel||!rel.trades)return '';return rel.trades>=20?'街道':rel.trades>=8?'交易路':'細い交易路'}
+function civMigrationDaily(p,wt){
+ if(world.settlements.length<2)return;
+ for(var si=0;si<world.settlements.length;si++){var st=world.settlements[si];civEnsure(st);
+  if((st.foodStock||0)>=25)continue;
+  if(st.lastMigDay&&p.day-st.lastMigDay<15)continue;
+  var res=world.life.filter(function(c){return c.alive!==false&&c.id!=='sora-01'&&c.home===st.region&&stageOf(c)!=='幼体'});
+  if(!res.length)continue;
+  var dest=null;
+  for(var di=0;di<world.settlements.length;di++){var ds=world.settlements[di];if(ds.id===st.id)continue;civEnsure(ds);
+   if((ds.foodStock||0)<60)continue;
+   var rel=civRelOf(st,ds);if(!rel.trades)continue;
+   var dpop=world.life.filter(function(c){return c.alive!==false&&c.home===ds.region}).length;
+   if(dpop>=14)continue;
+   if(!dest||(ds.foodStock||0)>(dest.foodStock||0))dest=ds}
+  if(!dest)continue;
+  if(Math.random()>=0.12)continue;
+  var mv=res[Math.floor(Math.random()*res.length)];
+  st.lastMigDay=p.day;
+  var fromName=st.name,toName=dest.name;
+  mv.home=dest.region;mv.region=dest.region;mv.transit=null;mv.fleeTo=null;
+  logLife(mv,fromName+'の暮らしが苦しくなり、'+toName+'へ移住した',wt);addMemory(mv,'移住：'+fromName+'から'+toName+'へ',wt);
+  var famNames=[];
+  world.life.forEach(function(c){if(c.alive===false||c.id===mv.id)return;
+   var isPartner=mv.partner===c.id,isKid=(c.parents||[]).indexOf(mv.id)>=0&&stageOf(c)==='幼体';
+   if((isPartner||isKid)&&c.home===st.region&&Math.random()<0.7){c.home=dest.region;c.region=dest.region;c.transit=null;c.fleeTo=null;logLife(c,mv.name+'とともに'+toName+'へ移住した',wt);famNames.push(c.name)}});
+  add('culture','移住：'+mv.name+' が '+fromName+' から '+toName+' へ移住した'+(famNames.length?('（家族 '+famNames.join('・')+' もともに）'):''),wt,null,null,{description:'食料の苦しい集落から、交易で結ばれた豊かな集落への移住',targetIds:[mv.id]});
+ }
+}
 function tradeDaily(p,wt){
  if(world.settlements.length<2||Math.random()>=0.06)return;
  /* 交易相手は地理で重みづけ：近い集落ほど頻繁、海を越える交易は稀 */
@@ -1133,6 +1161,7 @@ function dailyCivilization(p,wt){
   techDaily(st2,p,wt);
  }
  tradeDaily(p,wt);
+ civMigrationDaily(p,wt);
  civDailyV14(p,wt);
 }
 function initSpace(w){
