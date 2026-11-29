@@ -214,7 +214,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="space">
 <div class="tabhead"><span class="th-t">SPACE</span> <span class="th-s">DEEP SPACE OBSERVATORY / 深宇宙観測室</span><div class="th-st" id="thSt-space"></div></div>
-<div class="panel"><h2>UNIVERSE OBSERVATORY / 宇宙観測</h2><canvas id="spacePx" class="bigcv" width="288" height="130"></canvas><div class="small" id="spaceInfo"></div></div>
+<div class="panel"><h2>UNIVERSE OBSERVATORY / 宇宙観測</h2><canvas id="spacePx" class="bigcv" width="288" height="168"></canvas><div class="small" id="spaceInfo"></div></div>
 <div class="panel"><h2>SPACE / 宇宙・衛星・恒星</h2><div id="spaceData"></div></div>
 <div class="panel"><h2>OTHER PLANETS / 他惑星</h2><div id="planetList"></div><div id="planetBtns" class="row"></div><div id="planetDetail"></div></div>
 </section>
@@ -2584,7 +2584,8 @@ function mapTap(ev){
 function drawSpeciesCards(){
  var el=$('speciesCards');if(!el)return;el.innerHTML='';
  var bySp={};world.life.forEach(function(cr){if(!bySp[cr.species])bySp[cr.species]=[];bySp[cr.species].push(cr)});
- SPECIES.forEach(function(spn2){
+ var spOrder=SPECIES.slice();Object.keys(bySp).forEach(function(k){if(spOrder.indexOf(k)<0)spOrder.push(k)});
+ spOrder.forEach(function(spn2){
   var arr=bySp[spn2]||[];
   var row=document.createElement('div');row.className='liferow';
   if(!arr.length){
@@ -2700,25 +2701,27 @@ function relNetTap(ev){
 function drawSpacePx(){
  var cv=$('spacePx');if(!cv||!cv.getContext||!world.space)return;var ctx=cv.getContext('2d');if(!ctx)return;
  var p=parts(elapsedNow()),i;
- ctx.fillStyle='#000208';ctx.fillRect(0,0,288,130);
- var twk=Math.floor(Date.now()/700)%2;ctx.fillStyle='#ffffff';for(i=0;i<70;i++){if((i+twk)%5===0)continue;ctx.fillRect((idHash('st'+i)%284)+2,(idHash('st2'+i)%124)+2,1,1)}
- ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(40,65,14,0,6.3);ctx.fill();
- ctx.fillStyle='rgba(253,230,138,0.25)';ctx.beginPath();ctx.arc(40,65,20,0,6.3);ctx.fill();
+ ctx.fillStyle='#000208';ctx.fillRect(0,0,288,168);
+ var twk=Math.floor(Date.now()/700)%2;ctx.fillStyle='#ffffff';for(i=0;i<70;i++){if((i+twk)%5===0)continue;ctx.fillRect((idHash('st'+i)%284)+2,(idHash('st2'+i)%160)+2,1,1)}
+ ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(44,84,14,0,6.3);ctx.fill();
+ ctx.fillStyle='rgba(253,230,138,0.25)';ctx.beginPath();ctx.arc(44,84,20,0,6.3);ctx.fill();
  ctx.strokeStyle='rgba(93,255,122,0.25)';
  world.space.planets.forEach(function(px,pi){
-  var rad=34+pi*11;ctx.beginPath();ctx.arc(40,65,rad,0,6.3);ctx.stroke();
-  var ang=(p.day*0.05)+pi*1.7;var x=40+Math.cos(ang)*rad,y=65+Math.sin(ang)*rad*0.8;
+  var rad=34+pi*11;ctx.beginPath();ctx.arc(44,84,rad,0,6.3);ctx.stroke();
+  var ang=(p.day*0.05)+pi*1.7;var x=44+Math.cos(ang)*rad,y=84+Math.sin(ang)*rad*0.8;
   var pr=3+(pi%3);
   ctx.fillStyle=['#93c5fd','#fca5a5','#a7f3d0','#fde68a','#d8b4fe'][pi%5];
   ctx.beginPath();ctx.arc(x,y,pr,0,6.3);ctx.fill();
   if(vq()!=='lite'){ctx.save();ctx.beginPath();ctx.arc(x,y,pr,0,6.3);ctx.clip();ctx.fillStyle='rgba(0,0,0,0.28)';ctx.fillRect(x,y,pr,pr);ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(x-pr,y-pr,Math.max(2,pr-1),Math.max(2,pr-1));ctx.restore()}
   if((px.stage||0)>=2){ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.beginPath();ctx.arc(x,y,5+(pi%3),0,6.3);ctx.stroke()}
   if(px.lifeSign){ctx.fillStyle='rgba(74,222,128,0.8)';ctx.fillRect(x-1,y-8-(Math.floor(Date.now()/700)%2),2,2)}
+  if(pi===SPACE_VIEW){ctx.strokeStyle='#67e8f9';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,pr+4,0,6.3);ctx.stroke();ctx.fillStyle='#67e8f9';ctx.font='9px monospace';ctx.fillText(px.name,x-pr,Math.max(9,y-pr-7))}
  });
- ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(238,58,17,0,6.3);ctx.fill();
- ctx.fillStyle='#0369a1';ctx.fillRect(226,52,10,7);ctx.fillRect(240,62,9,6);
+ ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(240,84,17,0,6.3);ctx.fill();
+ ctx.fillStyle='#0369a1';ctx.fillRect(228,78,10,7);ctx.fillRect(242,88,9,6);
  var mang=(p.day%world.seed.calendar.moonCycleDays)/world.seed.calendar.moonCycleDays*6.283;
- ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(238+Math.cos(mang)*26,58+Math.sin(mang)*20,4,0,6.3);ctx.fill();
+ ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(240+Math.cos(mang)*26,84+Math.sin(mang)*20,4,0,6.3);ctx.fill();
+ ctx.fillStyle='#42b45a';ctx.font='9px monospace';ctx.fillText('惑星No.001',216,116);ctx.fillStyle='#9ca3af';ctx.fillText(world.space.moonName,240+Math.cos(mang)*26-8,84+Math.sin(mang)*20+14);
  var si=$('spaceInfo');if(si)si.textContent='恒星 '+world.space.starName+'（'+world.space.starType+'）を中心に '+world.space.planets.length+'惑星。右は惑星No.001と衛星'+world.space.moonName+'（現在：'+moonName(p.day)+'）';
 }
 function drawEraTimeline(){
