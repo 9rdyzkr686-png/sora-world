@@ -539,6 +539,30 @@ function lifeEvent(cr,type,level,text,day,relIds){
  if(relIds&&relIds.length)ev.rel=relIds;
  cr.lifeEvents.push(ev);
 }
+function buildLegacy(dc,p){
+ if(!dc||dc.legacy)return;
+ var L={id:dc.id,name:dc.name,species:dc.species,deathDay:p.day,ageAtDeath:Math.floor(dc.ageDays||0),region:dc.region};
+ L.cause=(dc.ageDays>1000&&dc.hp<=12)?'高齢と衰弱のため':(dc.ageDays>1000?'老衰のため':'衰弱のため（体力の低下）');
+ try{var ap=aptitudeOf(dc);if(ap)L.role=ap}catch(e){}
+ var fam={parents:(dc.parents||[]).slice(),partner:dc.partner||null,children:world.life.filter(function(c){return (c.parents||[]).indexOf(dc.id)>=0}).map(function(c){return c.id})};
+ L.family=fam;
+ if(dc.skills){var sk={};for(var f in dc.skills)if(dc.skills[f]>=10)sk[f]=Math.round(dc.skills[f]);if(Object.keys(sk).length)L.skills=sk}
+ var ach=[];
+ world.settlements.forEach(function(st){(st.buildings||[]).forEach(function(b){if(b.builderId===dc.id)ach.push('建築：'+b.name+'（'+st.name+'）')});(st.works||[]).forEach(function(wk){if(wk.byId===dc.id)ach.push('作品：'+wk.name+'（'+st.name+'）')})});
+ var ds=world.life.filter(function(c){return c.mentor&&c.mentor.id===dc.id});if(ds.length)ach.push('弟子：'+ds.map(function(c){return c.name}).join('・'));
+ if(ach.length)L.achievements=ach.slice(0,10);
+ if(dc.generation)L.generation=dc.generation;
+ if(dc.lifeEvents&&dc.lifeEvents.length){L.lifeEventCount=dc.lifeEvents.length;var hi=dc.lifeEvents.filter(function(e){return e.level>=4});if(hi.length)L.highlights=hi.map(function(e){return e.text}).slice(0,5)}
+ L.summary=dc.name+'（'+dc.species+'）は'+L.ageAtDeath+'日齢で生涯を終えた。'+(L.role?('適性：'+L.role+'。'):'')+(ach.length?('功績：'+ach[0]+'。'):'');
+ dc.legacy=L;
+ lifeEvent(dc,'death',4,'生涯を終えた（'+L.ageAtDeath+'日齢）',p.day);
+}
+function legacyText(cr){var out=[];var L=cr.legacy;if(!L)return out;
+ out.push('【生涯記録】'+L.summary);
+ out.push('死亡：第'+L.deathDay+'日／享年：'+L.ageAtDeath+'日齢／死因：'+L.cause+'／最期の地：'+(world.regions[L.region]?world.regions[L.region].name:'不明'));
+ if(L.achievements)L.achievements.forEach(function(a){out.push('功績：'+a)});
+ if(L.lifeEventCount)out.push('重要イベント：'+L.lifeEventCount+'件を記録');
+ return out}
 function lifeEventText(cr){var out=[];out.push('誕生した日：'+(cr.bornDay!=null?('世界第'+cr.bornDay+'日'): '未記録（記録開始前）'));
  if(cr.lifeEvents&&cr.lifeEvents.length){out.push('人生の重要イベント：');var evs=cr.lifeEvents.slice(-8).reverse();for(var i=0;i<evs.length;i++)out.push(' ★'+evs[i].level+' [第'+evs[i].day+'日] '+evs[i].text)}
  return out}
@@ -1174,6 +1198,7 @@ function dailyEcosystem(p,wt){
    add('death',dc2.name+'（'+dc2.species+'）が'+world.regions[dc2.region].name+'で生涯を終えた',wt,null,null,{description:(dc2.ageDays>1000&&dc2.hp<=12)?'高齢と衰弱のため':(dc2.ageDays>1000?'老衰のため（'+Math.floor(dc2.ageDays)+'日齢）':'衰弱のため（体力の低下）'),targetIds:[dc2.id]});
    checkLastBearer(dc2,p,wt);
    onDeathMourn(dc2,p,wt);
+   buildLegacy(dc2,p);
    for(j=0;j<world.life.length;j++){var fr=world.life[j];
     if(fr.alive!==false&&fr.id!==dc2.id&&Math.max(fr.relations[dc2.id]||0,dc2.relations[fr.id]||0)>=45)addMemory(fr,'仲間との別れ：'+dc2.name,wt);
    }
@@ -1817,7 +1842,7 @@ function drawLife(){
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
  skillText(cr).forEach(function(t){line(d,t)});
- goalText(cr).forEach(function(t){line(d,t)});lifeEventText(cr).forEach(function(t){line(d,t)});
+ goalText(cr).forEach(function(t){line(d,t)});lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
  var gp2=grudgePartner(cr);if(gp2)line(d,'対立中：'+gp2.name+'（けんかの遺恨が残っている）');
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
@@ -3533,7 +3558,7 @@ function deepLife(body,title,id){
  var rn=world.regions[cr.region]?world.regions[cr.region].name:'不明';
  line(body,'いま：'+rn+' で '+(cr.state||'活動中'));
  if(cr.emo)line(body,'感情：'+cr.emo.k+'（'+Math.round(cr.emo.v||0)+'）');
- goalText(cr).forEach(function(t){line(body,t)});lifeEventText(cr).forEach(function(t){line(body,t)});
+ goalText(cr).forEach(function(t){line(body,t)});lifeEventText(cr).forEach(function(t){line(body,t)});legacyText(cr).forEach(function(t){line(body,t)});
  var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
  skillText(cr).forEach(function(t){line(body,t)});
  deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
@@ -3902,7 +3927,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
  ll('適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）','dim');
  skillText(cr).forEach(function(t){ll(t,'dim')});
- goalText(cr).forEach(function(t){ll(t,'dim')});lifeEventText(cr).forEach(function(t){ll(t,'dim')});
+ goalText(cr).forEach(function(t){ll(t,'dim')});lifeEventText(cr).forEach(function(t){ll(t,'dim')});legacyText(cr).forEach(function(t){ll(t,'dim')});
  griefText(cr).forEach(function(t){ll(t,'dim')});
  var gp=grudgePartner(cr);if(gp)ll('対立中：'+gp.name+'（けんかの遺恨が残っている）','dim');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
