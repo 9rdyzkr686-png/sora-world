@@ -168,7 +168,7 @@ section.active{animation:tabin .12s steps(2)}
 <button id="aiSend">話す</button><button id="aiToggle">AI: ON</button><button id="aiTest">回線テスト</button>
 <div class="small" id="aiStatus"></div></div>
 <div class="zonehead">■ PERSONALITY / 性格と成長</div>
-<div class="panel"><h2>PERSONALITY CHART / 性格チャート</h2><canvas id="soraTrait" class="bigcv" width="288" height="104"></canvas><div class="small">性格は記録された人格データ（0〜100）そのままの表示です。観測のために性格を変えることはありません。</div></div>
+<div class="panel"><h2>PERSONALITY CHART / 性格チャート</h2><canvas id="soraTrait" class="bigcv" width="288" height="168"></canvas><div class="small">性格は記録された人格データ（0〜100）そのままの表示です。観測のために性格を変えることはありません。</div></div>
 <div class="panel"><h2>SORA-01の好み / FAVORITES</h2><div id="soraPrefs"></div></div>
 <div class="panel"><h2>LIFE EXPERIENCE / 経験と成長</h2><div id="soraExp"></div></div>
 <div class="zonehead">■ RELATIONSHIPS / 関係</div>
@@ -280,7 +280,7 @@ function copy(o){return JSON.parse(JSON.stringify(o))}
 function isNum(n){return typeof n==='number'&&isFinite(n)}
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function valid(w){
- if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
+ if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89&&w.format!==90)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
  return w.chronicle.every(function(e){return e&&typeof e.id==='string'&&typeof e.text==='string'&&isNum(e.rt)});
 }
 function merge(base,extra){
@@ -466,6 +466,7 @@ function migrateWorld(w){
  if(w.format===86){w.format=87;initV87(w);if(w.seed)w.seed.status='v1.5-phase4-step3';w.chronicle.push({id:uid()+'-mig87',type:'system',text:'GLOBAL 2.5D PHASE 4 STEP 3へ移行した（SPACEの惑星に球体の陰影が付いた：左上に光、右下に影。PLANETの惑星と同じ作法。表示のみの変更で、観測データは不変）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  if(w.format===87){w.format=88;initV88(w);if(w.seed)w.seed.status='v1.5-phase4-step4';w.chronicle.push({id:uid()+'-mig88',type:'system',text:'GLOBAL 2.5D PHASE 4 STEP 4へ移行した（REPLAYの出来事ボタンに重要度マークが付き、LANDSCAPE MEMORYの風景グリッドに標高の明暗が入った。あわせて風景セルの地形色が正しく描かれていなかった不具合を直した。表示のみの変更で、記録は不変）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  if(w.format===88){w.format=89;initV89(w);if(w.seed)w.seed.status='v1.5-phase5-step1';w.chronicle.push({id:uid()+'-mig89',type:'system',text:'GLOBAL 2.5D PHASE 5 STEP 1へ移行した（描画品質HIGHに専用の装飾が付いた：水面のきらめき、草原や森の小さな光、惑星の rim の光。STANDARDとHIGHの描画が実際に分かれるようになった。表示のみの変更で、世界のデータは不変）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
+  if(w.format===89){w.format=90;initV90(w);if(w.seed)w.seed.status='v2.0-phaseB';w.chronicle.push({id:uid()+'-mig90',type:'system',text:'AUTONOMOUS CIVILIZATION PHASE Bへ移行した（性格に創造性・挑戦意欲・協調性を追加し、全生命に感情を持たせた。感情は行動に影響する。既存の性格・記憶・歴史はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  else if(w.format>15)initV16(w);
  return changed;
 }
@@ -473,8 +474,8 @@ function create(){
  var nowMs=Date.now(),oldTick=null,oldRec=null,recs=[],bad=false;
  oldTick=get('sora_tick');oldRec=get('sora_records');
  if(oldRec!==null){try{recs=JSON.parse(oldRec);if(Object.prototype.toString.call(recs)!=='[object Array]')throw 0}catch(e){recs=[];bad=true}}
- world={format:89,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v1.5-phase5-step1'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
- generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);
+ world={format:90,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v1.5-phase5-step1'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
+ generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);
  for(var i=recs.length-1;i>=0;i--)add('legacy','［旧Ver.0.1の記録］'+String(recs[i]),null,'legacy-'+i);
  if(oldTick!==null||oldRec!==null){
   world.legacy={tick:oldTick,records:oldRec};
@@ -1155,7 +1156,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -1424,6 +1425,17 @@ function draw(){
  drawInfoExtras();
  drawHistDetail();
 }
+function topDrive(cr){var ps=cr.personality||{};var d=[['食事',cr.hunger||0],['睡眠',cr.fatigue||0],['安全',(cr.emo&&cr.emo.k==='恐怖')?90:(world.regions[cr.region]?world.regions[cr.region].danger:0)],['交流',(cr.emo&&cr.emo.k==='寂しさ')?85:(ps.sociability||0)*0.4],['探索',(ps.curiosity||0)*0.5],['遊び',(ps.playfulness||0)*0.4],['創作',(ps.creativity||0)*0.4]];d.sort(function(a,b){return b[1]-a[1]});return d[0][0]}
+function emoDaily(cr,wt){
+ if(cr.alive===false)return;
+ var r=world.regions[cr.region],danger=r?r.danger:0,k='安心',v=50,friends=0;
+ world.life.forEach(function(o){if(o.id!==cr.id&&o.alive!==false&&o.region===cr.region&&((cr.relations[o.id]||0)>=20||(o.relations[cr.id]||0)>=20))friends++});
+ if(cr.hp<35||danger>=65){k='恐怖';v=70}else if(cr.hunger>75){k='不安';v=55}else if(friends===0&&(cr.personality.sociability||0)>=45){k='寂しさ';v=60}else if(cr.fatigue>80){k='疲労';v=50}else if((cr.personality.curiosity||0)>=70&&Math.random()<0.3){k='好奇心';v=65}else if(friends>=2&&cr.hunger<50){k='喜び';v=65}
+ cr.emo={k:k,v:v};
+ if(k==='恐怖'&&danger>=65){var best=-1,bd=1e9;world.regions.forEach(function(r2,j){if(j!==cr.region&&r2.discovered&&r2.danger<bd){bd=r2.danger;best=j}});if(best>=0&&bd<danger-15)cr.fleeTo=best}
+ if(k==='寂しさ'&&Math.random()<0.25){var bt=null,bs=0;world.life.forEach(function(o){if(o.id!==cr.id&&o.alive!==false&&o.region!==cr.region&&world.regions[o.region].discovered){var sc=Math.max(cr.relations[o.id]||0,o.relations[cr.id]||0);if(sc>bs){bs=sc;bt=o}}});if(bt&&bs>=20){cr.region=bt.region;logLife(cr,'寂しくなって、'+bt.name+'のいる'+world.regions[bt.region].name+'へ向かった',wt);arriveRegion(cr,wt)}}
+}
+function dailyEmotion(p,wt){for(var i=0;i<world.life.length;i++)emoDaily(world.life[i],wt)}
 function drawHistDetail(){
  var el=$('histDetail');if(!el)return;el.innerHTML='';
  var e=(histSel>=0&&world.chronicle)?world.chronicle[histSel]:null;
@@ -1548,8 +1560,8 @@ function drawSora(){
 function drawSoraExtras(){
  var cr=findLife('sora-01');if(!cr)return;
  var cv=$('soraTrait');
- if(cv&&cv.getContext){var ctx=cv.getContext('2d');if(ctx){ctx.fillStyle='#021207';ctx.fillRect(0,0,288,104);
-  var keys=['curiosity','caution','sociability','activity','territorial','independence','playfulness','patience'],y=6;
+ if(cv&&cv.getContext){var ctx=cv.getContext('2d');if(ctx){ctx.fillStyle='#021207';ctx.fillRect(0,0,288,168);
+  var keys=['curiosity','caution','sociability','activity','territorial','independence','playfulness','patience','kindness','adventurous','creativity','challenge','cooperation'],y=6;
   keys.forEach(function(k){var v=cr.personality?cr.personality[k]:undefined;if(!isNum(v))return;
    ctx.fillStyle='#c9ffd2';ctx.font='9px monospace';ctx.fillText(TRAIT_JP[k]||k,4,y+8);
    ctx.fillStyle='#052e16';ctx.fillRect(52,y,190,8);
@@ -2009,7 +2021,7 @@ function initV10(w){
  if(!isNum(w.lastPlayBumpDay))w.lastPlayBumpDay=-1;
  if(!isNum(w.lastPatienceDay))w.lastPatienceDay=-1;
 }
-var TRAIT_JP={curiosity:'好奇心',caution:'警戒心',sociability:'社交性',activity:'活動性',territorial:'縄張り意識',independence:'独立心',playfulness:'遊び心',patience:'忍耐力'};
+var TRAIT_JP={curiosity:'好奇心',caution:'警戒心',sociability:'社交性',activity:'活動性',territorial:'縄張り意識',independence:'独立心',playfulness:'遊び心',patience:'忍耐力',kindness:'優しさ',adventurous:'冒険心',creativity:'創造性',challenge:'挑戦意欲',cooperation:'協調性'};
 function bumpTrait(cr,key,wt){
  var ps=cr.personality;if(!ps||!isNum(ps[key]))return;
  if(ps[key]>=99)return;
@@ -2097,7 +2109,11 @@ function fillPersonality(cr,lifeArr){
  if(!isNum(ps.patience))ps.patience=inh('patience',100-ps.caution);
  if(!isNum(ps.kindness))ps.kindness=inh('kindness',ps.sociability);
  if(!isNum(ps.adventurous))ps.adventurous=inh('adventurous',ps.curiosity);
- if(!cr.personalityBase)cr.personalityBase={curiosity:ps.curiosity,caution:ps.caution,sociability:ps.sociability,activity:ps.activity,territorial:ps.territorial,independence:ps.independence,playfulness:ps.playfulness,patience:ps.patience,kindness:ps.kindness,adventurous:ps.adventurous};
+ if(!isNum(ps.creativity))ps.creativity=inh('creativity',Math.round(ps.curiosity*0.6+(ps.playfulness||50)*0.4));
+ if(!isNum(ps.challenge))ps.challenge=inh('challenge',Math.round(ps.adventurous*0.6+ps.activity*0.4));
+ if(!isNum(ps.cooperation))ps.cooperation=inh('cooperation',Math.round((ps.kindness||50)*0.6+ps.sociability*0.4));
+ if(cr.personalityBase){var pb9=cr.personalityBase;if(!isNum(pb9.creativity))pb9.creativity=ps.creativity;if(!isNum(pb9.challenge))pb9.challenge=ps.challenge;if(!isNum(pb9.cooperation))pb9.cooperation=ps.cooperation}
+ if(!cr.personalityBase)cr.personalityBase={curiosity:ps.curiosity,caution:ps.caution,sociability:ps.sociability,activity:ps.activity,territorial:ps.territorial,independence:ps.independence,playfulness:ps.playfulness,patience:ps.patience,kindness:ps.kindness,adventurous:ps.adventurous,creativity:ps.creativity,challenge:ps.challenge,cooperation:ps.cooperation};
 }
 function driftTrait(cr,key,amt){
  var ps=cr.personality;if(!ps||!isNum(ps[key]))return;
@@ -2112,6 +2128,7 @@ function regionElevAvg(ri,terr){var sum=0,n=0;for(var gy=0;gy<12;gy++)for(var gx
 function elevLabel(ri,terr){var avg=regionElevAvg(ri,terr);return avg<0.5?'低地':(avg<1.2?'なだらかな丘陵':(avg<1.9?'高地':'山岳地帯'))}
 function pxShadow(ctx,x,y,w){ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(x,y,w,2)}
 function initV89(w){initV88(w);if(!w.visual6)w.visual6={};w.visual6.highDecor=true}
+function initV90(w){initV89(w);if(w.life)for(var i=0;i<w.life.length;i++){fillPersonality(w.life[i],w.life);if(!w.life[i].emo)w.life[i].emo={k:'安心',v:50}}}
 function initV88(w){initV87(w);if(!w.visual6)w.visual6={};w.visual6.replayMarks=true}
 function initV87(w){initV86(w);if(!w.visual6)w.visual6={};w.visual6.spaceShade=true}
 function initV86(w){initV85(w);if(!w.visual6)w.visual6={};w.visual6.newsColors=true}
@@ -3310,6 +3327,8 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  ll('成長段階： '+stageLabel4(cr)+'（'+stageOf(cr)+'）','dim');
  ll('性格： 好奇心'+pnum(cr.personality.curiosity)+' ／ 警戒心'+pnum(cr.personality.caution)+' ／ 社交性'+pnum(cr.personality.sociability)+' ／ 活動性'+pnum(cr.personality.activity),'dim');
  ll('　　　独立心'+pnum(cr.personality.independence)+' ／ 遊び好き'+pnum(cr.personality.playfulness)+' ／ 忍耐力'+pnum(cr.personality.patience)+' ／ 優しさ'+pnum(cr.personality.kindness)+' ／ 冒険心'+pnum(cr.personality.adventurous),'dim');
+ ll('　　　創造性'+pnum(cr.personality.creativity)+' ／ 挑戦意欲'+pnum(cr.personality.challenge)+' ／ 協調性'+pnum(cr.personality.cooperation),'dim');
+ ll('感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr),'dim');
  var bb=null,bs2=0;for(var oi in cr.relations){if(cr.relations[oi]>bs2){bs2=cr.relations[oi];bb=findLife(oi)}}
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
@@ -3706,11 +3725,11 @@ function init(){
    readOnly=true;warn('保存データを読めません。上書きを防ぐため停止しました。SYSTEM画面で原文を書き出せます。');
    world={raw:raw};
   }
-  if(world&&world.seed&&world.format<89){
+  if(world&&world.seed&&world.format<90){
    try{put(BAK+'_pre_v'+(world.format+1),raw)}catch(e2){}
    migrated=migrateWorld(world);
   }else if(world&&world.seed){
-   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);
+   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);
   }
  }else{
   try{create()}catch(e){readOnly=true;world={raw:''};warn('保存領域を使えないため起動できません。')}
