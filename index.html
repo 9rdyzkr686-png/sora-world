@@ -319,9 +319,15 @@ function attachArchive(){try{var raw=get(arcKey());if(!raw)return;var arc=JSON.p
 }catch(e){}}
 var SAVE_RECOVERED=0;
 function putWithRecovery(key,str){
- try{put(key,str);return true}catch(e){
-  try{var bak=get(BAK);if(bak){localStorage.removeItem(BAK);try{put(key,str);SAVE_RECOVERED++;return true}catch(e2){}}}catch(e3){}
-  return false}
+ try{put(key,str);return true}catch(e){}
+ /* 段階1：古い移行バックアップを退かす */
+ try{if(get(BAK)){localStorage.removeItem(BAK);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+ /* 段階2：今の世界ではない古いアーカイブ（到達できない死んだデータ）を退かす */
+ try{var pref='sora_world_v1_archive_',cur=arcKey(),dead=[];for(var li=0;li<localStorage.length;li++){var lk=localStorage.key(li);if(lk&&lk.indexOf(pref)===0&&lk!==cur)dead.push(lk)}
+  if(dead.length){dead.forEach(function(dk){localStorage.removeItem(dk)});try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+ /* 段階3：アーカイブ自身の古い中身を先に空けてから書く（本体には記録が残るため安全） */
+ try{if(key.indexOf('sora_world_v1_archive_')===0){localStorage.removeItem(key);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+ return false
 }
 function save(){
  if(readOnly)return false;
@@ -348,6 +354,7 @@ function save(){
    warn('アーカイブの保存に失敗しました（本体は保存済み）。SYSTEM画面からJSONを書き出してください。');
   }
   if(SAVE_RECOVERED>recBefore)world.saveRecovered=(world.saveRecovered||0)+(SAVE_RECOVERED-recBefore);
+  if(arcOk){var we=$('warn');if(we&&we.style.display!=='none'){var wt2=we.textContent||'';if(wt2.indexOf('アーカイブの保存に失敗')>=0||wt2.indexOf('保存できませんでした')>=0){we.style.display='none';we.textContent=''}}}
   return true;
  }catch(e){try{world.saveFailCount=(world.saveFailCount||0)+1}catch(e4){}warn('保存できませんでした。SYSTEM画面からJSONを書き出してください。');return false}
 }
