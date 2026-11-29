@@ -720,6 +720,7 @@ function dailyLiving(p,wt){
  if(wx==='雨'||wx==='雷雨')L.causal.rainDays++;else L.causal.rainDays=0;
  var i,r;
  for(i=0;i<world.regions.length;i++){r=world.regions[i];
+  if(!isNum(r.foodBase))r.foodBase=isNum(r.food)?r.food:40;if(!isNum(r.food))r.food=r.foodBase;
   var target=r.foodBase+(r.waterLevel>60?8:0)-(r.waterLevel<25?12:0);
   r.food=clamp(Math.round(r.food+(target-r.food)*0.05+(r.vegetation>60?0.4:-0.2)),0,100);
   if(L.causal.rainDays>=2&&r.water>=60)fx('rain'+i,'因果：雨が続いたため'+r.name+'の水辺が潤い、食料が増えつつある',6);
@@ -2531,7 +2532,7 @@ function addIslands(w){
  var picked=[],sp;
  for(sp=5;sp>=3&&picked.length<4;sp--){picked=[];for(i=0;i<cand.length&&picked.length<4;i++){var ok=true;for(j=0;j<picked.length;j++)if(Math.abs(picked[j].x-cand[i].x)+Math.abs(picked[j].y-cand[i].y)<sp)ok=false;if(ok)picked.push(cand[i])}}
  for(i=0;i<picked.length;i++){
-  w.regions.push({name:names[i],terrain:ters[i],water:clamp(40+ri(rng,0,40),0,100),food:clamp(30+ri(rng,0,50),0,100),danger:clamp(10+ri(rng,0,40),0,100),tempOff:ri(rng,-2,2),discovered:false,far:true,x:picked[i].x,y:picked[i].y});
+  var islFood=clamp(30+ri(rng,0,50),0,100);w.regions.push({name:names[i],terrain:ters[i],water:clamp(40+ri(rng,0,40),0,100),food:islFood,foodBase:islFood,danger:clamp(10+ri(rng,0,40),0,100),tempOff:ri(rng,-2,2),discovered:false,far:true,x:picked[i].x,y:picked[i].y});
  }
  return picked.length;
 }
