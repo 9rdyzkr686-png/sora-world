@@ -127,7 +127,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="planetsec">
 <div class="tabhead"><span class="th-t">PLANET</span> <span class="th-s">PLANETARY OBSERVATION / 惑星環境観測室</span><div class="th-st" id="thSt-planetsec"></div></div>
-<div class="panel"><h2>PLANET VISUAL / 惑星の姿</h2><canvas id="planetPx" class="bigcv" width="288" height="110"></canvas><div id="planetMeters"></div></div>
+<div class="panel"><h2>PLANET VISUAL / 惑星の姿</h2><canvas id="planetPx" class="bigcv" width="288" height="216"></canvas><div id="planetMeters"></div></div>
 <div class="panel"><h2>PLANET / 惑星の状態・環境</h2><div id="planetData"></div></div>
 <div class="panel"><h2>WORLD HEALTH / 惑星の健全度</h2><div id="healthData"></div></div>
 <div class="panel"><h2>統計 / STATISTICS</h2><div id="statsData"></div></div>
@@ -2595,41 +2595,49 @@ function drawVisualsV15(){
 }
 function drawPlanetPx(){
  var cv=$('planetPx');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
- var p=parts(elapsedNow()),night=(p.h<6||p.h>=19),i;
- ctx.fillStyle='#010409';ctx.fillRect(0,0,288,110);
- ctx.fillStyle='#fef9c3';for(i=0;i<40;i++)ctx.fillRect((idHash('ps'+i)%284)+2,(idHash('ps2'+i)%104)+2,1,1);
- ctx.fillStyle='#0e3a5c';ctx.beginPath();ctx.arc(110,55,42,0,6.3);ctx.fill();
+ planetFrame++;
+ var p=parts(elapsedNow()),i,W=288,H=216,CX=144,CY=106,R=82;
+ ctx.fillStyle='#010409';ctx.fillRect(0,0,W,H);
+ for(i=0;i<70;i++){if((idHash('ps'+i)+planetFrame)%5===0)continue;ctx.fillStyle=(i%7===0)?'#fef9c3':'#94a3b8';ctx.fillRect((idHash('ps'+i)%284)+2,(idHash('ps2'+i)%212)+2,1,1)}
+ ctx.fillStyle='rgba(56,189,248,0.22)';ctx.beginPath();ctx.arc(CX,CY,R+4,0,6.3);ctx.fill();
+ ctx.fillStyle='#0e3a5c';ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.clip();
  world.regions.forEach(function(r,ri2){
-  var ang=(idHash(r.name+'a')%628)/100,rad=8+(idHash(r.name+'r')%26);
-  var bx=110+Math.cos(ang)*rad,by=55+Math.sin(ang)*rad*0.92,sz=6+(idHash(r.name+'s')%8);
-  ctx.fillStyle=PX_TER[r.terrain]?PX_TER[r.terrain][0]:'#16a34a';
-  if(!r.discovered)ctx.fillStyle='#134e4a';
-  ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);
-  if(r.discovered&&vq()!=='lite'){var ea3=regionElevAvg(ri2,r.terrain);if(ea3>=1.9){ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}else if(ea3<0.5){ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}}
-  if(r.discovered){var eaB=regionElevAvg(ri2,r.terrain);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(bx-sz/2+1,by-sz/3+sz*0.66,sz,eaB>=1.9?2:1);if(eaB>=1.2){ctx.fillStyle='rgba(255,255,255,0.30)';ctx.fillRect(bx-sz/2,by-sz/3,sz,1)}}
+  if(!isNum(r.x)||!isNum(r.y))return;
+  var bx=CX+(r.x/23-0.5)*2*R*0.94,by=CY+(r.y/9-0.5)*2*R*0.94;
+  var dx=bx-CX,dy=by-CY,dd=Math.sqrt(dx*dx+dy*dy);
+  if(dd>R-9){bx=CX+dx/dd*(R-9);by=CY+dy/dd*(R-9)}
+  var sz=15+(idHash(r.name+'s')%6);
+  if(!r.discovered){ctx.fillStyle='#134e4a';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);return}
+  var ter=PX_TER[r.terrain]||['#16a34a','#22c55e','#86efac'];
+  ctx.fillStyle=ter[0];ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);
+  ctx.fillStyle=ter[1];ctx.fillRect(bx-sz/2,by-sz/3,sz,3);
+  if(vq()!=='lite'){var ea=regionElevAvg(ri2,r.terrain);if(ea>=1.9){ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.3)}else if(ea<0.5){ctx.fillStyle='rgba(56,189,248,0.30)';ctx.fillRect(bx-sz/2,by+sz*0.2,sz,sz*0.46)}}
  });
- ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(88,15,44,5);ctx.fillRect(90,92,40,5);
- if(vq()!=='lite'){ctx.save();ctx.beginPath();ctx.arc(110,55,42,0,6.3);ctx.clip();
-  ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,0.18)';ctx.beginPath();ctx.arc(110,55,40,0,6.3);ctx.stroke();
-  ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,0.20)';ctx.beginPath();ctx.arc(110,55,38,0.05,1.75);ctx.stroke();
-  ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,0.20)';ctx.beginPath();ctx.arc(110,55,39,3.45,5.05);ctx.stroke();
-  var dA=(p.h>=10&&p.h<16)?0:((p.h<6||p.h>=20)?0.5:0.28);
-  if(dA>0){ctx.fillStyle='rgba(2,6,23,'+(dA*0.55)+')';ctx.beginPath();ctx.arc(110,55,42,0,6.3);ctx.fill();ctx.fillStyle='rgba(2,6,23,'+(dA*0.5)+')';ctx.fillRect(118,13,34,84);ctx.fillStyle='rgba(2,6,23,'+(dA*0.4)+')';ctx.fillRect(132,13,20,84)}
-  ctx.restore()}
- else if(night){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(112,8,60,96)}
- if(vq()==='high'){ctx.strokeStyle='rgba(125,211,252,0.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(110,55,46,0,6.3);ctx.stroke();ctx.lineWidth=1}
- ctx.strokeStyle='#3fbf5f';ctx.beginPath();ctx.arc(110,55,44,0,6.3);ctx.stroke();
+ var stint=['rgba(74,222,128,0.05)','rgba(253,224,71,0.05)','rgba(251,146,60,0.06)','rgba(147,197,253,0.07)'][p.seasonIdx];
+ if(stint){ctx.fillStyle=stint;ctx.fillRect(CX-R,CY-R,2*R,2*R)}
+ var wx=weatherFor(p.day,p.seasonIdx);
+ if(vq()!=='lite'){ctx.fillStyle=(wx==='雨'||wx==='雷雨')?'rgba(255,255,255,0.5)':'rgba(255,255,255,0.32)';
+  var nc=(wx==='雨'||wx==='雷雨')?10:7;
+  for(i=0;i<nc;i++){var clx=CX-R+((idHash('pc'+i)*13+planetFrame*(1+i%3))%(2*R+40))-20,cly=CY-R+((idHash('pc2'+i)%(2*R-20))+10);
+   var cdx=clx-CX,cdy=cly-CY;if(cdx*cdx+cdy*cdy>(R-6)*(R-6))continue;
+   ctx.fillRect(clx,cly,22,4);ctx.fillRect(clx+5,cly-3,12,3)}}
+ var sunA=Math.sin((p.h-6)/24*6.283),dayFrac=Math.max(0,Math.min(1,sunA+0.5));
+ var darkW=Math.round((1-dayFrac)*2*R),darkA=Math.max(0,Math.min(0.6,0.6-sunA*0.72));
+ if(darkW>0&&darkA>0){ctx.fillStyle='rgba(2,6,23,'+darkA+')';ctx.fillRect(CX+R-darkW,CY-R,darkW,2*R);
+  ctx.fillStyle='rgba(2,6,23,'+(darkA*0.5)+')';ctx.fillRect(CX+R-darkW-7,CY-R,7,2*R);
+  if(darkW>12){world.settlements.forEach(function(st){var r=world.regions[st.region];if(!r||!isNum(r.x))return;
+   var bx=CX+(r.x/23-0.5)*2*R*0.94,by=CY+(r.y/9-0.5)*2*R*0.94;
+   var dx2=bx-CX,dy2=by-CY,dd2=Math.sqrt(dx2*dx2+dy2*dy2);if(dd2>R-9){bx=CX+dx2/dd2*(R-9);by=CY+dy2/dd2*(R-9)}
+   if(bx<CX+R-darkW+3)return;
+   ctx.fillStyle='#fbbf24';ctx.fillRect(bx-3,by-1,2,2);ctx.fillRect(bx+2,by+2,2,2);if((st.buildings||[]).length>=4)ctx.fillRect(bx,by-4,2,2)});}}
+ ctx.restore();
+ ctx.strokeStyle='rgba(125,211,252,0.5)';ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.stroke();
+ ctx.strokeStyle='#3fbf5f';ctx.beginPath();ctx.arc(CX,CY,R+1,0,6.3);ctx.stroke();
  var vegSum=0,watSum=0;world.regions.forEach(function(r){vegSum+=r.vegetation||0;watSum+=r.waterLevel||0});
  var vegAvg=Math.round(vegSum/world.regions.length),watAvg=Math.round(watSum/world.regions.length);
  var sp={};world.life.forEach(function(cr){sp[cr.species]=1});var spn=0;for(var k in sp)spn++;
  var eco=clamp(Math.round(vegAvg*0.4+watAvg*0.3+spn*2+aliveCount()*0.5),0,100);
- var rows=[['植生',vegAvg,'#22c55e'],['水資源',watAvg,'#38bdf8'],['生態系',eco,'#facc15'],['生命',Math.min(100,aliveCount()*4),'#ff7ab0']];
- ctx.font='9px monospace';
- rows.forEach(function(rw,ri3){var y=26+ri3*20;
-  ctx.fillStyle='#5dff7a';ctx.fillText(rw[0],185,y);
-  ctx.fillStyle='#052e16';ctx.fillRect(185,y+3,90,6);
-  ctx.fillStyle=rw[2];ctx.fillRect(185,y+3,Math.round(90*rw[1]/100),6);
- });
  var pm=$('planetMeters');if(pm){pm.innerHTML='';line(pm,'惑星の健全度：生態系スコア '+eco+' / 植生 '+vegAvg+' / 水 '+watAvg+' / 種族数 '+spn+' / 発見地域 '+discoveredCount()+'/'+world.regions.length)}
 }
 var mapSelRegion=-1;
@@ -3518,6 +3526,7 @@ function drawDesignSheet(){
  ctx.fillText('BACK',66,86);
 }
 var pxFrame=0,pxPos={},pxLastDraw=0;
+var planetFrame=0;
 var PX_COL=['#f59e0b','#38bdf8','#a3e635','#f472b6','#fb923c','#4ade80','#facc15','#94a3b8','#34d399','#f87171','#c084fc'];
 var PX_TER={
  '森林':['#14532d','#175e33','#22c55e'],'草原':['#1d6b35','#22753c','#7ee787'],
@@ -4085,7 +4094,7 @@ function init(){
   if(best&&bd<900){selectedLife=best.id;drawPxWorld();drawLife();msg(best.name+'を選択しました')}
  };
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)})}},800);
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()}},400);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx()},400);
  $('addNote').onclick=function(){
   var i=parseInt($('refNo').value,10),t=$('note').value.replace(/^\s+|\s+$/g,'');
   if(readOnly||!t||!(i>=1&&i<=world.chronicle.length)){msg('番号と内容を確認してください。');return}
