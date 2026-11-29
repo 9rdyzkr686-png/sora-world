@@ -3625,6 +3625,7 @@ function drawSoraSpace(){
  var cr=findLife('sora-01');if(!cr)return;
  var wt=elapsedNow(),p=parts(wt),reg=world.regions[cr.region],terr=reg.terrain;
  var wx=weatherFor(p.day,p.seasonIdx),lite=vq()==='lite',F=soraFrame,i;
+ var ssn=p.seasonIdx,swayAmp=(wx==='強風'||wx==='雷雨')?2:1;
  var HY=196,GY=254;
  function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
  var night=(p.h<5||p.h>=19),dawn=(p.h>=5&&p.h<8),dusk=(p.h>=17&&p.h<19);
@@ -3635,25 +3636,27 @@ function drawSoraSpace(){
   if(night||dawn){for(i=0;i<44;i++){if((idHash('ss'+i)+F)%4===0)continue;R((idHash('ss'+i)%280)+4,(idHash('ss2'+i)%150)+4,2,2,i%6===0?'#fef9c3':'#cbd5e1')}}
   if(p.h>=6&&p.h<=18){var sx=24+(p.h-6)/12*240,sy=HY-26-Math.sin((p.h-6)/12*3.14159)*104;ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(sx,sy,13,0,6.3);ctx.fill();ctx.fillStyle='rgba(253,224,71,0.35)';ctx.beginPath();ctx.arc(sx,sy,18,0,6.3);ctx.fill()}
   if(night){var mt=p.h>=19?(p.h-19)/11:(p.h+5)/11,mx=24+mt*240,my=HY-36-Math.sin(mt*3.14159)*96;ctx.fillStyle='#fef9c3';ctx.beginPath();ctx.arc(mx,my,10,0,6.3);ctx.fill();ctx.fillStyle=sky[0];ctx.beginPath();ctx.arc(mx+5,my-3,8,0,6.3);ctx.fill()}
-  var nc=lite?3:5;for(i=0;i<nc;i++){var clx=((idHash('sc'+i)*37+F*(1+i%2))%340)-30,cly=14+(idHash('sc2'+i)%70);ctx.fillStyle=night?'rgba(148,163,184,0.35)':'rgba(255,255,255,0.55)';ctx.fillRect(clx,cly,44,7);ctx.fillRect(clx+9,cly-5,24,5)}
+  var nc=lite?3:5;for(i=0;i<nc;i++){var clx=((idHash('sc'+i)*37+F*(1+i%2)*(wx==='強風'?2:1))%340)-30,cly=14+(idHash('sc2'+i)%70);ctx.fillStyle=night?'rgba(148,163,184,0.35)':'rgba(255,255,255,0.55)';ctx.fillRect(clx,cly,44,7);ctx.fillRect(clx+9,cly-5,24,5)}
   if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.7)';for(i=0;i<26;i++){R((idHash('sr'+i)*13+F*7)%288,(idHash('sr2'+i)*29+F*11)%HY,1,6,'#7dd3fc')}}
   if(wx==='雪'){for(i=0;i<22;i++){R((idHash('sn'+i)*17+F*2)%288,(idHash('sn2'+i)*23+F*3)%HY,2,2,'#f8fafc')}}
   if(wx==='霧')R(0,HY-44,288,44,'rgba(226,232,240,0.20)');
+  if(wx==='強風'){for(i=0;i<6;i++){R((idHash('sw'+i)*41+F*9)%300-6,30+(idHash('sw2'+i)%120),18,1,'rgba(226,232,240,0.35)')}}
   if(terr==='洞窟'){for(i=0;i<7;i++){var stx=8+i*40+(idHash('cvx'+i)%16);R(stx,0,5,16+(idHash('cvx2'+i)%14),'#1e293b')}}
  }
  /* 遠景：地形のシルエット＋実在する集落 */
  var sil=night?'rgba(2,6,23,0.55)':'rgba(2,6,23,0.32)';
  if(terr==='山脈'||terr==='雪原'||terr==='火山'){for(i=0;i<5;i++){var px0=i*62-8,ph=44+(idHash('mt'+cr.region+'x'+i)%36);for(var stp=0;stp<6;stp++){var wdt=(6-stp)*9;R(px0+stp*4,HY-stp*(ph/6)-4,wdt,ph/6+4,sil)}if(terr!=='火山')R(px0+22,HY-ph,14,6,'rgba(255,255,255,0.5)')}}
- else if(terr==='森林'||terr==='遺跡周辺'){for(i=0;i<11;i++){var tx0=i*27+(idHash('ft'+cr.region+'x'+i)%8),sway=(((F>>1)+i*3)%4<2)?0:1;R(tx0+5,HY-12,3,12,'rgba(2,6,23,0.4)');R(tx0+sway,HY-24,13,13,sil);R(tx0+3+sway,HY-28,7,5,sil)}}
+ else if(terr==='森林'||terr==='遺跡周辺'){for(i=0;i<11;i++){var tx0=i*27+(idHash('ft'+cr.region+'x'+i)%8),sway=(((F>>1)+i*3)%4<2)?0:swayAmp;R(tx0+5,HY-12,3,12,'rgba(2,6,23,0.4)');R(tx0+sway,HY-24,13,13,sil);R(tx0+3+sway,HY-28,7,5,sil);if(ssn===2)R(tx0+sway,HY-24,13,13,'rgba(217,119,6,0.22)');if(ssn===3)R(tx0+sway,HY-24,13,13,'rgba(226,232,240,0.18)')}}
  else if(terr==='砂漠'){for(i=0;i<3;i++){R(i*110-20,HY-14-(i%2)*6,150,16,sil)}}
  var stHere=null;world.settlements.forEach(function(st2){if(st2.region===cr.region)stHere=st2});
  if(stHere){var bl2=stHere.buildings||[];for(i=0;i<Math.min(6,bl2.length);i++){var hx=18+i*44;R(hx,HY-20,26,20,'rgba(2,6,23,0.5)');R(hx-3,HY-26,32,7,cultureRoof(stHere,'#78350f'));if(night)R(hx+9,HY-13,5,5,'#fde047');if(i===0&&!lite){var smp=((F>>1)%3);R(hx+16+smp*2,HY-30-smp*6,4-smp,3,'rgba(209,213,219,'+(0.5-smp*0.15)+')')}}}
  /* 地面と水辺 */
  var ter=PX_TER[terr]||['#14532d','#166534','#22c55e'];
- R(0,HY,288,288-HY,ter[0]);R(0,HY,288,3,ter[1]);
+ R(0,HY,288,288-HY,ter[0]);R(0,HY,288,3,ter[1]);if(ssn===3&&terr!=='砂漠'&&terr!=='火山'&&terr!=='雪原')R(0,HY,288,288-HY,'rgba(226,232,240,0.16)');
  if(terr==='湖'||terr==='海岸'||terr==='河川'){R(0,HY+4,288,52,'#075985');for(i=0;i<9;i++){R((idHash('rp'+i)*31+F*3)%288,HY+10+(idHash('rp2'+i)%40),16,2,'rgba(186,230,253,0.5)')}R(0,HY+56,288,36,ter[0])}
  else{for(i=0;i<26;i++){R((idHash('gt'+i+cr.region)%280)+4,HY+8+(idHash('gt2'+i)%70),3,2,'rgba(0,0,0,0.18)')}
-  if(terr==='草原'||terr==='森林'||terr==='湿地'){for(i=0;i<16;i++){var fx=(idHash('fl'+i+cr.region)%276)+6,fy=HY+12+(idHash('fl2'+i)%66),gsw2=(((F>>1)+i)%3===0)?1:0;R(fx+gsw2,fy,1,4,'#22c55e');if(i%4===0)R(fx+gsw2-1,fy-2,3,2,'#f9a8d4')}}}
+  if(terr==='草原'||terr==='森林'||terr==='湿地'){var gcol=ssn===0?'#4ade80':ssn===2?'#a3a34d':ssn===3?'#a8a29e':'#22c55e',fcol=ssn===0?'#f9a8d4':ssn===1?'#fef08a':ssn===2?'#fb923c':null;for(i=0;i<16;i++){var fx=(idHash('fl'+i+cr.region)%276)+6,fy=HY+12+(idHash('fl2'+i)%66),gsw2=(((F>>1)+i)%3===0)?swayAmp:0;R(fx+gsw2,fy,1,4,gcol);if(fcol&&(ssn===0?i%2===0:i%4===0))R(fx+gsw2-1,fy-2,3,2,fcol)}}}
+ if(night)R(0,HY,288,288-HY,'rgba(2,6,23,0.38)');else if(dusk)R(0,HY,288,288-HY,'rgba(2,6,23,0.16)');else if(dawn)R(0,HY,288,288-HY,'rgba(2,6,23,0.10)');
  /* 一緒にいる仲間（実在する個体だけ） */
  var pals=[];world.life.forEach(function(o){if(o.id!==cr.id&&o.alive!==false&&o.region===cr.region)pals.push(o)});
  var grud=grudgePartner(cr);SPACE_PALS=[];
@@ -3671,7 +3674,7 @@ function drawSoraSpace(){
   var oSleep=(o.state==='睡眠中'||(o.fatigue||0)>=88),oEat=(o.state==='食事中');
   var by1=GY-4-(((F>>1)+idHash(o.id))%4<2?0:1)+(oEat?1:0);
   var col=PX_COL[speciesIdxOf(o.species)%PX_COL.length];
-  ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(px1-1,GY-2,20,3);ctx.fillStyle=col;
+  ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(px1-1+(dawn?3:(dusk?-3:0)),GY-2,(dawn||dusk)?30:20,3);ctx.fillStyle=col;
   if(oSleep){ctx.fillRect(px1,by1-6,20,6);ctx.fillStyle='#e0f2fe';ctx.fillRect(px1+16,by1-12-((F+idHash(o.id))%3),2,2)}
   else{ctx.fillRect(px1,by1-12,18,12);ctx.fillRect(px1+1,by1-16,4,4);ctx.fillRect(px1+13,by1-16,4,4);ctx.fillStyle='#111827';
    var lk2=0;if(isGrud)lk2=(px1<144)?-1:1;else if(bothSoc||bothEat||isFam)lk2=(px1<144)?1:-1;
@@ -3697,6 +3700,7 @@ function drawSoraSpace(){
  if(sleeping||blink){ctx.fillRect(144-4*U,GY+(-7+byS)*U,3*U,4);ctx.fillRect((144+soraOX)+1*U,GY+(-7+byS)*U,3*U,4)}
  else{ctx.fillRect((144+soraOX)+(-4+lk)*U,GY+(-8+byS)*U,2*U,3*U);ctx.fillRect((144+soraOX)+(2+lk)*U,GY+(-8+byS)*U,2*U,3*U);ctx.fillStyle='#ffffff';ctx.fillRect((144+soraOX)+(-4+lk)*U,GY+(-8+byS)*U,U,U);ctx.fillRect((144+soraOX)+(2+lk)*U,GY+(-8+byS)*U,U,U)}
  if(sleeping){ctx.fillStyle='#e0f2fe';ctx.fillRect((144+soraOX)+9*U,GY+(-16-(F%3))*U,2*U,2*U)}
+ if(night)R(0,0,288,288,'rgba(2,6,23,0.13)');else if(dusk)R(0,0,288,288,'rgba(2,6,23,0.06)');
  var info=$('soraSpaceInfo');if(info){info.innerHTML='';line(info,'いまの場所：'+reg.name+'（'+terr+'）／天気：'+wx+'／'+(night?'夜':dawn?'夜明け':dusk?'夕方':'昼')+'／一緒にいる仲間：'+(pals.length?pals.slice(0,3).map(function(o){return o.name}).join('、')+(pals.length>3?'（全'+pals.length+'体）':''):'なし'))}
 }
 /* 横向きアクションビュー（PHASE 8.2） */
