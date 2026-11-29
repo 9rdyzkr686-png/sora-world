@@ -1058,6 +1058,18 @@ function dailySoraLife(p,wt){
  if(hasEx(function(e){return e.kind==='怖い'}))sl.milestones._sawFear=true;
  if(Math.random()<0.5)addExperience(so,'日常',em.lonely>=50?'さみしい':'おだやか','今日は'+world.regions[so.region].name+'で過ごした',wt,null);
 }
+function ruinLoreFor(pt,ti){
+ var R=pt.ruins;
+ var frags=['碑文の一部が読めた：「'+R.name.slice(0,2)+'」は水と恵みを表すようだ','衰退の記録が深まった：'+R.decline+' ― 新しい手がかりが見つかった','暮らしの痕跡：祭りの道具とみられる石器と、歌の節を刻んだ板が見つかった','遺跡の中心部に到達した。最奥の文字はまだ読めないが、星の位置を刻んだ盤がある'];
+ if(!R.fromSettlement||!R.abandonedDay)return frags[ti];
+ /* 集落の遺跡では、その文明自身の実記録が甦る */
+ if(ti===0)return '年代が判明した：この集落は世界第'+(R.foundedDay||0)+'日に生まれ、第'+R.abandonedDay+'日まで続いた（'+(R.abandonedDay-(R.foundedDay||0))+'日間の営み）';
+ if(ti===1){var tf=[];for(var f in (R.techTier||{}))if(R.techTier[f]>=1)tf.push(TECH_JP[f]+' 段階'+R.techTier[f]);
+  return tf.length?('往時の技術が判明した：'+tf.join('、')):'往時の暮らしが判明した：目立った技術の痕跡はなく、素朴な営みだったようだ'}
+ if(ti===2)return '衰退の記録を読み解いた：'+R.decline;
+ var cm=/文化「([^」]+)」/.exec(R.decline||'');
+ return cm?('最奥の記録：この文明は「'+cm[1]+'」と呼ばれていた。その名が、再び読めるようになった'):'最奥の記録に到達した。文明の名は残っていないが、確かにここに営みがあった';
+}
 function dailyRuins(p,wt){
  world.regions.forEach(function(r,ri2){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found)return;
   var best=null;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri2){if(c.id==='sora-01')best=c;else if(!best||best.id!=='sora-01')if(!best||(c.personality.curiosity||0)>(best.personality.curiosity||0))best=c}});
@@ -1067,7 +1079,7 @@ function dailyRuins(p,wt){
   var ths=[25,50,75,100];
   for(var ti=0;ti<ths.length;ti++){if(prev<ths[ti]&&pt.ruins.study>=ths[ti]){
    var frags=['碑文の一部が読めた：「'+pt.ruins.name.slice(0,2)+'」は水と恵みを表すようだ','衰退の記録が深まった：'+pt.ruins.decline+' ― 新しい手がかりが見つかった','暮らしの痕跡：祭りの道具とみられる石器と、歌の節を刻んだ板が見つかった','遺跡の中心部に到達した。最奥の文字はまだ読めないが、星の位置を刻んだ盤がある'];
-   pt.ruins.lore.push(frags[ti]);
+   pt.ruins.lore.push(ruinLoreFor(pt,ti));
    add('discovery',best.name+'が'+pt.ruins.name+'を研究し、新しい記録を読み解いた（研究度 '+ths[ti]+'%）',wt);
    if(best.id==='sora-01')addMemory(best,'遺跡の研究：'+pt.ruins.name+'（'+ths[ti]+'%）',wt);addExperience(best,'冒険','わくわく',pt.ruins.name+'の記録を読み解いた',wt,null);
    world.newsExtra.push({wt:wt,text:'発見：'+pt.ruins.name+'の研究が進んだ（'+ths[ti]+'%）'});while(world.newsExtra.length>20)world.newsExtra.shift();
