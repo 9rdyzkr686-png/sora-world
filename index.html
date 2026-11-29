@@ -3147,6 +3147,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  var tx,ty,i,soraCrV=findLife('sora-01');
  var EL=PX_EL_OVERRIDE||null;
  if(!EL){EL=[];for(ty=0;ty<15;ty++){var rowE=[];for(tx=0;tx<24;tx++)rowE.push(heightAt(tx,ty));EL.push(rowE)}}
+ var shTf=(p.h>=6&&p.h<9)?1.5:(p.h>=9&&p.h<16)?0.8:(p.h>=16&&p.h<19)?1.5:0.35; /* 影の長さ（朝夕は長く、昼は短く、夜は弱く） */
  for(ty=0;ty<15;ty++)for(tx=0;tx<24;tx++){
   var ri2=pxNearRegion(tx,ty),terr=world.regions[ri2].terrain;
   var hasS=false;for(i=0;i<world.settlements.length;i++)if(world.settlements[i].region===ri2)hasS=true;
@@ -3167,6 +3168,10 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   else if(e>eN2+0.18&&e>eS2+0.18){ctx.fillStyle='rgba(255,255,255,0.26)';ctx.fillRect(tx*10,ty*10+4,10,2)}
   if(e+0.3<eE2&&e+0.3<eW2){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10+3,ty*10,4,10)}
   else if(e+0.3<eN2&&e+0.3<eS2){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10,ty*10+3,10,4)}}
+  var eW4=tx>0?EL[ty][tx-1]:e,eNW4=(tx>0&&ty>0)?EL[ty-1][tx-1]:e,eC4=Math.max(eW4,eNW4)-e;
+  if(eC4>0.3){var swL=Math.min(8,Math.round(eC4*2.2*shTf));if(vq()==='lite')swL=Math.min(2,swL);if(swL>1){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10,ty*10,Math.ceil(swL/2),10);ctx.fillStyle='rgba(0,0,0,0.10)';ctx.fillRect(tx*10+Math.ceil(swL/2),ty*10,Math.floor(swL/2),10)}} /* 左上の光源からの落影 */
+  if(e-eW4>1.0){ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(tx*10,ty*10,1,10)} /* 西の縁の光 */
+  if(e-eE>1.0){ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(tx*10+8,ty*10,2,10)} /* 東の縁の陰 */
   if(!world.regions[ri2].discovered){ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(tx*10,ty*10,10,10);if(h%7===0){ctx.fillStyle='#5dff7a';ctx.fillRect(tx*10+4,ty*10+3,2,4)}ctx.restore();continue}
   /* 季節と水位の視覚化（内部状態と一致させる） */
   var rg2=world.regions[ri2];
