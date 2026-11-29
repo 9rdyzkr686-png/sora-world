@@ -723,6 +723,7 @@ function dailyLiving(p,wt){
   if(!isNum(r.foodBase))r.foodBase=isNum(r.food)?r.food:40;if(!isNum(r.food))r.food=r.foodBase;
   var resN=0;for(var rj=0;rj<world.life.length;rj++){var rc=world.life[rj];if(rc.alive!==false&&rc.region===i)resN++}
   r.crowd=Math.max(0,resN-Math.round(r.food/8));
+  if(r.vegetation>=70)r.foodBase=clamp(r.foodBase+0.02,5,95);else if(r.vegetation<=15)r.foodBase=clamp(r.foodBase-0.02,5,95);
   var target=r.foodBase+(r.waterLevel>60?8:0)-(r.waterLevel<25?12:0);
   r.food=clamp(Math.round(r.food+(target-r.food)*0.05+(r.vegetation>60?0.4:-0.2)),0,100);
   if(L.causal.rainDays>=2&&r.water>=60)fx('rain'+i,'因果：雨が続いたため'+r.name+'の水辺が潤い、食料が増えつつある',6);
@@ -1146,13 +1147,17 @@ function dailyEcosystem(p,wt){
   if(wx==='雨'||wx==='雷雨')r.waterLevel=clamp(r.waterLevel+5,0,100);
   else if(wx==='雪')r.waterLevel=clamp(r.waterLevel+3,0,100);
   else if(wx==='晴れ')r.waterLevel=clamp(r.waterLevel-2,0,100);
-  r.vegetation=clamp(r.vegetation+(r.waterLevel>40?0.4:-0.2),0,100);
+  var vGrow=[0.0055,0.004,0.0022,-0.0008][p.seasonIdx||0];
+  var vDelta=r.vegetation*(1-r.vegetation/100)*vGrow*10;
+  if(r.waterLevel<20)vDelta=Math.min(vDelta,0)-0.2;
+  else if(r.waterLevel<40)vDelta*=0.5;
+  r.vegetation=clamp(r.vegetation+vDelta,0,100);
  }
  /* 食物連鎖バランス（STEP 3）：地域の食性構成が植生と移動に圧力をかける */
  for(i=0;i<world.regions.length;i++){r=world.regions[i];
   var herb=0,carn=0,herbList=[];
   for(j=0;j<world.life.length;j++){var c3=world.life[j];if(c3.alive===false||c3.region!==i||c3.id==='sora-01')continue;var ro=roleOf(c3.species);if(ro==='草食'){herb++;herbList.push(c3)}else if(ro==='雑食'){herbList.push(c3)}else if(ro==='肉食')carn++}
-  if(herb>=4&&r.vegetation<40)r.vegetation=clamp(r.vegetation-0.3,0,100);
+  if(herb>=3)r.vegetation=clamp(r.vegetation-herb*0.05,0,100);
   if(carn>=2&&carn>herb&&herbList.length&&Math.random()<0.25){
    var hv=herbList[Math.floor(Math.random()*herbList.length)],dests=[],dj;
    for(dj=0;dj<world.regions.length;dj++)if(dj!==i&&world.regions[dj].discovered)dests.push(dj);
