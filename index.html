@@ -89,6 +89,10 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 #sora .zonehead{color:#fcd34d;border-bottom:1px solid #8a6d1f}
 #life .miniPx{width:72px;height:54px}
 #memory .memcard{border-left:3px solid #7e4a68}
+#histSummary{font-size:13px;color:#fef3c7;border:1px solid #b45309;background:#140b02;padding:8px 10px;margin-top:12px}
+#replayReadout{font-size:13px;color:#ffe4e6;border-bottom:1px dotted #9f1239;padding-bottom:6px;margin-bottom:8px}
+#planetDetail{border:1px solid #164e63;background:#02141c;padding:8px 10px;margin-top:8px;font-size:13px;line-height:1.7;color:#cffafe}
+#planetBtns button.on{background:#67e8f9;color:#000}
 #nav button{min-height:40px;padding:8px 4px}
 </style>
 </head>
@@ -188,7 +192,7 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="panel"><h2>AI NEWS / AIによる惑星解説</h2><button id="aiNewsBtn">AIに惑星の今を解説してもらう</button><div id="aiNewsOut"></div></div>
 </section>
 <section id="history">
-<div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div>
+<div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div><div id="histSummary"></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -207,12 +211,12 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 <div class="tabhead"><span class="th-t">SPACE</span> <span class="th-s">DEEP SPACE OBSERVATORY / 深宇宙観測室</span><div class="th-st" id="thSt-space"></div></div>
 <div class="panel"><h2>UNIVERSE OBSERVATORY / 宇宙観測</h2><canvas id="spacePx" class="bigcv" width="288" height="130"></canvas><div class="small" id="spaceInfo"></div></div>
 <div class="panel"><h2>SPACE / 宇宙・衛星・恒星</h2><div id="spaceData"></div></div>
-<div class="panel"><h2>OTHER PLANETS / 他惑星</h2><div id="planetList"></div></div>
+<div class="panel"><h2>OTHER PLANETS / 他惑星</h2><div id="planetList"></div><div id="planetBtns" class="row"></div><div id="planetDetail"></div></div>
 </section>
 <section id="replay">
 <div class="tabhead"><span class="th-t">REPLAY</span> <span class="th-s">TEMPORAL OBSERVATION / 時間観測・記録再生装置</span><div class="th-st" id="thSt-replay"></div></div>
 <div class="panel"><h2>OBSERVATION REPLAY / 過去の再現</h2>
-<div class="small">再表示は保存された記録に基づきます。記録文から再現できる範囲で表示します。</div>
+<div class="small">再表示は保存された記録に基づきます。記録文から再現できる範囲で表示します。</div><div id="replayReadout"></div>
 <div id="replayList"></div></div>
 <div class="panel"><h2>LANDSCAPE MEMORY / 風景の記憶</h2><canvas id="landscapePx" class="bigcv" width="288" height="110"></canvas><div class="row"><button id="landscapePrev">◀ 古い風景</button><button id="landscapeNext">新しい風景 ▶</button></div><div id="landscapeInfo"></div></div>
 <div class="panel"><h2>POPULATION GRAPH / 個体数と生態の推移</h2><canvas id="replayGraph" class="bigcv" width="288" height="80"></canvas><div class="small">緑=個体数 / 黄=生態系スコア（日次スナップショットから）</div></div>
@@ -1419,7 +1423,17 @@ function drawInfoExtras(){
    if(IX_LAST.nh!==key){IX_LAST.nh=key;hd.innerHTML='';if(best){line(hd,(bi===3?'★★★ 歴史級ヘッドライン':'★★ 重要ヘッドライン'),'imp'+bi);line(hd,(isNum(best.wt)?'['+stamp(best.wt)+'] ':'')+best.text)}else line(hd,'重要ニュースはまだありません。','dim')}}}
  if(secActive('town')){var sts=world.settlements||[],nb=0,ml=0,i2;for(i2=0;i2<sts.length;i2++){nb+=(sts[i2].buildings||[]).length;if((sts[i2].level||1)>ml)ml=sts[i2].level||1}
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
+ if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
+  world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件')}
+ if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。')}
+ if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
+  if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras()};pb.appendChild(b)})}
+   if(SPACE_VIEW>=pls.length)SPACE_VIEW=0;
+   for(var bi2=0;bi2<pb.children.length;bi2++)pb.children[bi2].className=(parseInt(pb.children[bi2].getAttribute('data-pi'),10)===SPACE_VIEW)?'on':'';
+   if(pls.length&&IX_LAST.pd!==SPACE_VIEW){IX_LAST.pd=SPACE_VIEW;var px3=pls[SPACE_VIEW];pd.innerHTML='';line(pd,'詳細観測： '+px3.name,'big');line(pd,'距離 '+px3.distance+' / 環境 '+px3.environment);line(pd,'生命の可能性 '+planetLifeNow(px3,SPACE_VIEW)+'% / 観測段階： '+(['未観測','観測中','詳細観測済み'][px3.stage||0])+(px3.lifeSign?' / ★生命の兆候あり':' / 生命の兆候は未検出'));line(pd,'※ 他惑星は観測のみ。詳細な生態系シミュレーションは行いません。','dim')}}}
 }
+var SPACE_VIEW=0;
 var TH_LAST={};
 function thSet(id,txt){var el=$('thSt-'+id);if(el&&TH_LAST[id]!==txt){TH_LAST[id]=txt;el.textContent=txt}}
 function drawTabHeads(){
