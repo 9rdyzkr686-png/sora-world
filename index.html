@@ -1460,6 +1460,8 @@ function civTypeOf(st){
 function pickBuilder(st){var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'});if(!res.length)res=world.life.filter(function(c){return c.alive!==false&&c.region===st.region&&stageOf(c)!=='幼体'});if(!res.length)return null;var best=null,bs=-1;res.forEach(function(c){var sc=(aptitudeOf(c)==='建築家'?1000:0)+(c.personality.creativity||0)+(c.personality.challenge||0);if(sc>bs){bs=sc;best=c}});return best}
 function materialOf(st){var t=(st.techTier&&st.techTier.arch)||0;return t>=3?'石材と装飾':t>=2?'石と木':t>=1?'石材':'木と草'}
 function flairOf(cr){var ps=cr.personality||{};if((ps.creativity||0)>=70&&(ps.playfulness||0)>=60)return '装飾を好む';if((ps.adventurous||0)>=70)return '独創的な構造';if((ps.patience||0)>=70)return '堅実で機能的';if((ps.kindness||0)>=70)return '住む人に優しい';return '標準的'}
+function civProgText(){var tn=0;world.chronicle.forEach(function(e){if(e.type==='culture'&&e.text.indexOf('新しい段階に達した')>=0)tn++});var bn=0;(world.settlements||[]).forEach(function(st){(st.buildings||[]).forEach(function(b){if(b.builderId)bn++})});return ' ／ 技術の節目 '+tn+' 件 / 建築者記録のある建物 '+bn+' 棟'}
+function latestCivText(){for(var i=world.chronicle.length-1;i>=0;i--){var e=world.chronicle[i];if(e.type==='culture'&&(e.text.indexOf('新しい段階に達した')>=0||e.text.indexOf('建てられた')>=0))return ' ／ 文明の最新： '+e.text}return ''}
 function unlockList(st){var T=st.techTier||{};var u=[];if(T.arch>=1)u.push('石壁');if(T.arch>=2)u.push('屋根の飾り');if(T.arch>=3)u.push('装飾石材');if(T.art>=1)u.push('文化の旗印');if(T.art>=2)u.push('壁の模様');if(T.record>=1)u.push('町の看板');if(T.farm>=2)u.push('農園の水路');return u}
 function topDrive(cr){var ps=cr.personality||{};var d=[['食事',cr.hunger||0],['睡眠',cr.fatigue||0],['安全',(cr.emo&&cr.emo.k==='恐怖')?90:(world.regions[cr.region]?world.regions[cr.region].danger:0)],['交流',(cr.emo&&cr.emo.k==='寂しさ')?85:(ps.sociability||0)*0.4],['探索',(ps.curiosity||0)*0.5],['遊び',(ps.playfulness||0)*0.4],['創作',(ps.creativity||0)*0.4]];d.sort(function(a,b){return b[1]-a[1]});return d[0][0]}
 function emoDaily(cr,wt){
@@ -1493,7 +1495,7 @@ function drawInfoExtras(){
  if(secActive('memory')){var tm=0,sm2=0;world.life.forEach(function(c){var n=(c.memories||[]).length;tm+=n;if(c.id==='sora-01')sm2=n});ixSet('memStats','保管中の記憶： 全生命 '+tm+' 件 ／ SORA-01 '+sm2+' 件 ― 記憶は削除・上書きされません。')}
  if(secActive('relation')){var rt=$('relTop');if(rt){var pairs=[],seen={};world.life.forEach(function(a){for(var bid in (a.relations||{})){var bo=findLife(bid);if(!bo||bo.id===a.id)continue;var sc2=Math.max(a.relations[bid]||0,(bo.relations||{})[a.id]||0);var key2=a.id<bid?a.id+'|'+bid:bid+'|'+a.id;if(!seen[key2]&&sc2>0){seen[key2]=1;pairs.push({a:a,b:bo,sc:sc2})}}});pairs.sort(function(x,y){return y.sc-x.sc});var key3=pairs.slice(0,5).map(function(pr){return pr.a.id+pr.b.id+pr.sc}).join(',');
   if(IX_LAST.rt!==key3){IX_LAST.rt=key3;rt.innerHTML='';if(!pairs.length)line(rt,'まだ絆の記録はありません。','dim');pairs.slice(0,5).forEach(function(pr){line(rt,pr.a.name+' ⇔ '+pr.b.name+'：関係 '+pr.sc+'（'+(pr.sc>=75?'親友':pr.sc>=45?'友人':'知り合い')+'）')})}}}
- if(secActive('news')){var c50=world.chronicle.slice(-50),n3=0,n2=0;c50.forEach(function(e){var t9=impTier(e);if(t9===3)n3++;else if(t9===2)n2++});ixSet('newsSummary','速報サマリー（年代記の直近50件）： 歴史級 '+n3+' / 重要 '+n2+' ／ 全年代記 '+world.chronicle.length+' 件')}
+ if(secActive('news')){var c50=world.chronicle.slice(-50),n3=0,n2=0;c50.forEach(function(e){var t9=impTier(e);if(t9===3)n3++;else if(t9===2)n2++});ixSet('newsSummary','速報サマリー（年代記の直近50件）： 歴史級 '+n3+' / 重要 '+n2+' ／ 全年代記 '+world.chronicle.length+' 件'+latestCivText())}
  if(secActive('news')){var hd=$('newsHeadline');if(hd){var best=null,bi=-1,i,e;
    for(i=world.chronicle.length-1;i>=0;i--){e=world.chronicle[i];var t=impTier(e);if(t===3){best=e;bi=3;break}if(t===2&&!best){best=e;bi=2}}
    var key=best?('h'+best.id+bi):'none';
@@ -1502,7 +1504,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件')}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText())}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras()};pb.appendChild(b)})}
@@ -2572,6 +2574,7 @@ function drawTown(){
   var tday=parts(elapsedNow()).day;
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
   var withB=bl.filter(function(b){return b.builderId});if(withB.length){var lastB=withB[withB.length-1];var boB=findLife(lastB.builderId);line(el,'建築記録： 最新は '+lastB.name+'（建築：'+(boB?boB.name:'記録なし')+' ／ 素材：'+(lastB.material||'記録なし')+(lastB.flair?' ／ 特徴：'+lastB.flair:'')+'）','dim')}
+  var bcnt={};bl.forEach(function(b){if(b.builderId)bcnt[b.builderId]=(bcnt[b.builderId]||0)+1});var bks=Object.keys(bcnt);if(bks.length)line(el,'建築者たち：'+bks.map(function(id){var bo2=findLife(id);return (bo2?bo2.name:id)+'（'+bcnt[id]+'棟）'}).join('、'),'dim');
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
