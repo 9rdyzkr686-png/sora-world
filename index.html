@@ -3430,12 +3430,15 @@ function drawSoraPxTo(cv){
  /* 目：まばたき・見回し・感情連動 */
  var ey=byy+Math.floor(bh/2)-1,blink=(soraFrame%23===0);
  var look=st==='探索中'?((soraFrame%8<4)?-1:1):0;
+ var pal=null,plv=0;if(cr.relations){for(var rk in cr.relations){var ro=findLife(rk);if(ro&&ro.alive!==false&&ro.region===cr.region&&cr.relations[rk]>plv){plv=cr.relations[rk];pal=ro}}}
+ if(pal&&plv>=40)look=(idHash(pal.id)%2===0)?1:-1;
+ var lookUp=(cr.emo&&cr.emo.k==='好奇心'&&soraFrame%10<3);if(lookUp)ey=ey-1;
  var surprised=isNum(world.lastDiscoveryDay)&&(p.day-world.lastDiscoveryDay<=1)&&st==='探索中';
  if(alert){R(bx+2,ey-3,4,1,'#92400e');R(bx+bw-6,ey-3,4,1,'#92400e')} /* 警戒の眉 */
  if(sleeping||blink){R(bx+3,ey,3,1,'#111827');R(bx+bw-6,ey,3,1,'#111827')}
  else if(surprised){R(bx+3+look,ey-1,2,4,'#111827');R(bx+bw-5+look,ey-1,2,4,'#111827')}
  else if(sad){R(bx+3,ey,2,2,'#111827');R(bx+bw-5,ey,2,2,'#111827');R(bx+3,ey-1,3,1,'#111827');R(bx+bw-6,ey-1,3,1,'#111827')} /* しょんぼり半目 */
- else if(mood==='上機嫌'||playing){R(bx+3,ey,3,1,'#111827');R(bx+bw-6,ey,3,1,'#111827');R(bx+3,ey+1,1,1,'#111827');R(bx+bw-4,ey+1,1,1,'#111827')}
+ else if(mood==='上機嫌'||playing||(pal&&st==='交流中')){R(bx+3,ey,3,1,'#111827');R(bx+bw-6,ey,3,1,'#111827');R(bx+3,ey+1,1,1,'#111827');R(bx+bw-4,ey+1,1,1,'#111827')}
  else{R(bx+3+look,ey-1,2,3,'#111827');R(bx+bw-5+look,ey-1,2,3,'#111827');R(bx+3+look,ey-1,1,1,'#ffffff');R(bx+bw-5+look,ey-1,1,1,'#ffffff')}
  /* 口：気分連動 */
  var my=ey+3;
