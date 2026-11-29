@@ -1079,7 +1079,7 @@ function dailyRuins(p,wt){
  world.regions.forEach(function(r,ri2){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found)return;
   var best=null;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri2){if(c.id==='sora-01')best=c;else if(!best||best.id!=='sora-01')if(!best||(c.personality.curiosity||0)>(best.personality.curiosity||0))best=c}});
   if(!best||Math.random()>0.5)return;
-  var prev=pt.ruins.study||0,gain=4+Math.floor((best.personality.curiosity||50)/12);
+  var prev=pt.ruins.study||0,gain=4+Math.floor((best.personality.curiosity||50)/12)+(pt.ruins.flagship?3:0);
   pt.ruins.study=Math.min(100,prev+gain);
   var ths=[25,50,75,100];
   for(var ti=0;ti<ths.length;ti++){if(prev<ths[ti]&&pt.ruins.study>=ths[ti]){
@@ -1638,6 +1638,9 @@ function draw(){
  });
  world.groups.forEach(function(g){if(g.culture)line(cv,'群れ文化 '+g.name+'： あいさつ「'+g.culture.greeting+'」 シンボル '+g.culture.symbol+' 儀式 '+g.culture.ritual)});
  var ru=$('ruinsList');ru.innerHTML='';var hasRu=false;
+ var aFound=0,aDone=0,aArt=0;
+ world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){aFound++;if((pt.ruins.study||0)>=100)aDone++;aArt+=(pt.ruins.artifacts||[]).length}})});
+ if(aFound)line(ru,'考古学の到達点：発見された遺跡 '+aFound+' ・ 解明が完了した遺跡 '+aDone+' ・ 掘り出された遺物 '+aArt,'good');
  world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){hasRu=true;line(ru,pt.ruins.name+'（'+r.name+'） 未解読の文字：'+pt.ruins.glyphs+' / '+pt.ruins.decline+' / 解明段階：'+discStage(pt,r)+'（研究度 '+(pt.ruins.study||0)+'%）');line(ru,'　研究度 '+(pt.ruins.study||0)+'%'+(pt.ruins.lore&&pt.ruins.lore.length?' ― 読み解かれた記録：'+pt.ruins.lore[pt.ruins.lore.length-1]:''),'dim');
    if(pt.ruins.techTier){var tk=Object.keys(pt.ruins.techTier).filter(function(f){return pt.ruins.techTier[f]>=1});if(tk.length)line(ru,'　往時の技術：'+tk.map(function(f){return TECH_JP[f]+' 段階'+pt.ruins.techTier[f]}).join('、'),'dim')}
    if(pt.ruins.deciphered&&pt.ruins.deciphered.length)line(ru,'　解読された文字：'+pt.ruins.deciphered.map(function(d){return d.g+'＝'+d.word+'（'+d.meaning+'）'}).join('　'),'dim');
