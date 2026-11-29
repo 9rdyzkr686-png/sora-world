@@ -1332,12 +1332,12 @@ function simulate(){
      if(alt.length){var ni9=alt[Math.floor(Math.random()*alt.length)];logLife(cr,world.regions[cr.region].name+'から'+world.regions[ni9].name+'へ移動した（災害の記憶がある場所を離れた）',wt);cr.region=ni9;arriveRegion(cr,wt)}
      cr.state='探索中';
     }else if(undis.length&&Math.random()<0.2){
-     var ni=undis[Math.floor(Math.random()*undis.length)];
-     cr.region=ni;world.regions[ni].discovered=true;cr.state='探索中';if(world.visual2)world.visual2.lastDiscovery={region:ni,day:p.day,text:world.regions[ni].name};arriveRegion(cr,wt);
+     var fr1=frontierRegions();var ni=fr1.length?fr1[Math.floor(Math.random()*fr1.length)]:undis[Math.floor(Math.random()*undis.length)];
+     cr.region=ni;world.regions[ni].discovered=true;world.regions[ni].foundBy=cr.id;world.regions[ni].foundDay=p.day;cr.state='探索中';if(world.visual2)world.visual2.lastDiscovery={region:ni,day:p.day,text:world.regions[ni].name};arriveRegion(cr,wt);
      logLife(cr,'未知の地域 '+world.regions[ni].name+'（'+world.regions[ni].terrain+'）を発見した',wt);
      addMemory(cr,'初めて見た景色：'+world.regions[ni].name+'（'+world.regions[ni].terrain+'）',wt);
      add('discovery',cr.name+'が新しい地域 '+world.regions[ni].name+'（'+world.regions[ni].terrain+'）を発見した',wt);
-     bumpTrait(cr,'curiosity',wt);if(cr.id==='sora-01')world.lastDiscoveryDay=p.day;
+     bumpTrait(cr,'curiosity',wt);if(cr.id==='sora-01')world.lastDiscoveryDay=p.day;lifeEvent(cr,'discovery',3,'新しい地域を発見した：'+world.regions[ni].name+'（'+world.regions[ni].terrain+'）',p.day);
     }else if(disc2.length){
      var di=disc2[Math.floor(Math.random()*disc2.length)];
      if(cr.id==='sora-01'){var slB=world.soraLife;
@@ -1394,6 +1394,8 @@ function latestImportant(){
  for(var i=world.chronicle.length-1;i>=0;i--)if(IMPORTANT[world.chronicle[i].type])return world.chronicle[i];
  return null;
 }
+function regionDist(a,b){var ra=world.regions[a],rb=world.regions[b];if(!ra||!rb||!isNum(ra.x)||!isNum(rb.x)||!isNum(ra.y)||!isNum(rb.y))return 999;var dx=ra.x-rb.x,dy=(ra.y-rb.y)*1.5;return Math.sqrt(dx*dx+dy*dy)}
+function frontierRegions(){var un=[],i,j;for(i=0;i<world.regions.length;i++)if(!world.regions[i].discovered)un.push(i);if(!un.length)return un;var dmin=un.map(function(u){var m=999;for(j=0;j<world.regions.length;j++)if(world.regions[j].discovered){var d=regionDist(u,j);if(d<m)m=d}return m});var mn=Math.min.apply(null,dmin);var lim=Math.max(8,mn+3);return un.filter(function(u,ix){return dmin[ix]<=lim})}
 function discoveredCount(){var n=0,i;for(i=0;i<world.regions.length;i++)if(world.regions[i].discovered)n++;return n}
 function draw(){
  if(world.soraRequest===null&&parts(elapsedNow()).day-world.requestCooldownDay>=3)world.soraRequest=computeRequest(parts(elapsedNow()));
@@ -1595,7 +1597,7 @@ function formGoal(cr,p){var ps=cr.personality||{};
  var bf=null,bv=24;for(var f in TECH_JP){var v=skillOf(cr,f);if(v>bv){bv=v;bf=f}}
  if(bf&&bv<80)return {kind:'learn',field:bf,since:p.day,progress:0};
  if(cr.mentor&&skillOf(cr,cr.mentor.field)<80)return {kind:'learn',field:cr.mentor.field,since:p.day,progress:0};
- if((ps.adventurous||0)+(ps.curiosity||0)>=140){var un=[];world.regions.forEach(function(r,i){if(!r.discovered&&i!==cr.region)un.push(i)});if(un.length)return {kind:'explore',target:un[Math.floor(Math.random()*un.length)],since:p.day,progress:0}}
+ if((ps.adventurous||0)+(ps.curiosity||0)>=140){var un=frontierRegions();if(un.length)return {kind:'explore',target:un[Math.floor(Math.random()*un.length)],since:p.day,progress:0}}
  if(cr.partner&&(ps.kindness||0)+(ps.sociability||0)>=110)return {kind:'family',since:p.day,progress:0};
  if((ps.creativity||0)+(ps.challenge||0)>=130&&world.settlements.some(function(st){return st.region===cr.region||st.region===cr.home}))return {kind:'build',since:p.day,progress:0};
  if((ps.caution||0)+(ps.independence||0)>=130){var safe=0,sd2=999;world.regions.forEach(function(r,i){if(r.discovered&&(r.danger||50)<sd2){sd2=(r.danger||50);safe=i}});return {kind:'home',target:safe,since:p.day,progress:0}}
@@ -1938,7 +1940,7 @@ function respondRequest(label){
  logLife(sora,'観測者が「'+label+'」と応えてくれた（願い：'+req.text+'）',wt);
  if(label==='応援する'){sora.hp=clamp(sora.hp+5,0,100);sora.fatigue=clamp(sora.fatigue-10,0,100)}
  if(label==='一緒に探索する'&&discoveredCount()<world.regions.length){
-  for(var i=0;i<world.regions.length;i++)if(!world.regions[i].discovered){world.regions[i].discovered=true;sora.region=i;arriveRegion(sora,wt);logLife(sora,'観測者と一緒に'+world.regions[i].name+'を探索した',wt);break}
+  for(var i=0;i<world.regions.length;i++)if(!world.regions[i].discovered){world.regions[i].discovered=true;world.regions[i].foundBy='sora-01';world.regions[i].foundDay=parts(wt).day;sora.region=i;arriveRegion(sora,wt);logLife(sora,'観測者と一緒に'+world.regions[i].name+'を探索した',wt);break}
  }
  if(!world.requestResponded[req.type]){world.requestResponded[req.type]=true;addMemory(sora,'観測者に初めて応えてもらった：'+req.text,wt)}
  if(!world.firstRequestDone){world.firstRequestDone=true;add('request','SORA-01の願いに観測者が初めて応えた：'+req.text,wt)}
@@ -3638,6 +3640,8 @@ function deepRegion(body,title,idx){
  var r=world.regions[idx];if(!r){title.textContent='地域観測';line(body,'記録なし');return}
  title.textContent='地域観測：'+r.name;
  if(!r.discovered){line(body,'未発見の地域です。詳細は記録なし。');return}
+ if(r.foundDay){var fnd=r.foundBy?findLife(r.foundBy):null;line(body,'発見：世界第'+r.foundDay+'日'+(fnd?' ／ 発見者：'+fnd.name:''))}
+ else line(body,'発見：記録なし（記録開始前に発見された地域）','dim');
  var p=parts(elapsedNow());
  line(body,'地形：'+r.terrain+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
  line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0));
