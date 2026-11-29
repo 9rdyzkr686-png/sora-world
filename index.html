@@ -3303,8 +3303,12 @@ function drawMini(cv,cr){
  var sc=(stageOf(cr)==='幼体'?0.72:1)*(sizeOf(cr)/100);
  var bw=Math.max(7,Math.round(13*sc)),bh=Math.max(6,Math.round(9*sc));
  var moving=(cr.state==='探索中'||cr.state==='遊び中'||cr.state==='交流中');
- var bob=moving?(miniFrame%2?-1:0):(miniFrame%6<3?0:-1);
- var x=18-Math.floor(bw/2),y=20-bh+bob;
+ var ph=idHash(cr.id)%6,prsn=cr.personality||{},fast=prsn.activity>=70;
+ var bob=moving?(((miniFrame+ph)%2)?-1:0):(((miniFrame+ph)%(fast?4:6))<(fast?2:3)?0:-1);
+ if(cr.emo&&cr.emo.k==='喜び'&&(miniFrame+ph)%4===0)bob-=1;
+ var sleeping=(cr.state==='睡眠中'||(cr.fatigue||0)>=88);
+ if(sleeping)bob=1;
+ var x=18-Math.floor(bw/2),y=20-bh+bob+((cr.hunger||0)>=75?1:0);
  var col=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];
  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(x-1,21,bw+2,2);
  var ear=speciesIdxOf(cr.species)%4;ctx.fillStyle=col;
@@ -3319,12 +3323,12 @@ function drawMini(cv,cr){
  if(pat===0)ctx.fillRect(x+2,y+2,3,3);else if(pat===1)ctx.fillRect(x,y+bh-3,bw,2);else ctx.fillRect(x+bw-4,y+1,2,4);
  ctx.fillStyle='#1f2937';
  if(moving){if(miniFrame%2)ctx.fillRect(x+1,y+bh,3,2);else ctx.fillRect(x+bw-4,y+bh,3,2)}
- var blink=((miniFrame+idHash(cr.id))%22===0);
+ var blink=sleeping||((miniFrame+idHash(cr.id))%22===0);
  ctx.fillStyle='#111827';
- if(cr.state==='睡眠中'||blink){ctx.fillRect(x+2,y+3,3,1);ctx.fillRect(x+bw-5,y+3,3,1)}
- else{ctx.fillRect(x+2,y+2,2,3);ctx.fillRect(x+bw-4,y+2,2,3)}
+ if(sleeping||blink){ctx.fillRect(x+2,y+3,3,1);ctx.fillRect(x+bw-5,y+3,3,1)}
+ else{var lk=(((miniFrame+ph)%9<2)&&(prsn.caution>=65||prsn.curiosity>=65))?1:0;ctx.fillRect(x+2+lk,y+2,2,3);ctx.fillRect(x+bw-4+lk,y+2,2,3)}
  if(cr.state==='食事中')ctx.fillRect(x+Math.floor(bw/2)-1,y+bh-2,3,1);
- if(cr.state==='睡眠中'){ctx.fillStyle='#e0f2fe';ctx.fillRect(x+bw+2,y-3-(miniFrame%3),2,2)}
+ if(sleeping){ctx.fillStyle='#e0f2fe';ctx.fillRect(x+bw+2,y-3-((miniFrame+ph)%3),2,2)}
  if(cr.fleeTo!==null&&cr.fleeTo!==undefined){ctx.fillStyle='#facc15';ctx.fillRect(x+bw+2,y-2,1,4);ctx.fillRect(x+bw+2,y+3,1,1)}
  if(sora){ctx.fillStyle='#fbbf24';ctx.fillRect(x,y-3,2,2);ctx.fillRect(x+bw-2,y-3,2,2);ctx.fillStyle='#34d399';ctx.fillRect(x+Math.floor(bw/2)-1,y+Math.floor(bh/2),3,1)}
 }
