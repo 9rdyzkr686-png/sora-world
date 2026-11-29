@@ -531,6 +531,17 @@ function relLabel(score){
 function logLife(cr,text,wt){
  cr.lifeLog.push({wt:wt,text:text}); /* PHASE 4.1: LIFE LOGは保存上限なし（表示側で絞る） */
 }
+/* LIFE LEGACY A: 重要イベント台帳（全個体・発生地点から直接記録。過去分は作らない） */
+function lifeEvent(cr,type,level,text,day,relIds){
+ if(!cr)return;if(!cr.lifeEvents)cr.lifeEvents=[];
+ for(var i=0;i<cr.lifeEvents.length;i++){var e0=cr.lifeEvents[i];if(e0.type===type&&e0.text===text&&e0.day===day)return}
+ var ev={id:uid(),type:type,level:level,day:day,text:text,region:(typeof cr.region==='number'?cr.region:null)};
+ if(relIds&&relIds.length)ev.rel=relIds;
+ cr.lifeEvents.push(ev);
+}
+function lifeEventText(cr){var out=[];out.push('誕生した日：'+(cr.bornDay!=null?('世界第'+cr.bornDay+'日'): '未記録（記録開始前）'));
+ if(cr.lifeEvents&&cr.lifeEvents.length){out.push('人生の重要イベント：');var evs=cr.lifeEvents.slice(-8).reverse();for(var i=0;i<evs.length;i++)out.push(' ★'+evs[i].level+' [第'+evs[i].day+'日] '+evs[i].text)}
+ return out}
 function memKind(text){
  if(/節目/.test(text))return '節目';
  if(/再会/.test(text))return '再会';
@@ -610,7 +621,7 @@ function arriveRegion(cr,wt){
     break}}
  }
  if(reg.points)for(var i=0;i<reg.points.length;i++){var pt=reg.points[i];
-  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);if(pt.ruins)ruinsDiscoveryCheck(cr,pt,parts(wt),wt);break}
+  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);lifeEvent(cr,'discovery',2,'発見：'+pt.name,parts(wt).day);if(pt.ruins)ruinsDiscoveryCheck(cr,pt,parts(wt),wt);break}
  }
 }
 var CIV_LABELS=['集落','住居群','道具','農耕','交易','知識の継承'];
@@ -890,7 +901,7 @@ function dailySoraLife(p,wt){
  for(var rk in sl.avoid){if(sl.avoid[rk]<=p.day)delete sl.avoid[rk]}
  em.nostalgia=clamp((em.nostalgia||0)-6,0,100);
  if(!sl.milestones)sl.milestones={};
- function mile(key,label){if(sl.milestones[key])return;sl.milestones[key]=p.day;addMemory(so,'人生の節目：'+label,wt);add('life','SORA-01の人生の節目：'+label,wt);world.newsExtra.push({wt:wt,text:'節目：SORA-01 ― '+label});while(world.newsExtra.length>20)world.newsExtra.shift()}
+ function mile(key,label){if(sl.milestones[key])return;sl.milestones[key]=p.day;addMemory(so,'人生の節目：'+label,wt);lifeEvent(so,'milestone',3,'人生の節目：'+label,p.day);add('life','SORA-01の人生の節目：'+label,wt);world.newsExtra.push({wt:wt,text:'節目：SORA-01 ― '+label});while(world.newsExtra.length>20)world.newsExtra.shift()}
  var rk2,bestRel=0;for(rk2 in so.relations)if(so.relations[rk2]>bestRel)bestRel=so.relations[rk2];
  if(bestRel>=45)mile('firstFriend','初めての友達ができた');
  var hasEx=function(f){for(var q=0;q<sl.experiences.length;q++)if(f(sl.experiences[q]))return true;return false};
@@ -932,7 +943,7 @@ function dailyCulture(p,wt){
   if(st.level>=2&&st.works.length<20&&Math.random()<0.06){
    var kinds=['歌','踊り','物語','絵画','祭り'],kind=kinds[Math.floor(Math.random()*kinds.length)],nm=word()+'の'+kind;
    var author=null,asc=-1;world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'){var sc=(c.personality.creativity||0)+skillOf(c,'art')+(aptitudeOf(c)==='芸術家'?30:0);if(sc>asc){asc=sc;author=c}}});
-    st.works.push({kind:kind,name:nm,day:p.day,by:author?author.name:null,byId:author?author.id:null});
+    st.works.push({kind:kind,name:nm,day:p.day,by:author?author.name:null,byId:author?author.id:null});if(author)lifeEvent(author,'work',3,'作品を制作した：'+nm+'（'+kind+'）',p.day);
    add('culture',st.name+'で新しい'+kind+'「'+nm+'」が生まれた',wt);
    if(kind==='祭り'){world.life.forEach(function(c){if(c.alive!==false&&c.region===st.region)c.fatigue=clamp(c.fatigue-15,0,100)});world.newsExtra.push({wt:wt,text:'文化：'+st.name+'で祭り「'+nm+'」が開かれた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
   }
@@ -1146,6 +1157,7 @@ function dailyEcosystem(p,wt){
    child.relations[a.id]=80;child.relations[b.id]=80;a.relations[child.id]=80;b.relations[child.id]=80;
    fillPersonality(child,world.life);
    world.life.push(child);
+   child.bornDay=p.day;lifeEvent(child,'birth',3,'誕生：'+world.regions[a.region].name,p.day,[a.id,b.id]);lifeEvent(a,'family',3,'子が生まれた：'+cname,p.day,[child.id]);lifeEvent(b,'family',3,'子が生まれた：'+cname,p.day,[child.id]);
    a.partner=b.id;b.partner=a.id;a.partnerDay=p.day;b.partnerDay=p.day;
    a.lastBirthDay=p.day;b.lastBirthDay=p.day;
    addMemory(a,'子が生まれた：'+cname,wt);addMemory(b,'子が生まれた：'+cname,wt);
@@ -1513,7 +1525,7 @@ function ruinsDiscoveryCheck(cr,pt,p,wt){
  if(p.day-(rn.abandonedDay||0)<20)return;
  var so=findLife('sora-01');if(!so)return;
  var desc=descendantsOf(so);for(var i=0;i<desc.length;i++)if(desc[i].c.id===cr.id)return;
- rn.flagship=true;rn.foundBy=cr.id;rn.foundDay=p.day;
+ rn.flagship=true;rn.foundBy=cr.id;rn.foundDay=p.day;lifeEvent(cr,'discovery',5,'過去の文明の遺跡を発見した：'+(rn.name||''),p.day);
  add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id,null,{description:'集落の放棄から'+(p.day-(rn.abandonedDay||0))+'日後の発見',targetIds:[cr.id]});
  addMemory(cr,'過去の文明の遺跡を発見した：'+rn.name,wt);
 }
@@ -1529,7 +1541,7 @@ function skillText(cr){var out=[];if(cr.skills){var ks=[];for(var f in cr.skills
 var GOAL_JP={explore:'未知の地を目指す',family:'家族と暮らす',home:'静かな場所で暮らす',build:'集落を育てる',friend:'仲間との絆を深める'};
 function goalLabel(cr){var g=cr.goal;if(!g)return '';if(g.kind==='learn')return TECH_JP[g.field]+'を極める';var t=GOAL_JP[g.kind]||'';if((g.kind==='explore'||g.kind==='home')&&world.regions[g.target])t+='（'+world.regions[g.target].name+'）';return t}
 function goalText(cr){if(!cr.goal)return[];var day=Math.floor(elapsedNow()/world.seed.calendar.dayMs);return ['人生の目標：'+goalLabel(cr)+'（'+Math.max(1,day-(cr.goal.since||day)+1)+'日目）']}
-function completeGoal(cr,wt){if(!cr.goal)return;logLife(cr,'目標を果たした：'+goalLabel(cr),wt);addMemory(cr,'目標を果たした：'+goalLabel(cr),wt);cr.goal=null;cr.goalCool=parts(wt).day}
+function completeGoal(cr,wt){if(!cr.goal)return;logLife(cr,'目標を果たした：'+goalLabel(cr),wt);addMemory(cr,'目標を果たした：'+goalLabel(cr),wt);lifeEvent(cr,'goal',3,'目標を果たした：'+goalLabel(cr),parts(wt).day);cr.goal=null;cr.goalCool=parts(wt).day}
 function formGoal(cr,p){var ps=cr.personality||{};
  var bf=null,bv=24;for(var f in TECH_JP){var v=skillOf(cr,f);if(v>bv){bv=v;bf=f}}
  if(bf&&bv<80)return {kind:'learn',field:bf,since:p.day,progress:0};
@@ -1571,7 +1583,7 @@ function dailyGoals(p,wt){
    if(bs>=75){completeGoal(cr,wt);continue}
    if(bb2&&bb2.alive!==false&&bb2.region!==cr.region&&Math.random()<0.08){cr.region=bb2.region;arriveRegion(cr,wt);logLife(cr,'仲間に会いに行った',wt)}
   }
-  if(p.day-(g.since||p.day)>120&&Math.random()<0.02){logLife(cr,'目標を諦めた：'+goalLabel(cr),wt);if(cr.id==='sora-01')addMemory(cr,'諦めた目標：'+goalLabel(cr),wt);cr.goal=null;cr.goalCool=p.day}
+  if(p.day-(g.since||p.day)>120&&Math.random()<0.02){lifeEvent(cr,'goal',2,'目標を断念した：'+goalLabel(cr),p.day);logLife(cr,'目標を諦めた：'+goalLabel(cr),wt);if(cr.id==='sora-01')addMemory(cr,'諦めた目標：'+goalLabel(cr),wt);cr.goal=null;cr.goalCool=p.day}
  }
 }
 function teachDaily(st,p,wt){
@@ -1599,8 +1611,8 @@ function teachDaily(st,p,wt){
  if(!student.mentor||student.mentor.id!==teacher.id||student.mentor.field!==tField)student.mentor={id:teacher.id,field:tField,count:1};
  else student.mentor.count++;
  if(isChild&&before===0)add('inheritance',teacher.name+'が子'+student.name+'に'+TECH_JP[tField]+'を教え始めた',wt,teacher.id);
- if(student.mentor.count===3)add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);
- if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt)}
+ if(student.mentor.count===3){add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);lifeEvent(student,'teach',3,teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',p.day,[teacher.id]);lifeEvent(teacher,'teach',3,'弟子を取った：'+student.name+'（'+TECH_JP[tField]+'）',p.day,[student.id])}
+ if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt);lifeEvent(student,'skill',3,TECH_JP[tField]+'を受け継ぎ、一人前となった',p.day,[teacher.id])}
  if(st.lostTech&&st.lostTech[tField]&&after>=40){delete st.lostTech[tField];add('inheritance','途絶えていた'+TECH_JP[tField]+'が、'+student.name+'によって'+st.name+'に受け継がれ直した',wt,student.id)}
 }
 function onDeathMourn(dc,p,wt){
@@ -1609,7 +1621,7 @@ function onDeathMourn(dc,p,wt){
   var kin=(o.partner===dc.id)||(dc.partner===o.id)||(o.parents||[]).indexOf(dc.id)>=0||(dc.parents||[]).indexOf(o.id)>=0;
   var disciple=o.mentor&&o.mentor.id===dc.id;
   if(disciple)addMemory(o,'師匠'+dc.name+'を失った',wt);
-  if(kin||rel>=45||disciple)o.grief={name:dc.name,region:dc.region,until:p.day+(kin?20:(rel>=75?15:7))};
+  if(kin||rel>=45||disciple){o.grief={name:dc.name,region:dc.region,until:p.day+(kin?20:(rel>=75?15:7))};lifeEvent(o,'bereavement',kin?3:2,'死別：'+dc.name+'を失った',p.day,[dc.id])}
  });
  var hst=null;for(var hi=0;hi<world.settlements.length;hi++)if(world.settlements[hi].region===dc.home){hst=world.settlements[hi];break}
  if(hst){hst.mourn=(hst.mourn||0)+1;hst.mournName=dc.name}
@@ -1671,7 +1683,7 @@ function buildDaily(st,p,wt,pop){
     var nb={name:pl.fac,builtDay:p.day,status:'ok',id:'b-'+st.region+'-'+p.day+'-'+st.buildings.length,material:materialOf(st),need:pl.need,planStartDay:pl.startDay};
     if(bb){nb.builderId=bb.id;nb.flair=flairOf(bb)}
     if(pl.helpers&&pl.helpers.length)nb.helpers=pl.helpers.slice();
-    st.buildings.push(nb);if(nb.name==='記念碑'){nb.forWhom=st.mournName||'';st.mourn=0}var adp=adaptFor(st);if(adp)nb.adapt=adp;if(st.techTier&&st.techTier.record>=2){var bb=findLife(pl.builderId);if(bb)nb.mark=bb.name}st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
+    st.buildings.push(nb);(function(){var bb2=findLife(pl.builderId);if(bb2)lifeEvent(bb2,'build',nb.name==='記念碑'?4:3,'建築を完成させた：'+nb.name+'（'+st.name+'）',p.day);(pl.helpers||[]).forEach(function(hid){var hh=findLife(hid);if(hh)lifeEvent(hh,'build',2,'建築に参加した：'+nb.name+'（'+st.name+'）',p.day)})})();if(nb.name==='記念碑'){nb.forWhom=st.mournName||'';st.mourn=0}var adp=adaptFor(st);if(adp)nb.adapt=adp;if(st.techTier&&st.techTier.record>=2){var bb=findLife(pl.builderId);if(bb)nb.mark=bb.name}st.lastBuilderId=pl.builderId;st.plan=null;st.lastBuildDay=p.day;
     var hnames=(nb.helpers||[]).map(function(id){var h=findLife(id);return h?h.name:id}).join('・');
     add('culture',st.name+'に'+nb.name+'が完成した（建築：'+(bb?bb.name:'記録なし')+(hnames?'／協力：'+hnames:'')+'／素材：'+nb.material+'／理由：'+nb.need+'）',wt,null,null,{description:'建設の理由：'+nb.need,targetIds:[pl.builderId].concat(pl.helpers||[])});
     var bf=fieldOfFac(nb.name);if(bb)grantSkill(bb,bf,10);if(bb&&bb.goal&&bb.goal.kind==='build')completeGoal(bb,wt);(nb.helpers||[]).forEach(function(id){var h=findLife(id);if(h)grantSkill(h,bf,4)});
@@ -1805,7 +1817,7 @@ function drawLife(){
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
  skillText(cr).forEach(function(t){line(d,t)});
- goalText(cr).forEach(function(t){line(d,t)});
+ goalText(cr).forEach(function(t){line(d,t)});lifeEventText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
  var gp2=grudgePartner(cr);if(gp2)line(d,'対立中：'+gp2.name+'（けんかの遺恨が残っている）');
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
@@ -3521,7 +3533,7 @@ function deepLife(body,title,id){
  var rn=world.regions[cr.region]?world.regions[cr.region].name:'不明';
  line(body,'いま：'+rn+' で '+(cr.state||'活動中'));
  if(cr.emo)line(body,'感情：'+cr.emo.k+'（'+Math.round(cr.emo.v||0)+'）');
- goalText(cr).forEach(function(t){line(body,t)});
+ goalText(cr).forEach(function(t){line(body,t)});lifeEventText(cr).forEach(function(t){line(body,t)});
  var ap=aptitudeOf(cr);if(ap)line(body,'適性：'+ap);
  skillText(cr).forEach(function(t){line(body,t)});
  deepBtn(body,'▶ いる地域：'+rn,'region',cr.region);
@@ -3890,7 +3902,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  if(bb)ll('一番の仲間：'+bb.name+'（関係 '+Math.round(bs2)+'）');
  ll('適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）','dim');
  skillText(cr).forEach(function(t){ll(t,'dim')});
- goalText(cr).forEach(function(t){ll(t,'dim')});
+ goalText(cr).forEach(function(t){ll(t,'dim')});lifeEventText(cr).forEach(function(t){ll(t,'dim')});
  griefText(cr).forEach(function(t){ll(t,'dim')});
  var gp=grudgePartner(cr);if(gp)ll('対立中：'+gp.name+'（けんかの遺恨が残っている）','dim');
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
