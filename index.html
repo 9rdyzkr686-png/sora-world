@@ -254,6 +254,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="system">
 <div class="tabhead"><span class="th-t">SYSTEM</span> <span class="th-s">SYSTEM CONTROL ROOM / 宇宙船管理コンソール</span><div class="th-st" id="thSt-system"></div></div>
+<div class="panel"><h2>CONTROL ROOM / 管制室</h2><canvas id="sysLamps" width="288" height="42" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">ランプはすべて実際の状態表示です。保存＝保存検証の成否／整合性＝重大な参照エラーの有無（詳細は WORLD INTEGRITY）／時刻＝このタブが世界の時を進めているか／描画＝現在の描画品質。異常のあるランプは点滅します。</div></div>
 <div class="panel"><h2>WORLD SEED / 暦の設定</h2><div id="seed" class="small"></div></div>
 <div class="panel"><h2>効果音 / SOUND</h2><button id="soundToggle">効果音: OFF</button><button id="ambientToggle">環境音: OFF</button><div class="small">環境音はSORA-01のいる地域の地形・天候・昼夜に合わせた小さな生成音です。初期設定はOFFで、軽量表示ONのときは鳴りません。</div><div class="small">端末音（WebAudio）。ONのときだけ小さく鳴ります。</div></div>
 <div class="panel"><h2>アニメーション / ANIMATION</h2><button id="animToggle">アニメーション: ON</button><div class="small">ドット絵の動きを止めます（データや生活の進行は止まりません）。</div></div>
@@ -2106,6 +2107,7 @@ function draw(){
  $('seed').textContent='世界ID: '+s.worldId+' / 地形SEED: '+s.terrainSeed+' / 開始: '+new Date(s.epoch).toLocaleString()+' / 1日=現実の'+(cc.dayMs/60000)+'分 / 1季='+cc.daysPerSeason+'日 / 1年='+cc.seasons.length+'季 / 週='+cc.week.length+'日 / 月周期='+cc.moonCycleDays+'日 / 気候周期='+cc.climateCycleYears+'年 / データ形式: v'+world.format;
  drawSaveInfo();
  drawIntegrity();
+ drawSysLamps();
  drawTabHeads();
  drawInfoExtras();
  drawHistDetail();
@@ -3235,6 +3237,21 @@ function initV62(w){initV61(w);if(!w.visual6)w.visual6={};w.visual6.generation=t
 function initV61(w){initV60(w);if(!w.visual6)w.visual6={};w.visual6.foodChain=true}
 function initV60(w){initV59(w);if(!w.visual6)w.visual6={};w.visual6.causeField=true}
 function initV59(w){initV58(w);if(!w.visual6)w.visual6={};w.visual6.integrity=true}
+/* 管制室ランプ（VISUAL REVOLUTION PHASE I）：保存・整合性・時刻・描画の実状態をランプで示す。要約表示であり、詳細は各パネルにある */
+function drawSysLamps(){
+ var cv=$('sysLamps');if(!cv||!cv.getContext||!world)return;var ctx=cv.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#021207';ctx.fillRect(0,0,288,42);
+ var blink=Math.floor(Date.now()/700)%2===0;
+ function lamp(x,label,state,col){var on=!(state==='bad'&&!blink);ctx.save();ctx.globalAlpha=on?0.30:0.08;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,13,10,0,6.3);ctx.fill();ctx.restore();ctx.fillStyle=on?col:'#1f2937';ctx.beginPath();ctx.arc(x,13,6,0,6.3);ctx.fill();ctx.fillStyle='#d1fae5';ctx.font='8px monospace';ctx.fillText(label,x-14,32);ctx.fillStyle=col;ctx.fillText(state==='ok'?'OK':state==='bad'?'異常':state==='warn'?'注意':'―',x-7,41)}
+ var saveBad=(STORE.fail>0||STORE.verifyFail>0);
+ lamp(30,'保存',saveBad?'bad':(STORE.verified?'ok':'warn'),saveBad?'#ef4444':(STORE.verified?'#4ade80':'#f59e0b'));
+ var ids={},crit=0;world.life.forEach(function(cr){if(ids[cr.id])crit++;ids[cr.id]=1;if(!(cr.region>=0&&cr.region<world.regions.length))crit++});
+ world.settlements.forEach(function(st){if(!(st.region>=0&&st.region<world.regions.length))crit++});
+ lamp(102,'整合性',crit?'bad':'ok',crit?'#ef4444':'#4ade80');
+ lamp(174,'時刻',TAB_LEADER?'ok':'warn',TAB_LEADER?'#4ade80':'#f59e0b');
+ var q=vq();lamp(246,'描画','ok',q==='high'?'#22d3ee':q==='lite'?'#f59e0b':'#4ade80');
+ ctx.fillStyle='#9ca3af';ctx.font='7px monospace';ctx.fillText('描画 '+vqName(),228,8);
+}
 function drawIntegrity(){var el=$('integrityInfo');if(!el||!world)return;el.innerHTML='';
  line(el,'【WORLD HEALTH】');
  var sev=0,notes=[];function flag(level,text){if(level>sev)sev=level;notes.push({level:level,text:text})}
