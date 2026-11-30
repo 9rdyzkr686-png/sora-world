@@ -3681,6 +3681,11 @@ function drawPlanetPx(){
   /* VIVID：植生の実データで陸の鮮やかさを変える（豊かなら緑の光、乏しければ褪せる） */
   var vg=r.vegetation||0;if(vg>=55){ctx.fillStyle='rgba(34,197,94,'+Math.min(0.28,(vg-55)*0.008)+')';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}else if(vg>0&&vg<25){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}
  });
+ /* VIVID：宇宙から見た SORA の現在位置（三日月マーカー） */
+ var soraP=currentSora();
+ if(soraP){var sr2=world.regions[soraP.region];if(sr2&&isNum(sr2.x)){var sbx=CX+(sr2.x/23-0.5)*2*R*0.94,sby=CY+(sr2.y/9-0.5)*2*R*0.94;var sdx=sbx-CX,sdy=sby-CY,sdd=Math.sqrt(sdx*sdx+sdy*sdy);if(sdd>R-9){sbx=CX+sdx/sdd*(R-9);sby=CY+sdy/sdd*(R-9)}
+  ctx.fillStyle='#fde047';ctx.beginPath();ctx.arc(sbx,sby,3.2,0,6.3);ctx.fill();ctx.fillStyle='#0e3a5c';ctx.beginPath();ctx.arc(sbx+1.4,sby-1,2.5,0,6.3);ctx.fill();
+  if(planetFrame%2===0){ctx.strokeStyle='rgba(253,224,71,0.6)';ctx.beginPath();ctx.arc(sbx,sby,5.5,0,6.3);ctx.stroke()}}}
  var stint=['rgba(74,222,128,0.05)','rgba(253,224,71,0.05)','rgba(251,146,60,0.06)','rgba(147,197,253,0.07)'][p.seasonIdx];
  if(stint){ctx.fillStyle=stint;ctx.fillRect(CX-R,CY-R,2*R,2*R)}
  var wx=weatherFor(p.day,p.seasonIdx);
@@ -4715,9 +4720,12 @@ function sceneRegionIdx(){
  for(i=0;i<world.regions.length;i++)if((counts[i]||0)>best){best=counts[i]||0;bi=i}
  return bi;
 }
+/* LIVE SCENE：風景キャンバスをステージ解像度で再描画する（288x192 の世界座標は不変、引き伸ばしではなく再ラスタライズ） */
+function sizeSceneCanvas(cv){var wCss=cv.clientWidth||0;if(!wCss)return 1;var hCss=Math.round(wCss*2/3);var dpr=Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1)||1,vq()==='lite'?1:vq()==='high'?2:1.5);var bw=Math.round(wCss*dpr),bh=Math.round(hCss*dpr);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}try{cv.style.height=hCss+'px'}catch(e){}return bw/288}
 function drawScenePx(){
  var cv=$('scenePx');if(!cv||!world||!world.regions||!cv.getContext)return;
  var ctx=cv.getContext('2d');if(!ctx)return;
+ var scf=sizeSceneCanvas(cv);ctx.setTransform(scf,0,0,scf,0,0);
  sceneFrame++;
  var wt=elapsedNow(),p=parts(wt),wx=weatherFor(p.day,p.seasonIdx);
  var ri=sceneRegionIdx(),r=world.regions[ri],terr=r.terrain;
@@ -4771,7 +4779,7 @@ function drawScenePx(){
   var spd=cr.state==='探索中'?2:cr.state==='遊び中'?3:1;
   var dir=(idHash(cr.id)%2===0)?1:-1;
   var wx2=20+((idHash(cr.id+'sx')+sceneFrame*spd*dir)%250+250)%250;
-  var sora=cr.id==='sora-01',sc2=sora?1.5:(stageOf(cr)==='幼体'?0.7:1);
+  var sora=isSoraCr(cr),sc2=sora?1.5:(stageOf(cr)==='幼体'?0.7:1);
   var bw2=Math.round(11*sc2),bh2=Math.round(8*sc2),by2=164-bh2+(cr.state==='睡眠中'?3:0);
   ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(wx2-2,166,bw2+4,2);
   ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];
@@ -4782,6 +4790,7 @@ function drawScenePx(){
   if(cr.state==='探索中'||cr.state==='遊び中'){ctx.fillRect(wx2+1,by2+bh2,(sceneFrame%2)?3:2,2);ctx.fillRect(wx2+bw2-4,by2+bh2,(sceneFrame%2)?2:3,2)}
   if(cr.state==='睡眠中'){ctx.fillStyle='#e0f2fe';ctx.fillRect(wx2+bw2+2,by2-4-(sceneFrame%3),2,2)}
   if(sora){ctx.fillStyle='#fbbf24';ctx.fillRect(wx2,by2-3,2,2);ctx.fillRect(wx2+bw2-2,by2-3,2,2);ctx.fillStyle='#34d399';ctx.fillRect(wx2+Math.floor(bw2/2)-1,by2+Math.floor(bh2/2),3,1)}
+  drawActionIcon(ctx,cr,wx2+bw2/2,by2-10,0.8); /* LIVE SCENE でも行動が読めるように */
  });
  /* 天候 */
  if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.75)';for(i=0;i<30;i++)ctx.fillRect((i*31+sceneFrame*11)%288,(i*17+sceneFrame*13)%185,1,4)}
