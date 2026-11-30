@@ -206,6 +206,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>DESIGN SHEET / デザイン確定図</h2><canvas id="designSheet" width="240" height="90" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">正面・横向き・後ろ姿。全ページのSORA-01はこのデザインで統一されています。</div></div>
 <div class="panel"><h2>MEMORY ALBUM / 記憶のアルバム</h2><div class="small">全生命体の最近の重要な記憶です。</div><div class="small" id="memStats"></div><div id="memoryCards"></div></div>
 <div class="panel"><h2>MEMORY FRAGMENT / 重要な記憶</h2><div id="memoryList"></div></div>
+<div class="panel"><h2>EVENT ARCHIVE / 出来事の記録庫</h2><div class="small">世界の重要な出来事を、記録から生成した再現図とともに保管します（再現図は写真ではなく、記録をもとに描いた図です）。カードをタップすると詳細を開きます。</div><div id="eventArchive"></div></div>
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
@@ -2015,7 +2016,7 @@ function draw(){
    if(pt.ruins.artifacts&&pt.ruins.artifacts.length)line(ru,'　遺物：'+pt.ruins.artifacts.map(function(a){return '『'+a.name+'』'}).join('　'),'dim');
    if(pt.ruins.foundBy){var fb=findLife(pt.ruins.foundBy);line(ru,'　発見者：'+(fb?fb.name:pt.ruins.foundBy)+'（第'+(pt.ruins.foundDay||0)+'日に発見）','dim')}}})});
  if(!hasRu)line(ru,'発見された遺跡はまだありません。');
- drawObserve();drawLife();drawLegacyList();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();if(!heavySkip){drawPxWorld();drawScenePx()}
+ drawObserve();drawLife();drawLegacyList();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();drawEventArchive();if(!heavySkip){drawPxWorld();drawScenePx()}
  var stg=$('soundToggle');if(stg)stg.textContent='効果音: '+(world.soundEnabled?'ON':'OFF');var atg=$('ambientToggle');if(atg)atg.textContent='環境音: '+(world.ambientEnabled?'ON':'OFF');
  var lt=$('liteToggle');if(lt)lt.textContent='軽量表示: '+(world.liteMode?'ON':'OFF');var qtg=$('qualityToggle');if(qtg)qtg.textContent='描画品質: '+vqName(world.visualQuality||'auto');
  if(document.body&&document.body.classList)document.body.classList.toggle('lite',!!world.liteMode);
@@ -2809,6 +2810,25 @@ function drawFamily(){
    line(el,'種の変化：'+gsp+' ― 耐寒 '+h0.cold+'→'+hN.cold+' ／ 耐暑 '+h0.heat+'→'+hN.heat+' ／ 耐乾 '+h0.dry+'→'+hN.dry+' ／ 体格 '+h0.size+'→'+hN.size+'（世界第'+h0.day+'日〜第'+hN.day+'日・記録'+gr2.hist.length+'回）','dim')}}
  line(el,'-- 種族別 --');
  for(var s2 in spMap)line(el,s2+'：生存'+spMap[s2].a+' / 全'+spMap[s2].t);
+}
+/* 出来事の記録庫（VISUAL REVOLUTION PHASE F）：重要な年代記を再現図カードで残す。再現図は記録からの生成であり、写真ではない */
+function drawEventArchive(){
+ var el=$('eventArchive');if(!el)return;el.innerHTML='';
+ var evs=world.chronicle.filter(function(e){return impTier(e)>=3}).slice(-8).reverse();
+ if(!evs.length){line(el,'重要な出来事の記録はまだありません。','dim');return}
+ evs.forEach(function(e){
+  var card=document.createElement('div');card.className='liferow';card.style.cursor='pointer';
+  var cv=document.createElement('canvas');cv.width=54;cv.height=40;cv.className='miniPx';card.appendChild(cv);
+  var cx=cv.getContext?cv.getContext('2d'):null;
+  if(cx){var g=glyphOf(e.type);cx.fillStyle='#021207';cx.fillRect(0,0,54,40);cx.fillStyle=g.c;cx.globalAlpha=0.22;cx.fillRect(0,0,54,40);cx.globalAlpha=1;cx.fillStyle='#14532d';cx.fillRect(0,34,54,6);drawGlyph(cx,17,8,e.type,4);cx.fillStyle=g.c;cx.fillRect(4,4,3,3);cx.fillRect(47,4,3,3)}
+  var tx=document.createElement('div');
+  var when=isNum(e.wt)?stamp(e.wt):'時期の記録なし';
+  var who='';if(e.causeObj&&e.causeObj.targetIds&&e.causeObj.targetIds.length){var t0=findLife(e.causeObj.targetIds[0]);if(t0)who=' ／ 関係：'+t0.name+'（'+world.regions[t0.region].name+'）'}
+  tx.textContent='['+when+'] '+e.text+who+'（再現図）';
+  card.appendChild(tx);
+  card.onclick=(function(id){return function(){openDeep('history',id)}})(e.id);
+  el.appendChild(card);
+ });
 }
 var HIST_FILTERS=[['all','すべて'],['nature','自然'],['discovery','発見'],['meeting','出会い'],['birth','誕生'],['death','死'],['disaster','災害'],['culture','文明・文化'],['settlement','集落'],['ai','AI'],['system','システム'],['obs','訂正・観測'],['summary','年次まとめ']];
 function histMatch(e){
