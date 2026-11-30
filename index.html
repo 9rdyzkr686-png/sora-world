@@ -3679,16 +3679,22 @@ function drawInterior(){
 function drawMapPx(){
  var cv=$('mapPx');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
  ctx.fillStyle='#021207';ctx.fillRect(0,0,288,192);
+ /* 連続地形ベース（OQ PHASE C）：MAINと同じ heightAt と共通座標から描く。色は最寄り地域の地形、陰影は標高。未発見の最寄りは暗いまま */
+ var contMap=vq()!=='lite';
+ if(contMap){var BS=4,bx,by;for(by=0;by<48;by++)for(bx=0;bx<72;bx++){var tx2=bx/3,ty2=by/4.8*1.5,ni=pxNearRegion(Math.floor(tx2),Math.floor(ty2)),nr2=world.regions[ni];if(!nr2)continue;
+   if(!nr2.discovered){ctx.fillStyle=nr2.far?'#06283d':'#0a0f0a';ctx.fillRect(bx*BS,by*BS,BS,BS);continue}
+   ctx.fillStyle=(PX_TER[nr2.terrain]||['#334155'])[0];ctx.fillRect(bx*BS,by*BS,BS,BS);
+   var hh=heightAt(tx2,ty2);if(hh>1.6){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.28,(hh-1.6)*0.09)+')';ctx.fillRect(bx*BS,by*BS,BS,BS)}else if(hh<0.7){ctx.fillStyle='rgba(0,0,0,'+Math.min(0.25,(0.7-hh)*0.35)+')';ctx.fillRect(bx*BS,by*BS,BS,BS)}}}
  var mapFaces=[];
  world.regions.forEach(function(r,ri2){
   var tx=r.x*12,ty=r.y*20;
   if(!r.discovered){if(r.far){ctx.fillStyle='#06283d';ctx.fillRect(tx,ty,11,18);ctx.fillStyle='rgba(125,211,252,0.5)';ctx.fillRect(tx+2,ty+6,7,1);ctx.fillRect(tx+3,ty+9,5,1);ctx.fillStyle='rgba(2,10,16,0.85)';ctx.fillRect(tx+3,ty+12,5,3);return}ctx.fillStyle='#0a0f0a';ctx.fillRect(tx,ty,11,18);ctx.fillStyle='#1d5c2e';ctx.fillRect(tx+4,ty+8,3,1);ctx.fillRect(tx+5,ty+7,1,3);return}
   var cols=PX_TER[r.terrain]||['#16a34a','#15803d'];
-  ctx.fillStyle=cols[0];ctx.fillRect(tx,ty,11,18);
-  ctx.fillStyle=cols[1];ctx.fillRect(tx+1,ty+15,9,2);
-  if(vq()!=='lite'){var ea2=regionElevAvg(ri2,r.terrain);if(ea2>=1.9){ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(tx,ty,11,2)}else if(ea2>=1.2){ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(tx,ty,11,2)}else if(ea2<0.5){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(tx,ty+16,11,2)}}
+  if(!contMap){ctx.fillStyle=cols[0];ctx.fillRect(tx,ty,11,18);
+  ctx.fillStyle=cols[1];ctx.fillRect(tx+1,ty+15,9,2);}
+  if(vq()!=='lite'&&!contMap){var ea2=regionElevAvg(ri2,r.terrain);if(ea2>=1.9){ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(tx,ty,11,2)}else if(ea2>=1.2){ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(tx,ty,11,2)}else if(ea2<0.5){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(tx,ty+16,11,2)}}
   var eaH=regionElevAvg(ri2,r.terrain);
-  if(vq()!=='lite'){var cxH=r.x,cyH=Math.max(0,Math.min(14,Math.round(r.y*1.5))),qs=[[cxH-2,cyH-1,0,0],[cxH+2,cyH-1,6,0],[cxH-2,cyH+1,0,10],[cxH+2,cyH+1,6,10]],mxH=0;
+  if(vq()!=='lite'&&!contMap){var cxH=r.x,cyH=Math.max(0,Math.min(14,Math.round(r.y*1.5))),qs=[[cxH-2,cyH-1,0,0],[cxH+2,cyH-1,6,0],[cxH-2,cyH+1,0,10],[cxH+2,cyH+1,6,10]],mxH=0;
    for(var qi=0;qi<4;qi++){var qx=Math.max(0,Math.min(23,qs[qi][0])),qy=Math.max(0,Math.min(14,qs[qi][1])),qh=heightAt(qx,qy);if(qh>mxH)mxH=qh;var qa=(qh-1.8)*0.10;if(qa>0.03){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.25,qa)+')';ctx.fillRect(tx+qs[qi][2],ty+qs[qi][3],5,5)}else if(qa<-0.03){ctx.fillStyle='rgba(0,0,0,'+Math.min(0.20,-qa)+')';ctx.fillRect(tx+qs[qi][2],ty+qs[qi][3],5,5)}}
    if(mxH>=4){ctx.fillStyle='rgba(248,250,252,0.8)';ctx.fillRect(tx+4,ty+2,3,3)}}
   var shH=Math.max(0,Math.min(3,Math.round((eaH-1.0)*1.5)));if(shH>0)mapFaces.push({x:tx,y:ty,sh:shH,t:r.terrain});
