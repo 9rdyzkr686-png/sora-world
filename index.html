@@ -858,7 +858,7 @@ function arriveRegion(cr,wt){
     break}}
  }
  if(reg.points)for(var i=0;i<reg.points.length;i++){var pt=reg.points[i];
-  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);lifeEvent(cr,'discovery',2,'発見：'+pt.name,parts(wt).day);if(pt.ruins)ruinsDiscoveryCheck(cr,pt,parts(wt),wt);break}
+  if(!pt.found&&Math.random()<0.35){pt.found=true;addMemory(cr,'大切な場所：'+pt.name,wt);add('discovery',cr.name+'が特殊地点 '+pt.name+'（'+pt.kind+'）を発見した',wt);if(world.visual2)world.visual2.lastDiscovery={region:cr.region,day:parts(wt).day,text:pt.name};if(cr.id==='sora-01')addExperience(cr,'探索','わくわく',pt.name+'を発見した',wt,null);lifeEvent(cr,'discovery',2,'発見：'+pt.name,parts(wt).day);learnPlace(cr,cr.region,parts(wt),wt);if(pt.ruins)ruinsDiscoveryCheck(cr,pt,parts(wt),wt);break}
  }
 }
 var CIV_LABELS=['集落','住居群','道具','農耕','交易','知識の継承'];
@@ -923,6 +923,8 @@ function dailyLiving(p,wt){
  for(i=0;i<world.life.length;i++){var cr=world.life[i];if(cr.alive===false)continue;r=world.regions[cr.region];
   if((r.food<22||r.waterLevel<15)&&cr.hunger>45&&Math.random()<0.35){
    var best=-1,bf=-1;for(var j=0;j<world.regions.length;j++){var r2=world.regions[j];if(j!==cr.region&&r2.discovered&&r2.food>bf&&r2.danger<70&&!(cr.avoid&&cr.avoid[j]>p.day&&cr.hunger<85)){bf=r2.food;best=j}}
+   var kst=settlementOf(cr);if(kst&&kst.placeKnow&&kst.placeKnow.length){var kb=-1,kbf=-1;for(var kj=0;kj<kst.placeKnow.length;kj++){var kri=kst.placeKnow[kj].region,kr2=world.regions[kri];if(kr2&&kri!==cr.region&&kr2.discovered&&kr2.food>kbf&&kr2.danger<70&&!(cr.avoid&&cr.avoid[kri]>p.day&&cr.hunger<85)){kbf=kr2.food;kb=kri}}
+    if(kb>=0&&kbf>45){best=kb;bf=kbf}}
    if(best>=0&&bf>45){var from=cr.region;cr.region=best;cr.home=best;logLife(cr,world.regions[from].name+'の食料が減ったため、'+world.regions[best].name+'へ移住した',wt);arriveRegion(cr,wt);if(cr.id==='sora-01')addMemory(cr,'食料を求めて移住した：'+world.regions[best].name,wt);fx('mig'+cr.id,'因果：食料不足のため'+cr.name+'が'+world.regions[best].name+'へ移住した',10)}
   }
  }
@@ -1205,7 +1207,11 @@ function dailyCivLife(p,wt){
  });
  ruinList.forEach(function(rl){var st=rl.st,r=world.regions[st.region];if(!r.points)r.points=[];
   var gl='',gs='◯△◇☆⌒∴∵';for(var gi=0;gi<6;gi++)gl+=gs.charAt(idHash(st.id+gi)%gs.length);
-  r.points.push({kind:'遺跡の入口',name:st.name+'の跡',found:false,ruins:{name:st.name+'の跡',glyphs:gl,decline:rl.why+'放棄された集落。文化「'+(st.culture?st.culture.name:'')+'」の営みがここにあった',study:0,lore:[],techTier:JSON.parse(JSON.stringify(st.techTier||{})),fromSettlement:st.id,foundedDay:st.foundedDay||0,abandonedDay:p.day}});
+  var newRuins={name:st.name+'の跡',glyphs:gl,decline:rl.why+'放棄された集落。文化「'+(st.culture?st.culture.name:'')+'」の営みがここにあった',study:0,lore:[],techTier:JSON.parse(JSON.stringify(st.techTier||{})),fromSettlement:st.id,foundedDay:st.foundedDay||0,abandonedDay:p.day};
+  /* 場所の知識の運命（Ver.1.7 PHASE C）：受け継がれた知識は遺跡の伝承に残り、受け継がれなかった知識は失われる */
+  if(st.placeKnow&&st.placeKnow.length){var lostK=0;st.placeKnow.forEach(function(k){if(k.gens>=1)newRuins.lore.push(st.name+'の人々は、'+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'を知っていた（'+k.by+'の発見）');else lostK++});
+   if(lostK)world.newsExtra.push({wt:wt,text:'失われた知識：'+st.name+'の放棄で、受け継がれなかった知識が '+lostK+' 件失われた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+  r.points.push({kind:'遺跡の入口',name:st.name+'の跡',found:false,ruins:newRuins});
   world.settlements=world.settlements.filter(function(x){return x!==st});
   var ce=[];for(var ci=world.chronicle.length-1;ci>=0;ci--){var ce0=world.chronicle[ci];if(ce0.text&&ce0.text.indexOf(st.name)===0&&ce0.text.indexOf('規模を縮小した')>0){ce.push(ce0.id);break}}
   add('culture',st.name+'は'+rl.why+'放棄された。跡地は遺跡として残る',wt,null,null,{description:rl.why+'集落が放棄された',targetIds:[st.id],causeEventIds:ce});
@@ -1499,8 +1505,21 @@ function dailyCivilization(p,wt){
  civMigrationDaily(p,wt);
  if(p.day%7===0)civSphereCheck(p,wt);
  if(p.day%7===0)civCoordCheck(p,wt);
+ if(p.day%7===0)knowledgeWeekly(p,wt);
  civDailyV14(p,wt);
 }
+/* 場所の知識（Ver.1.7 PHASE C）：発見した場所の知識が集落に伝わり、世代を超えて残り、時に失われる */
+var KNOW_JP={water:'水場',food:'実りの土地',safe:'安全な土地'};
+function knowKindOf(r){if(r.terrain==='湖'||r.terrain==='河川'||r.terrain==='海岸'||r.terrain==='地下湖'||(r.waterLevel||0)>=75)return 'water';if((r.food||0)>=60)return 'food';if((r.danger||0)<=25)return 'safe';return null}
+function settlementOf(cr){var st=null;world.settlements.forEach(function(s2){if(s2.region===cr.home)st=s2});return st}
+function learnPlace(cr,regionIdx,p,wt){var r=world.regions[regionIdx];if(!r)return;var kind=knowKindOf(r);if(!kind)return;var st=settlementOf(cr);if(!st)return;civEnsure(st);for(var i=0;i<st.placeKnow.length;i++)if(st.placeKnow[i].region===regionIdx&&st.placeKnow[i].kind===kind)return;
+ st.placeKnow.push({kind:kind,region:regionIdx,by:cr.name,byId:cr.id,day:p.day,gens:0,handed:false,lastGenDay:p.day});
+ add('inheritance',cr.name+'が見つけた'+r.name+'の'+KNOW_JP[kind]+'の知識が、'+st.name+'に伝えられた',wt,cr.id,null,{description:'発見した場所の知識が集団に共有された',targetIds:[cr.id]});
+ logLife(cr,'見つけた場所のことを'+st.name+'の仲間に伝えた',wt)}
+function knowledgeWeekly(p,wt){world.settlements.forEach(function(st){civEnsure(st);if(!st.placeKnow.length)return;var resN=0;world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)resN++});if(!resN)return;
+ st.placeKnow.forEach(function(k){var dnr=findLife(k.byId);
+  if(!k.handed&&dnr&&dnr.alive===false){k.handed=true;k.gens=Math.max(1,k.gens);k.lastGenDay=p.day;add('inheritance',k.by+'が見つけた'+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'の知識は、'+st.name+'で次の世代に受け継がれている',wt,k.byId,null,{description:'発見者の死後も知識が集落に残った',targetIds:[k.byId]})}
+  else if(k.handed&&p.day-(k.lastGenDay||k.day)>=150){k.gens++;k.lastGenDay=p.day}})})}
 /* まとめ役（Ver.0.6 PHASE K）：任命ではなく、完成させた建物の実績から自然と頼られる存在を記録する */
 function civCoordCheck(p,wt){
  world.settlements.forEach(function(st){civEnsure(st);
@@ -1919,6 +1938,7 @@ function dailyTransit(p,wt){
    logLife(cr,'遠征の末、未知の地域 '+r.name+'（'+r.terrain+'）を発見した',wt);
    addMemory(cr,'初めて見た景色：'+r.name+'（'+r.terrain+'）',wt);
    add('discovery',cr.name+'が遠征の末、新しい地域 '+r.name+'（'+r.terrain+'）を発見した（'+world.regions[tr.from].name+'から到達）',wt,cr.id,null,{description:'未知の地域への遠征による発見',targetIds:[cr.id]});
+   learnPlace(cr,dest,p,wt);
    bumpTrait(cr,'curiosity',wt);if(cr.id==='sora-01')world.lastDiscoveryDay=p.day;
    lifeEvent(cr,'discovery',3,'遠征の末、新しい地域を発見した：'+r.name+'（'+r.terrain+'）',p.day);
   }else logLife(cr,world.regions[dest].name+'へ到着した',wt);
@@ -3650,6 +3670,7 @@ function drawTown(){
    line(el,'言語の段階：'+langStageOf(st)+'（言語ID：'+langIdOf(st)+'）','dim');
   var dwN=(st.culture&&st.culture.words)?st.culture.words.filter(function(w){return w.dialectOf}):[];if(dwN.length)line(el,'方言：'+dwN.length+'語が生まれている（例：'+dwN[dwN.length-1].dialectOf+' → '+dwN[dwN.length-1].w+'）','dim');
   if(st.coordinator)line(el,'まとめ役：'+st.coordinator.name+'（完成させた建物 '+st.coordinator.builds+'棟の実績から、頼られている）','dim');
+  if(st.placeKnow&&st.placeKnow.length)line(el,'受け継がれる知識：'+st.placeKnow.map(function(k){return (k.gens>=2?'伝承 ― ':'')+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'（'+k.by+'の発見'+(k.gens?'／'+k.gens+'世代に継承':'')+'）'}).join(' ／ '),'dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
   var ulF=unlockList(st);line(el,'見た目の進化：'+(ulF.length?ulF.join('・'):'まだ素朴な姿（技術が育つと解放される）'),'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
@@ -3942,6 +3963,7 @@ function civEnsure(st){
  if(!isNum(st.foodStock))st.foodStock=50;
  if(!isNum(st.materials))st.materials=20;
  if(!isNum(st.knowledge))st.knowledge=0;
+ if(!st.placeKnow)st.placeKnow=[];
  if(!isNum(st.energy))st.energy=0;
  if(!isNum(st.recoveries))st.recoveries=0;
  if(!st.tech)st.tech={arch:0,farm:0,tool:0,art:0,record:0};
@@ -4488,6 +4510,7 @@ function deepTown(body,title,si){
  var dots='';for(var di=0;di<Math.min(15,res.length);di++)dots+='●';
  line(body,'住民：'+res.length+'体 '+dots);
  res.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name,'life',c.id)});
+ if(st.placeKnow&&st.placeKnow.length){line(body,'― 受け継がれる知識 ―');st.placeKnow.forEach(function(k){line(body,(k.gens>=2?'伝承：':'知識：')+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+' ― 発見者 '+k.by+'（世界第'+k.day+'日）'+(k.gens?(' ／ '+k.gens+'世代に継承'):' ／ まだ発見者の世代'),k.gens>=2?'':'dim');var db=findLife(k.byId);if(db)deepBtn(body,'▶ 発見者：'+k.by,'life',k.byId)})}
  if(st.tech){var tl=[];for(var f in TECH_JP)tl.push(TECH_JP[f]+' 段階'+((st.techTier&&st.techTier[f])||0));line(body,'技術 ― '+tl.join(' ／ '))}
  if(st.plan)line(body,'建築中：'+st.plan.fac+'（理由：'+st.plan.need+'）');
  var bl=st.buildings||[];
