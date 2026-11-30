@@ -221,7 +221,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="history">
 <div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div><div id="histSummary"></div>
-<div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
+<div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
 <div id="histFilters"></div><input type="text" id="histKw" placeholder="キーワードで探す"><div class="small" id="histCount"></div>
@@ -2037,7 +2037,14 @@ function draw(){
  var nl=$('newsList');nl.innerHTML='';var cnt=0;
  var t3=0,t2=0;world.chronicle.forEach(function(ce){var tt=impTier(ce);if(tt===3)t3++;else if(tt===2)t2++});
  line(nl,'イベント重要度：★★★ 歴史級 通算'+t3+'件 ／ ★★ 重要 通算'+t2+'件','dim');
- for(var n2=world.chronicle.length-1;n2>=0&&cnt<50;n2--){var e2=world.chronicle[n2];if(IMPORTANT[e2.type]){var tt2=impTier(e2);line(nl,(isNum(e2.wt)?'['+stamp(e2.wt)+'] ':'')+'［'+(NEWS_CAT[e2.type]||'記録')+'］'+impMark(e2)+e2.text+(e2.cause?'（原因：'+e2.cause+'）':''),tt2===3?'imp3':tt2===2?'imp2':undefined);cnt++}}
+ for(var n2=world.chronicle.length-1;n2>=0&&cnt<50;n2--){var e2=world.chronicle[n2];if(IMPORTANT[e2.type]){var tt2=impTier(e2);
+  /* VISUAL REVOLUTION PHASE G：ニュース行に出来事グリフ＋タップで記録の詳細へ */
+  var nrow=document.createElement('div');if(tt2===3)nrow.className='imp3';else if(tt2===2)nrow.className='imp2';
+  nrow.style.cursor='pointer';nrow._hid=e2.id;
+  if(vq()!=='lite'&&nrow.appendChild){var ncv=document.createElement('canvas');ncv.width=15;ncv.height=15;ncv.className='miniPx';ncv.style.verticalAlign='middle';ncv.style.marginRight='5px';nrow.appendChild(ncv);var ncx=ncv.getContext?ncv.getContext('2d'):null;if(ncx)drawGlyph(ncx,0,0,e2.type,3)}
+  var nsp=document.createElement('span');nsp.textContent=(isNum(e2.wt)?'['+stamp(e2.wt)+'] ':'')+'［'+(NEWS_CAT[e2.type]||'記録')+'］'+impMark(e2)+e2.text+(e2.cause?'（原因：'+e2.cause+'）':'');nrow.appendChild(nsp);
+  nrow.onclick=(function(hid){return function(){openDeep('history',hid)}})(e2.id);
+  nl.appendChild(nrow);cnt++}}
  world.newsExtra.slice().reverse().forEach(function(x){line(nl,(isNum(x.wt)?'['+stamp(x.wt)+'] ':'')+x.text)});
  if(!cnt&&!world.newsExtra.length)line(nl,'ニュースはまだありません。');
  /* SPACE */
@@ -4027,6 +4034,10 @@ function drawEraTimeline(){
  function X(wt){return 8+Math.min(272,Math.max(0,wt)/maxWt*272)}
  ctx.fillStyle='#021207';ctx.fillRect(0,0,288,54);
  ctx.fillStyle='#052e16';ctx.fillRect(8,10,272,26);
+ /* 気候の時代の帯（VISUAL REVOLUTION PHASE G）：500日ごとの気候の時代を色で重ねる。時代は eraOf の実データ */
+ var ERA_BAND={'安定期':'rgba(74,222,128,0.05)','温暖期':'rgba(251,146,60,0.13)','湿潤期':'rgba(56,189,248,0.13)','寒冷期':'rgba(147,197,253,0.15)','乾燥期':'rgba(250,204,21,0.10)'};
+ var maxDayG=maxWt/c.dayMs;
+ for(var ek=0;ek*500<maxDayG;ek++){var ex0=X(ek*500*c.dayMs),ex1=X(Math.min(maxDayG,(ek+1)*500)*c.dayMs);if(ex1-ex0<1)continue;ctx.fillStyle=ERA_BAND[eraOf(ek*500).name]||'rgba(74,222,128,0.05)';ctx.fillRect(ex0,10,ex1-ex0,26);if(ex1-ex0>=34){ctx.fillStyle='rgba(229,231,235,0.55)';ctx.font='7px monospace';ctx.fillText(eraOf(ek*500).name,ex0+2,19)}}
  if(histYear>0){ctx.fillStyle='rgba(251,191,36,0.18)';var sx=X((histYear-1)*yearWt);ctx.fillRect(sx,10,X(histYear*yearWt)-sx,26)}
  ctx.strokeStyle='rgba(93,255,122,0.35)';ctx.strokeRect(8.5,10.5,272,26);
  ctx.font='8px monospace';
@@ -4642,7 +4653,8 @@ function deepBuilding(body,title,id){
  var ib=document.createElement('button');ib.textContent='▶ 内部を観測する';ib.onclick=function(){closeDeep();enterInterior(st.region,si,bi)};body.appendChild(ib);
 }
 function deepHistory(body,title,idx){
- var e=world.chronicle[idx];if(!e){title.textContent='歴史観測';line(body,'記録なし');return}
+ if(typeof idx==='string'){var fi=-1;for(var fj=0;fj<world.chronicle.length;fj++)if(world.chronicle[fj].id===idx){fi=fj;break}idx=fi}
+ var e=(typeof idx==='number'&&idx>=0)?world.chronicle[idx]:null;if(!e){title.textContent='歴史観測';line(body,'記録なし');return}
  title.textContent='歴史観測：記録 #'+(idx+1);
  line(body,impMark(e)+'［'+e.type+'］ '+(isNum(e.wt)?stampFull(e.wt):'日付の記録なし'));
  line(body,e.text);
