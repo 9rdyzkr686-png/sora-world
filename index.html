@@ -3167,6 +3167,7 @@ function initV61(w){initV60(w);if(!w.visual6)w.visual6={};w.visual6.foodChain=tr
 function initV60(w){initV59(w);if(!w.visual6)w.visual6={};w.visual6.causeField=true}
 function initV59(w){initV58(w);if(!w.visual6)w.visual6={};w.visual6.integrity=true}
 function drawIntegrity(){var el=$('integrityInfo');if(!el||!world)return;el.innerHTML='';
+ line(el,'【WORLD HEALTH】');
  var sev=0,notes=[];function flag(level,text){if(level>sev)sev=level;notes.push({level:level,text:text})}
  try{
   var ids={},dup=0,i,j;world.life.forEach(function(cr){if(ids[cr.id])dup++;ids[cr.id]=1});
@@ -3216,6 +3217,7 @@ function initV58(w){initV57(w);if(!w.visual6)w.visual6={};w.visual6.impTier=true
 function initV57(w){initV56(w);if(!w.visual6)w.visual6={};w.visual6.absenceSummary=true}
 function initV56(w){initV55(w);if(!w.visual6)w.visual6={};w.visual6.saveInfo=true}
 function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML='';
+ line(el,'【DATA STATUS】');
  var js='';try{js=JSON.stringify(world)}catch(e){}
  var bytes=js.length;try{bytes=unescape(encodeURIComponent(js)).length}catch(e){}
  var logTot=0,arcTot=0;world.life.forEach(function(cr){logTot+=(cr.lifeLog?cr.lifeLog.length:0)+(cr.lifeLogArchive?cr.lifeLogArchive.length:0);arcTot+=(cr.lifeLogArchive?cr.lifeLogArchive.length:0)});
@@ -3230,6 +3232,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  if(STORE.fail)line(el,'⚠ IndexedDBへの書き込み失敗：'+STORE.fail+' 件','dim');
  line(el,'保存検証：'+(STORE.verified?('OK（'+new Date(STORE.verified).toLocaleTimeString()+'）'):'未実施')+(STORE.verifyFail?('／失敗 '+STORE.verifyFail+' 件'):''),'dim');
  if(STORE.mode==='idb')line(el,'書込トランザクション：完了 '+STORE.txOk+' 件'+(STORE.lastTxOk?('／最終完了 '+new Date(STORE.lastTxOk).toLocaleTimeString()):'')+'（完了を確認してから保存成功と数えています）','dim');
+ line(el,'【WORLD STATUS】');
  (function(){var pp=parts(elapsedNow());var pendH=Math.max(0,Math.floor((Date.now()-world.lastSim)/150000));line(el,'時間管理 ― 現在：世界第'+pp.day+'日 ／ 未処理：約'+pendH+'時間（世界時間）'+(world.catchUp?' ／ 遡及処理中':'')+(world.timeHold?' ／ 異常保留中':'')+' ／ 倍率：現実1時間＝世界1日','dim');line(el,'同時観測ガード：'+(TAB_LEADER?'有効（このタブが世界を進行させています）':'有効（他のタブが進行中 ― このタブは観測のみ）'),'dim')})();
  /* LIFE LEGACY H: DATA OBSERVATORY */
  line(el,'【DATA OBSERVATORY】');
@@ -3239,8 +3242,12 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  var bakB=0;try{var rb=get(BAK);if(rb)bakB=unescape(encodeURIComponent(rb)).length}catch(e){}
  line(el,'移行バックアップ：'+kb(bakB)+(bakB?'（容量不足のとき、自動回復のために削除されることがあります）':'（なし）'),'dim');
  if(world.saveRecovered)line(el,'自動回復：これまでに '+world.saveRecovered+' 回、古いバックアップを退かして保存を回復しました','dim');
+ line(el,'【LIFE STATUS】');
  var evTot=0,legN=0,aliveN=0,deadN=0;world.life.forEach(function(cr){evTot+=(cr.lifeEvents?cr.lifeEvents.length:0);if(cr.legacy)legN++;if(cr.alive===false)deadN++;else aliveN++});
  line(el,'個体：'+world.life.length+'体（生存 '+aliveN+' ／ 死亡 '+deadN+'）／ 重要イベント台帳：'+evTot+' 件 ／ 生涯記録：'+legN+' 件');
+ (function(){var bir=0,dea=0;world.chronicle.forEach(function(e){if(e.type==='birth')bir++;if(e.type==='death')dea++});line(el,'累計 ― 誕生：'+bir+' 件 ／ 死亡：'+dea+' 件（歴史記録からの集計）','dim')})();
+ line(el,'【ECOLOGY STATUS】');
+ (function(){var tg={'森林':0,'草原':0,'水域':0,'砂漠':0,'その他':0};world.regions.forEach(function(r){if(r.terrain==='森林')tg['森林']++;else if(r.terrain==='草原')tg['草原']++;else if(r.terrain==='砂漠')tg['砂漠']++;else if(r.terrain==='湖'||r.terrain==='河川'||r.terrain==='地下湖')tg['水域']++;else tg['その他']++});var spN={};world.life.forEach(function(c){if(c.alive!==false)spN[c.species]=1});var spC=0;for(var sk in spN)spC++;line(el,'地域の構成 ― 森林 '+tg['森林']+' ／ 草原 '+tg['草原']+' ／ 水域 '+tg['水域']+' ／ 砂漠 '+tg['砂漠']+' ／ その他 '+tg['その他']+'（全'+world.regions.length+'地域）／ 生存種：'+spC+'種','dim')})();
  var sh=world.sizeHist||[];var rate=0;
  if(sh.length>=2){var f=sh[0],l=sh[sh.length-1];if(l.day>f.day)rate=(l.records-f.records)/(l.day-f.day)}
  if(rate>0){var bpr=bytes/Math.max(1,recordCount());var proj=function(d){return kb(bytes+rate*d*bpr)};
@@ -3256,6 +3263,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  else line(el,'最終バックアップ：記録なし（BACKUPの書き出しで作成できます）','dim');
  line(el,'【PERFORMANCE】');
  line(el,'描画モード：'+vq()+'（設定：'+(world.visualQuality||'auto')+(world.liteMode?'／軽量表示ON':'')+'）','dim');
+ line(el,'LOD（詳細度の段階）：FAR＝MAIN・惑星ビュー ／ NORMAL＝MAP・地域ビュー ／ NEAR＝地域の詳細観測 ／ SPECIAL＝SORA-01の生活空間 ― 現在の段階は描画モードに連動（'+vq()+'）。どの段階でも世界のデータは同一です','dim');
  line(el,'描画時間：約 '+PERF.ms.toFixed(1)+' ms（全画面描画の実測・移動平均）／アニメーション：約 '+PERF.fps+' FPS（実測）','dim');
  var pmem='取得不可（この環境では測れません）';try{if(window.performance&&performance.memory)pmem='約 '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MB（ブラウザ実測）'}catch(e){}
  line(el,'メモリ使用量：'+pmem,'dim');
