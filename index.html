@@ -1493,7 +1493,19 @@ function dailyCivilization(p,wt){
  tradeDaily(p,wt);
  civMigrationDaily(p,wt);
  if(p.day%7===0)civSphereCheck(p,wt);
+ if(p.day%7===0)civCoordCheck(p,wt);
  civDailyV14(p,wt);
+}
+/* まとめ役（Ver.0.6 PHASE K）：任命ではなく、完成させた建物の実績から自然と頼られる存在を記録する */
+function civCoordCheck(p,wt){
+ world.settlements.forEach(function(st){civEnsure(st);
+  var counts={},best=null,bestN=0;
+  (st.buildings||[]).forEach(function(b){if(b.builderId){counts[b.builderId]=(counts[b.builderId]||0)+1;if(counts[b.builderId]>bestN){bestN=counts[b.builderId];best=b.builderId}}});
+  if(best&&bestN>=3){var c=findLife(best);if(!c)return;
+   if(!st.coordinator||st.coordinator.id!==best){var first=!st.coordinator;st.coordinator={id:best,name:c.name,day:p.day,builds:bestN};
+    if(first)add('culture',st.name+'では、建物を'+bestN+'棟完成させてきた'+c.name+'が、まとめ役として頼られるようになった',wt)}
+   else st.coordinator.builds=bestN}
+ });
 }
 function initSpace(w){
  if(w.space&&w.space.planets)return;
@@ -1994,7 +2006,7 @@ function draw(){
   var ev2=spaceEventFor(p.day);
   ['衛星：'+world.space.moonName+'（周期'+world.seed.calendar.moonCycleDays+'日）','現在の月：'+moonName(p.day),'次の満月まで：'+nxFull+'日','恒星：'+world.space.starName+'（'+world.space.starType+'）','今日の宇宙現象：'+(ev2?ev2.text:'なし')].forEach(function(t){line(sd,t)});
   var pl=$('planetList');pl.innerHTML='';
-  world.space.planets.forEach(function(px,pi){var lv=planetLifeNow(px,pi);line(pl,px.name+'：距離 '+px.distance+' / '+px.environment+' / 生命の可能性 '+lv+'% / 観測段階：'+(['未観測','観測中','詳細観測済み'][px.stage||0])+(px.lifeSign?' / ★生命の兆候あり':''));if(lv>=50)line(pl,'★ '+px.name+'：生命の可能性が高まっています（'+lv+'%）')});
+  world.space.planets.forEach(function(px,pi){var lv=planetLifeNow(px,pi);line(pl,px.name+'：距離 '+px.distance+' / '+px.environment+' / 生命の可能性 '+lv+'% / 観測段階：'+(['未観測','観測中','詳細観測済み'][px.stage||0])+(px.lifeSign?' / ★生命の兆候あり':''));line(pl,'　'+planetDesc(px),'dim');if(lv>=50)line(pl,'★ '+px.name+'：生命の可能性が高まっています（'+lv+'%）')});
  }
  /* REPLAY */
  var rp=$('replayList');rp.innerHTML='';
@@ -2104,6 +2116,8 @@ function techDaily(st,p,wt){
   if(tier>(st.techTier[k]||0)){st.techTier[k]=tier;add('culture',st.name+'で'+TECH_JP[k]+'が新しい段階に達した（'+TECH_STAGE[k][tier-1]+'）',wt,null,null,'技術の蓄積：'+TECH_JP[k]+' '+Math.floor(T[k])+'pt に到達')}}
 }
 function langIdOf(st){return 'LG-'+(1000+idHash((st.id||st.name||'')+'lang')%9000)}
+/* 惑星の素性（Ver.0.6 PHASE L）：名前から決定的に導く生成データ。観測の記述であり、歴史の捏造ではない */
+function planetDesc(px){var h=idHash(px.name+'pd');var atm=['薄い大気','穏やかな大気','濃い大気','嵐の大気'][h%4],grv=['低重力','標準的な重力','やや高い重力','高重力'][(h>>2)%4],wat=['水は確認できない','氷として水がある','液体の水がある','表面の多くが海'][(h>>4)%4];return '大気：'+atm+' ／ 重力：'+grv+' ／ 水：'+wat}
 var DRIFT_SYL=['カ','ミ','ソ','ラ','ヌ','ピ','ホ','タ','ル','メ','ア','イ','ウ'];
 function driftWord(w){if(!w||w.length<2)return null;var pos=Math.floor(Math.random()*w.length),ch=w.charAt(pos),rep=ch;
  if(DRIFT_SYL.indexOf(ch)<0)return w+DRIFT_SYL[Math.floor(Math.random()*DRIFT_SYL.length)];
@@ -3585,6 +3599,7 @@ function drawTown(){
   line(el,'文明の個性：'+civTypeOf(st),'dim');
    line(el,'言語の段階：'+langStageOf(st)+'（言語ID：'+langIdOf(st)+'）','dim');
   var dwN=(st.culture&&st.culture.words)?st.culture.words.filter(function(w){return w.dialectOf}):[];if(dwN.length)line(el,'方言：'+dwN.length+'語が生まれている（例：'+dwN[dwN.length-1].dialectOf+' → '+dwN[dwN.length-1].w+'）','dim');
+  if(st.coordinator)line(el,'まとめ役：'+st.coordinator.name+'（完成させた建物 '+st.coordinator.builds+'棟の実績から、頼られている）','dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
   var ulF=unlockList(st);line(el,'見た目の進化：'+(ulF.length?ulF.join('・'):'まだ素朴な姿（技術が育つと解放される）'),'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
@@ -3960,7 +3975,22 @@ function drawCivV14(){
  var uc=$('univChron');
  if(uc){uc.innerHTML='';var ucc=0;for(var ui2=world.chronicle.length-1;ui2>=0&&ucc<15;ui2--){var ue=world.chronicle[ui2];if(ue.text.indexOf('惑星')>=0||ue.text.indexOf('生命の兆候')>=0){line(uc,(isNum(ue.wt)?'['+stamp(ue.wt)+'] ':'')+ue.text);ucc++}}if(!ucc)line(uc,'宇宙の記録はまだありません。他の惑星の観測が進むと、ここに残ります。')}
  var ch=$('civHist');
- if(ch){ch.innerHTML='';var cnt=0;
+ if(ch){ch.innerHTML='';
+  /* 時代区分（Ver.0.6 PHASE M）：実在の節目だけから時代を区切る（表示専用・推測なし） */
+  var ms=[{day:0,label:'世界の始まり'}];
+  var fSet=null;world.settlements.forEach(function(st){if(isNum(st.foundedDay)&&(fSet===null||st.foundedDay<fSet))fSet=st.foundedDay});
+  world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.ruins&&pt.ruins.fromSettlement&&isNum(pt.ruins.foundedDay)&&(fSet===null||pt.ruins.foundedDay<fSet))fSet=pt.ruins.foundedDay})});
+  if(fSet!==null)ms.push({day:fSet,label:'最初の集落の成立'});
+  var fRoute=null;for(var rk2 in (world.civRel||{})){var rr2=world.civRel[rk2];if(rr2.routeDay&&(fRoute===null||rr2.routeDay<fRoute))fRoute=rr2.routeDay}
+  if(fRoute!==null)ms.push({day:fRoute,label:'最初の交易路'});
+  var fFar=null;world.regions.forEach(function(r){if(r.far&&r.foundDay&&(fFar===null||r.foundDay<fFar))fFar=r.foundDay});
+  if(fFar!==null)ms.push({day:fFar,label:'彼方の島への到達'});
+  for(var ei=0;ei<world.chronicle.length;ei++){if(world.chronicle[ei].type==='extinction'){ms.push({day:Math.floor((world.chronicle[ei].wt||0)/3600000),label:'最初の絶滅の記録'});break}}
+  ms.sort(function(a,b){return a.day-b.day});
+  line(ch,'― 時代区分 ―','good');
+  var curDayM=Math.floor(elapsedNow()/3600000);
+  ms.forEach(function(m2,mi){var to=mi<ms.length-1?('第'+ms[mi+1].day+'日'):('第'+curDayM+'日（現在）');line(ch,'第'+(mi+1)+'期：世界第'+m2.day+'日〜'+to+' ― '+m2.label,'dim')});
+  var cnt=0;
   for(var i=world.chronicle.length-1;i>=0&&cnt<30;i--){var e=world.chronicle[i];
    if(e.type==='culture'||e.type==='disaster'){line(ch,(isNum(e.wt)?'['+stamp(e.wt)+'] ':'')+e.text);cnt++}}
   if(!cnt)line(ch,'文明の歴史はまだ始まっていません。');
