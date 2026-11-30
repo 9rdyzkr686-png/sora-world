@@ -165,7 +165,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="map">
 <div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
-<div class="panel" id="mapPanel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" width="288" height="192"></canvas><div id="mapCamBar"><button id="mapFitBtn">全体表示</button><button id="mapFillBtn">画面いっぱい</button><button id="mapSoraBtn">SORAへ</button><button id="mapFollowBtn">追跡：OFF</button><button id="obsFocusBtn">フォーカス：NORMAL</button><span id="mapZoomInfo" class="small"></span></div><div id="mapLifePanel"></div><div id="camBar" class="row"></div><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">ドラッグで移動、ピンチ／ホイールで拡大、ダブルタップで段階拡大。タップで地域の詳細、拡大時は個体の点もタップできます。☾=SORA / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
+<div class="panel" id="mapPanel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" width="288" height="192"></canvas><div id="mapCamBar"><button id="mapFitBtn">全体表示</button><button id="mapFillBtn">画面いっぱい</button><button id="mapSoraBtn">SORAへ</button><button id="mapFollowBtn">追跡：OFF</button><button id="obsFocusBtn">フォーカス：NORMAL</button><span id="mapZoomInfo" class="small"></span></div><div id="mapLifePanel"></div><div id="camBar" class="row"></div><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button><button class="mapModeBtn" data-m="TRAILS">TRAILS 生活圏</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">ドラッグで移動、ピンチ／ホイールで拡大、ダブルタップで段階拡大。タップで地域の詳細、拡大時は個体の点もタップできます。☾=SORA / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><canvas id="regionPx" class="bigcv" width="288" height="288"></canvas><div class="row"><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORAの地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
 <div class="panel"><h2>PLANET MAP / 地域・探索</h2><div id="mapList"></div></div>
@@ -233,6 +233,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="history">
 <div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div><div id="histSummary"></div>
+<div class="panel"><h2>OBSERVER JOURNAL / 観測日誌</h2><div class="small">年代記の実記録から日ごとに自動で綴る観測メモ。重要な記録を優先して載せ、残りは件数で示します（文章の創作はしません）。</div><div id="journalBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -2577,7 +2578,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText())}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2589,14 +2590,33 @@ function drawInfoExtras(){
 var SPACE_VIEW=0;
 var TH_LAST={};
 function thSet(id,txt){var el=$('thSt-'+id);if(el&&TH_LAST[id]!==txt){TH_LAST[id]=txt;el.textContent=txt}}
+/* OBSERVER JOURNAL：年代記の実記録を日ごとに束ね、重要度（impTier）の高い順に最大3件＋残件数で示す。文章は作らない */
+var JOURNAL_SIG='';
+function drawJournal(){
+ var el=$('journalBody');if(!el||!world||!world.chronicle||!world.seed||!world.seed.calendar)return;
+ var p=parts(elapsedNow()),sig=world.chronicle.length+':'+p.day;
+ if(JOURNAL_SIG===sig)return;JOURNAL_SIG=sig;
+ el.innerHTML='';
+ var dm=world.seed.calendar.dayMs,byDay={};
+ world.chronicle.forEach(function(e){if(!isNum(e.wt))return;var d=Math.floor(e.wt/dm);if(!byDay[d])byDay[d]=[];byDay[d].push(e)});
+ var days=Object.keys(byDay).map(Number).sort(function(a,b){return b-a}).slice(0,10);
+ if(!days.length){line(el,'まだ記録がありません。','dim');return}
+ days.forEach(function(d){
+  var es=byDay[d].slice().sort(function(a,b){return impTier(b)-impTier(a)});
+  line(el,'■ '+stamp(d*dm)+'（世界第'+d+'日） ― '+es.length+' 件の記録','');
+  es.slice(0,3).forEach(function(e){line(el,'・'+e.text,'dim')});
+  if(es.length>3)line(el,'　ほか '+(es.length-3)+' 件','dim');
+ });
+}
 function drawTabHeads(){
  if(!world||!world.life)return;
  var p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx);
+ var pT=parts(elapsedNow()+world.seed.calendar.dayMs),wxT=weatherFor(pT.day,pT.seasonIdx); /* 明日の天気は weatherFor の決定性からそのまま予報できる */
  var base='観測状態： LIVE / 世界第'+p.day+'日 '+p.season+' '+wx;
  var aliveN=world.life.filter(function(c){return c.alive}).length;
- if(secActive('main'))thSet('main',base+' / 生命 '+aliveN+' 体');
+ if(secActive('main'))thSet('main',base+' / 生命 '+aliveN+' 体 / 明日の予報 '+wxT);
  if(secActive('planetsec'))thSet('planetsec',base);
- if(secActive('map'))thSet('map',base+' / 発見地域 '+world.regions.filter(function(r){return r.discovered}).length+' / '+world.regions.length);
+ if(secActive('map'))thSet('map',base+' / 発見地域 '+world.regions.filter(function(r){return r.discovered}).length+' / '+world.regions.length+' / 明日の予報 '+wxT);
  if(secActive('town'))thSet('town',base+' / 集落 '+(world.settlements?world.settlements.length:0)+' 件');
  if(secActive('life'))thSet('life',base+' / 生命 '+aliveN+' 体');
  if(secActive('sora')){var so=findLife('sora-01');if(so)thSet('sora','観測対象： SORA-01 / 現在地 '+((world.regions[so.region]||{}).name||'不明')+' / '+base)}
@@ -3931,6 +3951,16 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   try{dctx.imageSmoothingEnabled=false}catch(e){}
   dctx.clearRect(0,0,288,288);dctx.drawImage(regionOff,RCAM.x,RCAM.y,vw2,vh2,0,0,288,288)}}
 }
+/* TOWN 住民の位置：家の前を基点に、個体ごとの位相でゆっくり行き来する（観測表示のみ・決定性あり）。睡眠中は家の前に留まる */
+function townLifePos(cr,i2,st){
+ var bl=(st&&st.buildings)||[];
+ var ax=30+(i2%6)*44,ay=128;
+ if(bl.length){var bi2=i2%bl.length;ax=10+(bi2%4)*70+16;ay=(bi2<4?16:100)+34}
+ if(cr.state==='睡眠中')return {x:ax,y:ay};
+ var sd=idHash(cr.id+'tw'),ph=pxFrame*0.016*(1+(sd%3)*0.22);
+ var x=ax+Math.round(13*Math.sin(ph+sd%10)),y=ay+Math.round(5*Math.sin(ph*0.83+sd%7));
+ return {x:Math.max(2,Math.min(279,x)),y:Math.max(40,Math.min(158,y))};
+}
 function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=world.regions[st.region];if(!r)return;
  var terr=r.terrain,pal=PX_TER[terr]||PX_TER['草原'],pp=parts(elapsedNow()),night=(pp.h<6||pp.h>=19),i;
  ctx.fillStyle=pal[0];ctx.fillRect(0,0,288,168);
@@ -3953,7 +3983,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   if(TT2.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(282,40,2,24);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(272,40,10,7);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(272,40,10,2)}
   if(TT2.record>=1){ctx.fillStyle='#92400e';ctx.fillRect(3,72,2,14);ctx.fillStyle='#d6a860';ctx.fillRect(0,70,9,6);ctx.fillStyle='#451a03';ctx.fillRect(2,74,2,1);ctx.fillRect(5,74,2,1)}
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
- res.slice(0,12).forEach(function(cr,i2){var x=8+i2*23,y=87,sora=isSoraCr(cr);pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}});
+ res.slice(0,12).forEach(function(cr,i2){var pp2=townLifePos(cr,i2,st),x=pp2.x,y=pp2.y,sora=isSoraCr(cr);pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}drawActionIcon(ctx,cr,x+3,y-8,0.62)});
 }
 function drawTown(){
  var el=$('townBody');if(!el||!world)return;el.innerHTML='';
@@ -4270,7 +4300,7 @@ function townTap(pt){
  var rect=cv.getBoundingClientRect();var v=townViewOf(cv);
  var wx=((pt.clientX-rect.left)*v.k-v.ox)/v.s,wy=((pt.clientY-rect.top)*v.k-v.oy)/v.s;
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
- for(var i=0;i<Math.min(12,res.length);i++){var x=8+i*23,y=87;if(wx>=x-2&&wx<=x+9&&wy>=y-3&&wy<=y+9){TOWN_CAM.life=res[i].id;drawTownLifePanel();return}}
+ for(var i=0;i<Math.min(12,res.length);i++){var tp9=townLifePos(res[i],i,st),x=tp9.x,y=tp9.y;if(wx>=x-2&&wx<=x+9&&wy>=y-3&&wy<=y+9){TOWN_CAM.life=res[i].id;drawTownLifePanel();return}}
  TOWN_CAM.life=null;drawTownLifePanel();
 }
 function initTownCam(){
@@ -4322,7 +4352,7 @@ function initPxCam(cv){
 }
 /* MAP観察モード（VISUAL REVOLUTION PHASE C）：すべて実データの重畳表示。世界のデータは変えない */
 var MAP_MODE='NORMAL';
-var MAP_MODES=['NORMAL','TERRAIN','CLIMATE','ECOLOGY','POPULATION','CIVILIZATION','DISASTER'];
+var MAP_MODES=['NORMAL','TERRAIN','CLIMATE','ECOLOGY','POPULATION','CIVILIZATION','DISASTER','TRAILS'];
 /* SMART LIFE Slice 5：OBSERVATION FOCUS（セッション限定。シミュレーションには一切影響しない）
    NORMAL＝通常／BEHAVIOR＝全個体の行動アイコン／SOCIAL＝交流のつながり／INDIVIDUAL＝注目個体（未選択時はSORA）
    ECOLOGY は既存の MAP 観察モード ECOLOGY が担う */
@@ -4364,6 +4394,12 @@ function drawMapModeOverlay(ctx){
   var disByReg={};(world.disasters||[]).forEach(function(d){disByReg[d.region]=(disByReg[d.region]||0)+1});
   world.regions.forEach(function(r,ri){var n=disByReg[ri]||0;if(!n)return;var c=mapCellXY(ri);drawGlyph(ctx,c.x+3,c.y+1,'disaster',1);for(var pi=0;pi<Math.min(4,n);pi++){ctx.fillStyle='#fb923c';ctx.fillRect(c.x+1+pi*3,c.y+15,2,2)}});
   if(info)info.textContent='観察モード：DISASTER ― 災害の記録がある地域（災害グリフ＋回数ピップ）。記録は年代記と一致します';
+ }else if(MAP_MODE==='TRAILS'){
+  var visits={};world.life.forEach(function(cr){var tr=cr.trail||[];for(var ti=0;ti<tr.length;ti++)visits[tr[ti].r]=(visits[tr[ti].r]||0)+1});
+  world.regions.forEach(function(r,ri){var n=visits[ri]||0;if(!n)return;var c=mapCellXY(ri);ctx.fillStyle='rgba(251,191,36,'+Math.min(0.5,0.10+n*0.03).toFixed(2)+')';ctx.fillRect(c.x,c.y,11,18);ctx.fillStyle='#fde047';var rad=Math.min(3,1+n*0.2);ctx.fillRect(c.x+5-rad/2,c.y+8-rad/2,rad,rad)});
+  var segs=0;ctx.lineWidth=1;
+  world.life.forEach(function(cr){if(segs>=800)return;var tr=cr.trail||[];if(tr.length<2)return;ctx.strokeStyle=PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0';ctx.globalAlpha=0.30;ctx.beginPath();for(var ti=0;ti<tr.length;ti++){var cc=mapCellXY(tr[ti].r);if(!cc)continue;var px2=cc.x+5.5,py2=cc.y+9;if(ti===0)ctx.moveTo(px2,py2);else ctx.lineTo(px2,py2)}ctx.stroke();ctx.globalAlpha=1;segs+=tr.length-1});
+  if(info)info.textContent='観察モード：TRAILS 生活圏 ― 全個体の足跡（地域間移動の記録）の重なり。色の線＝種ごとの移動経路、黄の濃さと点＝滞在の多さ。足跡は日々蓄積するので、経つほど濃くなります';
  }
 }
 function mapTap(ev){
