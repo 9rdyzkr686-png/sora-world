@@ -4431,16 +4431,22 @@ function deepRegion(body,title,idx){
  if(r.foundDay){var fnd=r.foundBy?findLife(r.foundBy):null;line(body,'発見：世界第'+r.foundDay+'日'+(fnd?' ／ 発見者：'+fnd.name:'')+(isNum(r.foundFrom)&&world.regions[r.foundFrom]?' ／ 経路：'+world.regions[r.foundFrom].name+'から到達':''))}
  else line(body,'発見：記録なし（記録開始前に発見された地域）','dim');
  var p=parts(elapsedNow());
- line(body,'地形：'+r.terrain+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
+ line(body,'地形：'+r.terrain+' ／ 標高（平均）：'+regionElevAvg(idx,r.terrain).toFixed(1)+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
  line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0)); (r.geoHist||[]).forEach(function(g){line(body,'地形の変化：世界第'+g.day+'日、'+g.from+'から'+g.to+'へ','dim')});
  var nbs=neighborsOf(idx);if(nbs.length)line(body,'隣接地域：'+nbs.map(function(nb){var nr=world.regions[nb.idx];return nr.discovered?nr.name+'（'+nr.terrain+'）':'未発見の地域'}).join(' ・ '),'dim');
  (world.disasters||[]).filter(function(d){return d.region===idx}).slice(-3).forEach(function(d){var ec=d.envChange?('（植生'+(d.envChange.veg>0?'+':'')+d.envChange.veg+'・水位'+(d.envChange.water>0?'+':'')+d.envChange.water+'・食料'+(d.envChange.food>0?'+':'')+d.envChange.food+'）'):'';var rc=d.recovery&&d.recovery.stage>=2?' ― 回復が記録されている':d.recovery&&d.recovery.stage===1?' ― 回復の途中':'';line(body,'災害の記録：世界第'+d.day+'日 '+d.type+ec+rc,'dim')});
  var here=[];world.life.forEach(function(c){if(c.alive!==false&&c.region===idx)here.push(c)});
- if(here.length){line(body,'― ここにいる生命 ―');here.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name+'（'+c.species+'）','life',c.id)})}
+ if(here.length){line(body,'― ここにいる生命：'+here.length+'体 ―');here.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name+'（'+c.species+'）','life',c.id)});if(here.length>6)line(body,'…他'+(here.length-6)+'体','dim')}
  else line(body,'いま、この地域に生命はいません。','dim');
- world.settlements.forEach(function(st,si){if(st.region===idx)deepBtn(body,'▶ 集落：'+st.name,'town',si)});
- (r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){var ru=pt.ruins;line(body,'遺跡：'+(ru.name||pt.name)+' ／ 研究 '+(ru.study||0)+'%'+(ru.flagship?' ／ ★歴史的発見':''));
+ var stHere=[];world.settlements.forEach(function(st,si){if(st.region===idx)stHere.push(si)});
+ if(stHere.length){stHere.forEach(function(si){deepBtn(body,'▶ 集落：'+world.settlements[si].name,'town',si)});
+  var tb=document.createElement('button');tb.textContent='▶ TOWNタブで集落を見る';tb.onclick=function(){closeDeep();var nb=document.querySelectorAll('#nav button');for(var i2=0;i2<nb.length;i2++){if(nb[i2].getAttribute('data-s')==='town')nb[i2].click()}};body.appendChild(tb)}
+ else line(body,'集落：なし','dim');
+ var ruinFound=false;
+ (r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){ruinFound=true;var ru=pt.ruins;line(body,'遺跡：'+(ru.name||pt.name)+' ／ 研究 '+(ru.study||0)+'%'+(ru.flagship?' ／ ★歴史的発見':''));
   if(ru.foundBy){var fb=findLife(ru.foundBy);if(fb)deepBtn(body,'▶ 発見者：'+fb.name,'life',ru.foundBy)}}});
+ if(!ruinFound)line(body,'遺跡：発見された遺跡はありません','dim');
+ var mb=document.createElement('button');mb.textContent='▶ MAP／地域ビューでこの地域を見る';mb.onclick=function(){REGION_VIEW=idx;REGION_FOLLOW=false;closeDeep();var nb2=document.querySelectorAll('#nav button');for(var i3=0;i3<nb2.length;i3++){if(nb2[i3].getAttribute('data-s')==='map')nb2[i3].click()}drawRegionView()};body.appendChild(mb);
  if(r.disHist){var dk=[];for(var k2 in r.disHist)if(r.disHist[k2]>0)dk.push(k2+'×'+r.disHist[k2]);if(dk.length)line(body,'災害履歴：'+dk.join('、'))}
 }
 function deepTown(body,title,si){
