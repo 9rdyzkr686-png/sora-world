@@ -1317,6 +1317,18 @@ function rescueDaily(p,wt){
    else logLife(dc,nurse.c.name+'に看護されている',wt)}
  });
 }
+/* 災害からの回復（6-D）：被災地の植生が戻るにつれて、災害記録に回復の段階を残す */
+function disasterRecoveryDaily(p,wt){
+ if(!world.disasters||!world.disasters.length)return;
+ for(var di=0;di<world.disasters.length;di++){var d=world.disasters[di];
+  if(!d.recovery||d.recovery.stage>=2||p.day-d.day<7)continue;
+  var r=world.regions[d.region];if(!r)continue;
+  var veg=Math.round(r.vegetation||0);
+  if(d.recovery.stage===0&&veg>=d.recovery.vegAtHit+6){d.recovery.stage=1;d.recovery.stage1Day=p.day}
+  if(d.recovery.stage===1&&(veg>=d.recovery.vegAtHit+14||(d.recovery.stage1Day&&p.day-d.recovery.stage1Day>=45&&veg>d.recovery.vegAtHit))){d.recovery.stage=2;d.recovery.stage2Day=p.day;
+   add('nature',r.name+'の'+d.type+'の跡に、緑が戻りつつある（世界第'+d.day+'日の災害から回復）',wt,null,null,{description:'災害で傷ついた土地の自然回復',targetIds:[]})}
+ }
+}
 function dailyRuins(p,wt){
  world.regions.forEach(function(r,ri2){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found)return;
   var best=null;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri2){if(c.id==='sora-01')best=c;else if(!best||best.id!=='sora-01')if(!best||(c.personality.curiosity||0)>(best.personality.curiosity||0))best=c}});
@@ -1580,10 +1592,13 @@ function dailyEcosystem(p,wt){
  var drng=makeRng((world.seed.terrainSeed+p.day*7919)>>>0);
  if(drng()<0.02&&p.day-world.lastDisasterDay>=10){
   var ri2=Math.floor(drng()*world.regions.length),reg=world.regions[ri2];
-  var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸')?'洪水':reg.terrain==='砂漠'?'干ばつ':'嵐';
-  reg.vegetation=clamp(reg.vegetation-20,0,100);
-  if(dtype==='洪水')reg.waterLevel=clamp(reg.waterLevel+25,0,100);
-  if(dtype==='干ばつ')reg.waterLevel=clamp(reg.waterLevel-25,0,100);
+  var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地')?'洪水':reg.terrain==='砂漠'?'干ばつ':reg.terrain==='山脈'?'土砂崩れ':reg.terrain==='雪原'?'猛吹雪':reg.terrain==='森林'?'山火事':reg.terrain==='洞窟'?'落盤':reg.terrain==='草原'?'落雷':'嵐';
+  var envB={veg:Math.round(reg.vegetation),water:Math.round(reg.waterLevel),food:Math.round(reg.food||0)};
+  var EFF={'火山活動':[-30,-10],'洪水':[-15,30],'干ばつ':[-25,-30],'嵐':[-12,0],'土砂崩れ':[-20,0],'猛吹雪':[-8,5],'山火事':[-35,0],'落雷':[-10,0],'落盤':[-5,0]}[dtype]||[-15,0];
+  reg.vegetation=clamp(reg.vegetation+EFF[0],0,100);
+  reg.waterLevel=clamp(reg.waterLevel+EFF[1],0,100);
+  reg.food=clamp((reg.food||0)+Math.round(EFF[0]*0.5),0,100);
+  var envChange={veg:Math.round(reg.vegetation)-envB.veg,water:Math.round(reg.waterLevel)-envB.water,food:Math.round(reg.food||0)-envB.food};
   world.lastDisasterDay=p.day;world.lastDisasterRegion=ri2;world.lastDisasterType=dtype;if(!reg.disHist)reg.disHist={};reg.disHist[dtype]=(reg.disHist[dtype]||0)+1;
   var inten=0.7+drng()*0.6,disId='dis-'+p.day+'-'+ri2;
   var resList=world.life.filter(function(c){return c.alive!==false&&c.region===ri2});
@@ -1606,7 +1621,11 @@ function dailyEcosystem(p,wt){
    if(dc.id==='sora-01'&&dc.lastFleeMemDay!==p.day){dc.lastFleeMemDay=p.day;addMemory(dc,'危険から逃れた：'+reg.name+'の'+dtype,wt)}
   });
   if(!world.disasters)world.disasters=[];
-  world.disasters.push({id:disId,type:dtype,day:p.day,region:ri2,terrain:reg.terrain,cause:'惑星の自然変動（地形：'+reg.terrain+'）',intensity:Math.round(inten*100)/100,affected:affected});
+  world.disasters.push({id:disId,type:dtype,day:p.day,region:ri2,terrain:reg.terrain,cause:'惑星の自然変動（地形：'+reg.terrain+'）',intensity:Math.round(inten*100)/100,affected:affected,envChange:envChange,recovery:{stage:0,vegAtHit:Math.round(reg.vegetation)}});
+  /* 集落への被害（6-C）：その地域の集落は備蓄を失う。放棄に至るかは既存の食料不足の仕組みが決める */
+  var hitSts=world.settlements.filter(function(s){return s.region===ri2});
+  if(hitSts.length){var drec2=world.disasters[world.disasters.length-1];drec2.settlements=[];
+   hitSts.forEach(function(s){civEnsure(s);var loss=Math.min(Math.round(s.foodStock||0),Math.round(10*inten));if(loss>0){s.foodStock-=loss;drec2.settlements.push({name:s.name,foodLoss:loss});world.newsExtra.push({wt:wt,text:'災害の被害：'+s.name+'の備蓄食料が失われた（−'+loss+'）'});while(world.newsExtra.length>20)world.newsExtra.shift()}})}
   var dsum=resList.length?('（その場にいた'+resList.length+'体：無傷'+nSafe+'・軽傷'+nLight+'・重傷'+nHeavy+(nDead?('・死亡'+nDead):'')+'）'):'';
   add('disaster',reg.name+'で'+dtype+'が発生した'+dsum,wt,null,null,{description:'惑星の自然変動（地形：'+reg.terrain+'）',targetIds:affected.map(function(a){return a.id})});
  }
@@ -1704,7 +1723,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailySoraLife(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -2112,7 +2131,7 @@ function ruinsDiscoveryCheck(cr,pt,p,wt){
  add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id,null,{description:'集落の放棄から'+(p.day-(rn.abandonedDay||0))+'日後の発見',targetIds:[cr.id]});
  addMemory(cr,'過去の文明の遺跡を発見した：'+rn.name,wt);
 }
-var ADAPT_JP={'洪水':'高床式','嵐':'防風','火山活動':'防火','干ばつ':'貯水'};
+var ADAPT_JP={'洪水':'高床式','嵐':'防風','火山活動':'防火','干ばつ':'貯水','山火事':'防火帯','猛吹雪':'防雪','土砂崩れ':'斜面補強','落雷':'避雷','落盤':'支保工'};
 function adaptFor(st){var r=world.regions[st.region];if(!r||!r.disHist)return null;var best=null,bv=1;for(var k in r.disHist)if(r.disHist[k]>bv){bv=r.disHist[k];best=k}return best?ADAPT_JP[best]:null}
 function fieldOfFac(n){if(n==='農園')return 'farm';if(n==='工房'||n==='発電施設')return 'tool';if(n==='文化施設')return 'art';if(n==='学習施設'||n==='研究所'||n==='観測所'||n==='記念碑')return 'record';return 'arch'}
 function skillOf(cr,f){return (cr.skills&&cr.skills[f])||0}
@@ -4357,6 +4376,7 @@ function deepRegion(body,title,idx){
  var p=parts(elapsedNow());
  line(body,'地形：'+r.terrain+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
  line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0)); (r.geoHist||[]).forEach(function(g){line(body,'地形の変化：世界第'+g.day+'日、'+g.from+'から'+g.to+'へ','dim')});
+ (world.disasters||[]).filter(function(d){return d.region===idx}).slice(-3).forEach(function(d){var ec=d.envChange?('（植生'+(d.envChange.veg>0?'+':'')+d.envChange.veg+'・水位'+(d.envChange.water>0?'+':'')+d.envChange.water+'・食料'+(d.envChange.food>0?'+':'')+d.envChange.food+'）'):'';var rc=d.recovery&&d.recovery.stage>=2?' ― 回復が記録されている':d.recovery&&d.recovery.stage===1?' ― 回復の途中':'';line(body,'災害の記録：世界第'+d.day+'日 '+d.type+ec+rc,'dim')});
  var here=[];world.life.forEach(function(c){if(c.alive!==false&&c.region===idx)here.push(c)});
  if(here.length){line(body,'― ここにいる生命 ―');here.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name+'（'+c.species+'）','life',c.id)})}
  else line(body,'いま、この地域に生命はいません。','dim');
