@@ -3322,7 +3322,7 @@ function cultureRoof(st,def){if(st&&st.culture&&st.culture.name){var pals=['#783
 function initV47(w){initV46(w);if(!w.visual6)w.visual6={};w.visual6.main=true}
 function initV46(w){initV45(w);w.visual6={truePixel:true}}
 function initV45(w){initV44(w);if(!w.terrainHistory)w.terrainHistory=[]}
-function snapshotTerrain(w2,day){if(!w2.terrainHistory)w2.terrainHistory=[];var lv={};(w2.settlements||[]).forEach(function(st){lv[st.region]=[st.level||1,(st.buildings||[]).length]});var resC={};(w2.life||[]).forEach(function(c){if(c.alive!==false)resC[c.region]=(resC[c.region]||0)+1});w2.terrainHistory.push({day:day,regs:w2.regions.map(function(r,ri){var sv=lv[ri]||[0,0];return [Math.round(r.vegetation||0),Math.round(r.water||0),Math.round(r.food||0),sv[0],sv[1],r.discovered?1:0,resC[ri]||0]})})}
+function snapshotTerrain(w2,day){if(!w2.terrainHistory)w2.terrainHistory=[];var lv={};(w2.settlements||[]).forEach(function(st){lv[st.region]=[st.level||1,(st.buildings||[]).length]});var resC={};(w2.life||[]).forEach(function(c){if(c.alive!==false)resC[c.region]=(resC[c.region]||0)+1});var spC={};(w2.life||[]).forEach(function(c){if(c.alive!==false)spC[c.species]=(spC[c.species]||0)+1});w2.terrainHistory.push({day:day,sp:spC,regs:w2.regions.map(function(r,ri){var sv=lv[ri]||[0,0];return [Math.round(r.vegetation||0),Math.round(r.water||0),Math.round(r.food||0),sv[0],sv[1],r.discovered?1:0,resC[ri]||0]})})}
 function dailyTerrainSnap(p){if(p.day>0&&p.day%30===0)snapshotTerrain(world,p.day)}
 var LS_VIEW=-1;
 function drawLandscape(){
@@ -3345,6 +3345,10 @@ function drawLandscape(){
  for(var ri2=0;ri2<world.regions.length;ri2++){cell(6,ri2,snap.regs[ri2]||[0,0,0,0,0],(snap.regs[ri2]||[0,0,0,0,0])[3]);cell(150,ri2,[Math.round(world.regions[ri2].vegetation||0),Math.round(world.regions[ri2].water||0),0,0,0,world.regions[ri2].discovered?1:0,nowRes[ri2]||0],lvNow[ri2]||0)}
  ctx.fillStyle='#e2e8f0';ctx.fillRect(6,6,30,2);ctx.fillRect(150,6,30,2);
  if(info){info.innerHTML='';line(info,'風景の記録 '+(idx+1)+' / '+hist.length+' ― 世界第'+snap.day+'日（左）と現在（右）');
+  /* その時代の気候と種の分布（Ver.1.7 PHASE G）：気候時代は日から導出、種分布はスナップショットに実記録がある場合のみ */
+  line(info,'気候時代：'+eraOf(snap.day).name+'（この記録の頃） ／ 現在：'+eraOf(Math.floor(elapsedNow()/3600000)).name,'dim');
+  if(snap.sp){var spL=Object.keys(snap.sp).sort(function(a,b){return snap.sp[b]-snap.sp[a]}).slice(0,5).map(function(s){return s+' '+snap.sp[s]+'体'});if(spL.length)line(info,'その頃の種の分布：'+spL.join(' ／ '),'dim')}
+  else line(info,'その頃の種の分布：記録なし（この記録は種分布の記録開始前に作られました）','dim');
   var notes=[];for(var ri3=0;ri3<world.regions.length;ri3++){var sv=snap.regs[ri3]||[0,0,0,0,0],dv=Math.round((world.regions[ri3].vegetation||0)-sv[0]),dw=Math.round((world.regions[ri3].water||0)-sv[1]);
    if(sv[3]===0&&(lvNow[ri3]||0)>0)notes.push(world.regions[ri3].name+'に集落が誕生');
    else if(Math.abs(dv)>=15)notes.push(world.regions[ri3].name+'の植生 '+(dv>0?'+':'')+dv);
