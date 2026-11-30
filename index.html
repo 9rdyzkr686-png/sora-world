@@ -46,6 +46,8 @@ body.lite *{animation:none!important}
 .deepBar{height:6px;background:#052e16;border:1px solid #2ea44f;display:inline-block;width:90px;vertical-align:middle;margin-left:6px}
 .deepBar i{display:block;height:100%;background:#4ade80}
 @media(min-width:900px){#deepPanel{left:auto;width:370px;top:0;bottom:0;max-height:none;border-top:none;border-left:2px solid #3fbf5f}}
+.pxPanel #pxWorld{width:calc(100% + 24px);margin-left:-12px;margin-right:-12px;border-left:none;border-right:none}
+@media(max-width:700px){body{padding:5px}.panel{padding:9px;margin-top:9px}.pxPanel #pxWorld{width:calc(100% + 18px);margin-left:-9px;margin-right:-9px}h2{font-size:13px}}
 .memcard{border:1px solid #2ea44f;background:#021207;padding:6px 8px;margin:0 0 6px 0;font-size:12px;line-height:1.6}
 .memcard .mc-t{color:#ffa332}
 .yrhead{color:#ffa332;border-bottom:1px solid #b45309;margin-top:8px}
@@ -129,7 +131,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="main" class="active">
 <div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel" id="worldReport" style="display:none"><h2>WORLD REPORT / 観測レポート</h2><div id="wrBody"></div><div class="row" id="wrBtns"><button id="wrClose">確認した</button></div></div>
-<div class="panel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
+<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
