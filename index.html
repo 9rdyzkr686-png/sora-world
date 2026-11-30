@@ -1058,8 +1058,11 @@ function dailyEvolution(p,wt){
  var gSum={},gN={};for(i=0;i<world.life.length;i++){var c4=world.life[i];if(c4.alive===false||c4.species==='ホシクイ（特別個体）')continue;var gg=genesOf(c4);if(!gSum[c4.species]){gSum[c4.species]={size:0,cold:0,heat:0,dry:0,life:0};gN[c4.species]=0}var gs=gSum[c4.species];gs.size+=gg.size;gs.cold+=gg.cold;gs.heat+=gg.heat;gs.dry+=gg.dry;gs.life+=gg.life;gN[c4.species]++}
  for(var spg in gSum){if(gN[spg]<3)continue;var avg={size:Math.round(gSum[spg].size/gN[spg]),cold:Math.round(gSum[spg].cold/gN[spg]),heat:Math.round(gSum[spg].heat/gN[spg]),dry:Math.round(gSum[spg].dry/gN[spg]),life:Math.round(gSum[spg].life/gN[spg])};
   var rec=E.geneAvg[spg];
-  if(!rec){E.geneAvg[spg]={base:avg,cur:avg,day:p.day};continue}
+  if(!rec){E.geneAvg[spg]={base:avg,cur:avg,day:p.day,hist:[{day:p.day,size:avg.size,cold:avg.cold,heat:avg.heat,dry:avg.dry,life:avg.life}]};continue}
   rec.cur=avg;
+  /* 世代別の進化履歴（Ver.1.7 PHASE D）：30日ごとの平均を系列として残す（上限40件の窓） */
+  if(!rec.hist)rec.hist=[{day:rec.day,size:rec.base.size,cold:rec.base.cold,heat:rec.base.heat,dry:rec.base.dry,life:rec.base.life}];
+  if(rec.hist[rec.hist.length-1].day!==p.day){rec.hist.push({day:p.day,size:avg.size,cold:avg.cold,heat:avg.heat,dry:avg.dry,life:avg.life});while(rec.hist.length>40)rec.hist.shift()}
   var drifted=null,dk=['cold','heat','dry'],djp={cold:'寒さ',heat:'暑さ',dry:'乾燥'};
   for(var di=0;di<3;di++){if(Math.abs(avg[dk[di]]-rec.base[dk[di]])>=10){drifted=dk[di];break}}
   if(drifted&&rec.day!==p.day){add('evolution','遺伝の変化：'+spg+' の子孫は、世代を重ねて '+djp[drifted]+' への耐性が '+(avg[drifted]>rec.base[drifted]?'高まっている':'低くなっている')+'（平均 '+rec.base[drifted]+' → '+avg[drifted]+'）',wt);rec.base=avg;rec.day=p.day}}
@@ -2792,7 +2795,10 @@ function drawFamily(){
  world.life.forEach(function(cr){if(cr.parents&&cr.parents.length===2){has=true;line(el,findLife(cr.parents[0]).name+' × '+findLife(cr.parents[1]).name+' → '+cr.name+'（'+cr.species+'）')}});
  if(!has)line(el,'親の記録がある子はまだいません。初期世代の親は不明です。');
  if(world.evolution){var vk=Object.keys(world.evolution.variants||{});vk.forEach(function(k){line(el,'地域型：'+world.evolution.variants[k].name,'dim')});
-  (world.evolution.extinct||[]).forEach(function(x){line(el,'絶滅した種：'+x.species+'（記録は歴史に残る）','warn')})}
+  (world.evolution.extinct||[]).forEach(function(x){line(el,'絶滅した種：'+x.species+'（記録は歴史に残る）','warn')});
+  /* 種の変化（Ver.1.7 PHASE D）：世代別に記録された遺伝の平均の歩み */
+  var ga=world.evolution.geneAvg||{};for(var gsp in ga){var gr2=ga[gsp];if(!gr2.hist||gr2.hist.length<2)continue;var h0=gr2.hist[0],hN=gr2.hist[gr2.hist.length-1];
+   line(el,'種の変化：'+gsp+' ― 耐寒 '+h0.cold+'→'+hN.cold+' ／ 耐暑 '+h0.heat+'→'+hN.heat+' ／ 耐乾 '+h0.dry+'→'+hN.dry+' ／ 体格 '+h0.size+'→'+hN.size+'（世界第'+h0.day+'日〜第'+hN.day+'日・記録'+gr2.hist.length+'回）','dim')}}
  line(el,'-- 種族別 --');
  for(var s2 in spMap)line(el,s2+'：生存'+spMap[s2].a+' / 全'+spMap[s2].t);
 }
