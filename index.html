@@ -428,7 +428,7 @@ function copy(o){return JSON.parse(JSON.stringify(o))}
 function isNum(n){return typeof n==='number'&&isFinite(n)}
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function valid(w){
- if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89&&w.format!==90&&w.format!==91&&w.format!==92)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
+ if(!w||(w.format!==1&&w.format!==2&&w.format!==3&&w.format!==4&&w.format!==5&&w.format!==6&&w.format!==7&&w.format!==8&&w.format!==9&&w.format!==10&&w.format!==11&&w.format!==12&&w.format!==13&&w.format!==14&&w.format!==15&&w.format!==16&&w.format!==17&&w.format!==18&&w.format!==19&&w.format!==20&&w.format!==21&&w.format!==22&&w.format!==23&&w.format!==24&&w.format!==25&&w.format!==26&&w.format!==27&&w.format!==28&&w.format!==29&&w.format!==30&&w.format!==31&&w.format!==32&&w.format!==33&&w.format!==34&&w.format!==35&&w.format!==36&&w.format!==37&&w.format!==38&&w.format!==39&&w.format!==40&&w.format!==41&&w.format!==42&&w.format!==43&&w.format!==44&&w.format!==45&&w.format!==46&&w.format!==47&&w.format!==48&&w.format!==49&&w.format!==50&&w.format!==51&&w.format!==52&&w.format!==53&&w.format!==54&&w.format!==55&&w.format!==56&&w.format!==57&&w.format!==58&&w.format!==59&&w.format!==60&&w.format!==61&&w.format!==62&&w.format!==63&&w.format!==64&&w.format!==65&&w.format!==66&&w.format!==67&&w.format!==68&&w.format!==69&&w.format!==70&&w.format!==71&&w.format!==72&&w.format!==73&&w.format!==74&&w.format!==75&&w.format!==76&&w.format!==77&&w.format!==78&&w.format!==79&&w.format!==80&&w.format!==81&&w.format!==82&&w.format!==83&&w.format!==84&&w.format!==85&&w.format!==86&&w.format!==87&&w.format!==88&&w.format!==89&&w.format!==90&&w.format!==91&&w.format!==92&&w.format!==93)||!w.seed||typeof w.seed.worldId!=='string'||!isNum(w.seed.epoch)||!isNum(w.lastSim)||!isNum(w.season)||!w.seed.calendar||!(w.seed.calendar.dayMs>0)||!w.seed.calendar.seasons||!w.seed.calendar.week||!w.chronicle||typeof w.chronicle.length!=='number')return false;
  return w.chronicle.every(function(e){return e&&typeof e.id==='string'&&typeof e.text==='string'&&isNum(e.rt)});
 }
 function merge(base,extra){
@@ -651,6 +651,7 @@ function migrateWorld(w){
   if(w.format===89){w.format=90;initV90(w);if(w.seed)w.seed.status='v2.0-phaseB';w.chronicle.push({id:uid()+'-mig90',type:'system',text:'AUTONOMOUS CIVILIZATION PHASE Bへ移行した（性格に創造性・挑戦意欲・協調性を追加し、全生命に感情を持たせた。感情は行動に影響する。既存の性格・記憶・歴史はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  if(w.format===91){w.format=92;initV92(w);if(w.seed)w.seed.status='v2.2-explore3';w.chronicle.push({id:uid()+'-mig92',type:'system',text:'ROADMAP PHASE 1 Slice 3へ移行した（未知の大陸：惑星の遠方海域に、まだ誰も訪れたことのない陸地が存在することが分かった。既存の12地域・生命・歴史はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  if(w.format===90){w.format=91;initV91(w);if(w.seed)w.seed.status='v2.1-legacyG';w.chronicle.push({id:uid()+'-mig91',type:'system',text:'LIFE LEGACY PHASE Gへ移行した（一般個体の日常ログは直近300件を本体に保持し、それ以前は別キー・アーカイブへ完全保存。SORA-01の詳細記録・重要イベント台帳・生涯記録・年代記はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
+ if(w.format===92){w.format=93;initV93(w);if(w.seed)w.seed.status='v2.3-underground';w.chronicle.push({id:uid()+'-mig93',type:'system',text:'Ver.0.6 PHASE Hへ移行した（地下世界：ヒミツ洞窟の奥に、地下湖と鉱脈洞への道があることが分かった。既存の16地域・生命・歴史はすべて保持）',wt:Math.max(0,Date.now()-w.seed.epoch),rt:Date.now()});changed=true}
  else if(w.format>15)initV16(w);
  return changed;
 }
@@ -658,8 +659,8 @@ function create(){
  var nowMs=Date.now(),oldTick=null,oldRec=null,recs=[],bad=false;
  oldTick=get('sora_tick');oldRec=get('sora_records');
  if(oldRec!==null){try{recs=JSON.parse(oldRec);if(Object.prototype.toString.call(recs)!=='[object Array]')throw 0}catch(e){recs=[];bad=true}}
- world={format:92,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v1.5-phase5-step1'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
- generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);initV92(world);
+ world={format:93,seed:{worldId:'SORA-'+uid(),terrainSeed:Math.floor(Math.random()*2147483647),epoch:nowMs,calendar:copy(CAL),initialLife:'SORA-01＋11体（PHASE 2）',rules:['歴史は削除・上書きしない'],status:'v2.3-underground'},lastSim:nowMs,season:0,chronicle:[],aiChat:[],aiEnabled:true,aiFirstDone:false};
+ generateData(world);initEcosystem(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);initV92(world);initV93(world);
  for(var i=recs.length-1;i>=0;i--)add('legacy','［旧Ver.0.1の記録］'+String(recs[i]),null,'legacy-'+i);
  if(oldTick!==null||oldRec!==null){
   world.legacy={tick:oldTick,records:oldRec};
@@ -1291,7 +1292,7 @@ function glyphReading(rname,g){
  return {word:syl[h%12]+syl[Math.floor(h/12)%12],meaning:mean[Math.floor(h/144)%14]};
 }
 function accidentDaily(p,wt){
- var ACC={'山脈':'崖からの転落','火山':'火山の熱による火傷','洞窟':'落盤','雪原':'吹雪での遭難','河川':'川での溺水','湖':'湖での溺水'};
+ var ACC={'山脈':'崖からの転落','火山':'火山の熱による火傷','洞窟':'落盤','鉱脈洞':'落盤','雪原':'吹雪での遭難','河川':'川での溺水','湖':'湖での溺水','地下湖':'地下湖での溺水'};
  world.life.forEach(function(cr){if(cr.alive===false||cr.transit)return;var r=world.regions[cr.region];if(!r)return;var at=ACC[r.terrain];if(!at)return;
   if(cr.state==='睡眠中'||cr.state==='休息中')return;
   var ch=0.004+((cr.fatigue||0)-40)*0.00004-((cr.personality&&cr.personality.caution)||0)*0.00002;
@@ -1604,7 +1605,7 @@ function dailyEcosystem(p,wt){
  var drng=makeRng((world.seed.terrainSeed+p.day*7919)>>>0);
  if(drng()<0.02&&p.day-world.lastDisasterDay>=10){
   var ri2=Math.floor(drng()*world.regions.length),reg=world.regions[ri2];
-  var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地')?'洪水':reg.terrain==='砂漠'?'干ばつ':reg.terrain==='山脈'?'土砂崩れ':reg.terrain==='雪原'?'猛吹雪':reg.terrain==='森林'?'山火事':reg.terrain==='洞窟'?'落盤':reg.terrain==='草原'?'落雷':'嵐';
+  var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地'||reg.terrain==='地下湖')?'洪水':reg.terrain==='砂漠'?'干ばつ':reg.terrain==='山脈'?'土砂崩れ':reg.terrain==='雪原'?'猛吹雪':reg.terrain==='森林'?'山火事':(reg.terrain==='洞窟'||reg.terrain==='鉱脈洞')?'落盤':reg.terrain==='草原'?'落雷':'嵐';
   var envB={veg:Math.round(reg.vegetation),water:Math.round(reg.waterLevel),food:Math.round(reg.food||0)};
   var EFF={'火山活動':[-30,-10],'洪水':[-15,30],'干ばつ':[-25,-30],'嵐':[-12,0],'土砂崩れ':[-20,0],'猛吹雪':[-8,5],'山火事':[-35,0],'落雷':[-10,0],'落盤':[-5,0]}[dtype]||[-15,0];
   reg.vegetation=clamp(reg.vegetation+EFF[0],0,100);
@@ -3083,6 +3084,22 @@ function addIslands(w){
  return picked.length;
 }
 function initV92(w){initV91(w);addIslands(w)}
+/* 地下世界（Ver.0.6 PHASE H）：ヒミツ洞窟の奥に続く2地域。地上と接続し、生態系は既存の仕組みで回る */
+function addUnderground(w){
+ if(!w.regions||!w.seed)return 0;
+ for(var q=0;q<w.regions.length;q++)if(w.regions[q].under)return 0;
+ var cave=null;for(var i=0;i<w.regions.length;i++)if(w.regions[i].terrain==='洞窟'){cave=w.regions[i];break}
+ if(!cave||!isNum(cave.x)||!isNum(cave.y))return 0;
+ function freeCell(dx,dy){var x=Math.max(0,Math.min(23,cave.x+dx)),y=Math.max(0,Math.min(9,cave.y+dy));
+  for(var j=0;j<w.regions.length;j++)if(w.regions[j].x===x&&w.regions[j].y===y)return null;return {x:x,y:y}}
+ var offs=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[2,0],[0,2]],cells=[];
+ for(var oi=0;oi<offs.length&&cells.length<2;oi++){var c=freeCell(offs[oi][0],offs[oi][1]);if(c)cells.push(c)}
+ if(cells.length<2)return 0;
+ w.regions.push({name:'チテイ湖',terrain:'地下湖',water:95,waterLevel:90,food:35,foodBase:35,vegetation:20,danger:30,tempOff:-3,discovered:false,under:true,x:cells[0].x,y:cells[0].y,points:[{kind:'地下湖の水辺',name:'チテイ湖の水辺',found:false}]});
+ w.regions.push({name:'コウミャク洞',terrain:'鉱脈洞',water:30,waterLevel:35,food:15,foodBase:15,vegetation:5,danger:45,tempOff:-1,discovered:false,under:true,x:cells[1].x,y:cells[1].y,points:[{kind:'鉱脈の露出',name:'コウミャク洞の鉱脈',found:false}]});
+ return 2;
+}
+function initV93(w){initV92(w);addUnderground(w)}
 function initV90(w){initV89(w);if(w.life)for(var i=0;i<w.life.length;i++){fillPersonality(w.life[i],w.life);if(!w.life[i].emo)w.life[i].emo={k:'安心',v:50}}}
 function initV88(w){initV87(w);if(!w.visual6)w.visual6={};w.visual6.replayMarks=true}
 function initV87(w){initV86(w);if(!w.visual6)w.visual6={};w.visual6.spaceShade=true}
@@ -4636,6 +4653,7 @@ var PX_TER={
  '雪原':['#9db8d2','#aecbeb','#ffffff'],'山脈':['#4b5563','#374151','#e5e7eb'],
  '海岸':['#8a6d3b','#96793f','#7dd3fc'],'洞窟':['#111827','#0b1120','#6b7280'],
  '火山':['#3f1d1d','#4a2222','#f97316'],'遺跡周辺':['#57534e','#44403c','#d6d3d1'],
+ '地下湖':['#082f3f','#0a3d52','#67e8f9'],'鉱脈洞':['#292524','#1c1917','#f59e0b'],
  '集落':['#6b5335','#755a39','#fbbf24']};
 function pxNearRegion(tx,ty){
  var best=0,bd=1e9,i;
@@ -4750,7 +4768,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  if(world.observer&&((world.observer.favLife&&world.observer.favLife.length)||(world.observer.favRegions&&world.observer.favRegions.length))){ll('-- ★ お気に入り --','dim');(world.observer.favLife||[]).forEach(function(id){var f=findLife(id);if(f)ll('★ '+f.name+'（'+f.species+'）'+world.regions[f.region].name+' ／ '+f.state+(f.alive===false?'［死亡］':''))});(world.observer.favRegions||[]).forEach(function(ri){if(world.regions[ri])ll('★ 地域：'+world.regions[ri].name)})}
 }
 var PX_HSTEP=5,PX_EL_OVERRIDE=null,TERRTEST_ON=(typeof location!=='undefined'&&location.search&&location.search.indexOf('terraintest')>=0);
-var TER_H={'山脈':5,'火山':4.5,'雪原':4,'洞窟':3,'森林':2.6,'遺跡周辺':2.2,'草原':2,'砂漠':2,'湿地':0.8,'海岸':0.4,'湖':0,'河川':0};
+var TER_H={'山脈':5,'火山':4.5,'雪原':4,'洞窟':3,'鉱脈洞':3,'森林':2.6,'遺跡周辺':2.2,'草原':2,'砂漠':2,'湿地':0.8,'海岸':0.4,'湖':0,'河川':0,'地下湖':0};
 function heightAt(tx,ty){var sw=0,sh=0,i;for(i=0;i<world.regions.length;i++){var r=world.regions[i];if(!isNum(r.x))continue;var dx=r.x-tx,dy=(r.y*1.5)-ty,d2=dx*dx+dy*dy,w=1/(1+d2*0.10);sw+=w;sh+=w*(TER_H[r.terrain]||2)}var h=sw?sh/sw:0;var nr=world.regions[pxNearRegion(tx,ty)];if(nr&&(nr.terrain==='湖'||nr.terrain==='河川'))return 0;var pk=(nr&&nr.terrain==='山脈')?5.2:(nr&&nr.terrain==='火山')?4.9:(nr&&nr.terrain==='雪原')?4.7:0;
  if(pk>0){var pdx=nr.x-tx,pdy=(nr.y*1.5)-ty,pdd=Math.sqrt(pdx*pdx+pdy*pdy),cone=pk*Math.max(0,1-pdd/5.5);h=Math.max(h,Math.min(pk,cone+0.8))}
  h+=(idHash((tx>>1)+'s'+(ty>>1))%3)*0.18;return Math.round(h*100)/100}
@@ -5227,11 +5245,11 @@ function init(){
    readOnly=true;warn('保存データを読めません。上書きを防ぐため停止しました。SYSTEM画面で原文を書き出せます。');
    world={raw:raw};
   }
-  if(world&&world.seed&&world.format<92){
+  if(world&&world.seed&&world.format<93){
    try{put(BAK+'_pre_v'+(world.format+1),raw)}catch(e2){}
    migrated=migrateWorld(world);
   }else if(world&&world.seed){
-   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);initV92(world);
+   ensureCalendar(world);if(!world.regions||!world.life)generateData(world);initEcosystem(world);formGroupsW(world);initCivilization(world);initSpace(world);initAi(world);initV7(world);initV8(world);initV9(world);initV10(world);initV11(world);initV12(world);initV13(world);initV14(world);initV15(world);initV16(world);initV17(world);initV18(world);initV19(world);initV20(world);initV21(world);initV22(world);initV23(world);initV24(world);initV25(world);initV26(world);initV27(world);initV28(world);initV29(world);initV30(world);initV31(world);initV32(world);initV33(world);initV34(world);initV35(world);initV36(world);initV37(world);initV38(world);initV39(world);initV40(world);initV41(world);initV42(world);initV43(world);initV44(world);initV45(world);initV46(world);initV47(world);initV48(world);initV49(world);initV50(world);initV51(world);initV52(world);initV53(world);initV54(world);initV55(world);initV56(world);initV57(world);initV58(world);initV59(world);initV60(world);initV61(world);initV62(world);initV63(world);initV64(world);initV65(world);initV66(world);initV67(world);initV68(world);initV69(world);initV70(world);initV71(world);initV72(world);initV73(world);initV74(world);initV75(world);initV76(world);initV77(world);initV78(world);initV79(world);initV80(world);initV81(world);initV82(world);initV83(world);initV84(world);initV85(world);initV86(world);initV87(world);initV88(world);initV89(world);initV90(world);initV91(world);initV92(world);initV93(world);
   }
  }else{
   try{create()}catch(e){readOnly=true;world={raw:''};warn('保存領域を使えないため起動できません。')}
