@@ -209,7 +209,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="relation">
 <div class="tabhead"><span class="th-t">RELATION</span> <span class="th-s">RELATIONSHIP OBSERVATORY / 生命関係観測室</span><div class="th-st" id="thSt-relation"></div></div>
-<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="288"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01） / 金=家族。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
+<div class="panel"><h2>RELATIONSHIP NETWORK / 関係ネットワーク</h2><canvas id="relNet" class="bigcv" width="288" height="288"></canvas><div class="small">中心はSORA-01。距離＝絆の強さ（近いほど強い）。線は友人以上の絆だけを表示（SORA-01の線は知り合い以上）。色：ピンク=親友 / 緑=友人 / 黄=知り合い（対SORA-01）。家族の線：金の実線=親子 / 金の二重線=つがい / 金の点線=兄弟 / 赤の点線=対立（しこり）。ノードは個体の姿そのもの（軽量表示では色の四角）。個体をタップすると関係を表示します。</div><div id="relNetDetail"></div></div>
 <div class="panel"><h2>RELATIONSHIP MAP / 関係</h2><div id="relationList"></div></div>
 <div class="panel"><h2>STRONGEST BONDS / 最も強い絆</h2><div id="relTop"></div></div>
 </section>
@@ -3938,11 +3938,17 @@ function drawRelNet(){
    ctx.strokeStyle=sc>=75?'#ff7ab0':sc>=45?'#5dff7a':sc>=20?'#facc15':'#3f6212';
    ctx.save();ctx.globalAlpha=isSoraEdge?0.95:0.4;ctx.beginPath();ctx.moveTo(nd.x,nd.y);ctx.lineTo(ot.x,ot.y);ctx.stroke();ctx.restore()}
  });
- /* 家族のつながり（金色）：親子とつがい */
+ /* 家族のつながり（VISUAL REVOLUTION PHASE D）：親子=金の実線、つがい=金の二重線、兄弟=金の点線、対立=赤の点線 */
+ function dotLine(x1,y1,x2,y2,col){var steps=Math.max(4,Math.round(Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1))/6));ctx.fillStyle=col;for(var si=0;si<=steps;si+=2){ctx.fillRect(Math.round(x1+(x2-x1)*si/steps)-1,Math.round(y1+(y2-y1)*si/steps)-1,2,2)}}
  ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;
- relNetNodes.forEach(function(nd){var fam=[];if(nd.cr.parents)fam=fam.concat(nd.cr.parents);if(nd.cr.partner)fam.push(nd.cr.partner);
-  fam.forEach(function(fid){var ot=nodeOf(fid);if(ot){ctx.beginPath();ctx.moveTo(nd.x,nd.y);ctx.lineTo(ot.x,ot.y);ctx.stroke()}})});
+ relNetNodes.forEach(function(nd){(nd.cr.parents||[]).forEach(function(fid){var ot=nodeOf(fid);if(ot){ctx.beginPath();ctx.moveTo(nd.x,nd.y);ctx.lineTo(ot.x,ot.y);ctx.stroke()}});
+  if(nd.cr.partner){var ot2=nodeOf(nd.cr.partner);if(ot2){var dx=ot2.x-nd.x,dy=ot2.y-nd.y,L=Math.sqrt(dx*dx+dy*dy)||1,px=-dy/L*2.2,py=dx/L*2.2;
+   ctx.beginPath();ctx.moveTo(nd.x+px,nd.y+py);ctx.lineTo(ot2.x+px,ot2.y+py);ctx.stroke();ctx.beginPath();ctx.moveTo(nd.x-px,nd.y-py);ctx.lineTo(ot2.x-px,ot2.y-py);ctx.stroke()}}});
  ctx.lineWidth=1;
+ for(var ni=0;ni<relNetNodes.length;ni++)for(var nj=ni+1;nj<relNetNodes.length;nj++){var A=relNetNodes[ni].cr,B=relNetNodes[nj].cr;
+  if(A.parents&&B.parents&&A.parents.length===2&&B.parents.length===2&&A.parents[0]===B.parents[0]&&A.parents[1]===B.parents[1])dotLine(relNetNodes[ni].x,relNetNodes[ni].y,relNetNodes[nj].x,relNetNodes[nj].y,'rgba(251,191,36,0.55)')}
+ var grd=(world.living&&world.living.social&&world.living.social.grudge)||{};
+ for(var gk in grd){var gp=gk.split('|'),ga=nodeOf(gp[0]),gb=nodeOf(gp[1]);if(ga&&gb)dotLine(ga.x,ga.y,gb.x,gb.y,'rgba(239,68,68,0.85)')}
  ctx.font='8px monospace';
  relNetNodes.forEach(function(nd){
   var isS=nd.cr.id==='sora-01',sz2=isS?14:10,sprOk=false;
