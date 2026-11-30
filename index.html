@@ -1786,6 +1786,12 @@ function simulate(){
 function elapsedNow(){return Math.max(Date.now(),world.lastSim)-world.seed.epoch}
 function line(parent,text,cls){var d=document.createElement('div');d.textContent=text;if(cls)d.className=cls;parent.appendChild(d)}
 function drawClock(){
+ PERF.fps=PERF.frames;PERF.frames=0;
+ if(world&&world.seed&&(world.visualQuality||'auto')==='auto'&&!world.liteMode){
+  if(PERF.ms>24){PERF.slow++;PERF.fast=0;if(PERF.slow>=5&&AUTO_TIER!=='lite'){AUTO_TIER='lite';PERF.slow=0}}
+  else if(PERF.ms<9&&PERF.ms>0){PERF.fast++;PERF.slow=0;if(PERF.fast>=20&&AUTO_TIER==='lite'){AUTO_TIER='standard';PERF.fast=0}}
+  else{PERF.slow=0;PERF.fast=0}
+ }
  var p=parts(elapsedNow()),h=p.h/world.seed.calendar.hours;
  $('date').textContent=p.year+'年 '+p.season+' '+p.sday+'日（'+p.week+'）';
  $('clock').textContent=('0'+p.h).slice(-2)+':'+('0'+p.m).slice(-2);
@@ -1826,6 +1832,7 @@ function dailyTransit(p,wt){
 function frontierRegions(){var un=[],i,j;for(i=0;i<world.regions.length;i++)if(!world.regions[i].discovered)un.push(i);if(!un.length)return un;var hasNear=false;for(i=0;i<un.length;i++)if(!world.regions[un[i]].far)hasNear=true;if(hasNear)un=un.filter(function(u){return !world.regions[u].far});var dmin=un.map(function(u){var m=999;for(j=0;j<world.regions.length;j++)if(world.regions[j].discovered){var d=regionDist(u,j);if(d<m)m=d}return m});var mn=Math.min.apply(null,dmin);var lim=Math.max(8,mn+3);return un.filter(function(u,ix){return dmin[ix]<=lim})}
 function discoveredCount(){var n=0,i;for(i=0;i<world.regions.length;i++)if(world.regions[i].discovered)n++;return n}
 function draw(){
+ var _pt0=(window.performance&&performance.now)?performance.now():0;
  if(world.soraRequest===null&&parts(elapsedNow()).day-world.requestCooldownDay>=3)world.soraRequest=computeRequest(parts(elapsedNow()));
  drawClock();
  var p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx),tp=temperature(p);
@@ -1969,6 +1976,7 @@ function draw(){
  drawHistDetail();
  drawWorldReport();
  drawReportList();
+ if(_pt0)PERF.ms=PERF.ms>0?(PERF.ms*0.7+(performance.now()-_pt0)*0.3):(performance.now()-_pt0);
 }
 function tempPrefOf(species){var sp=species||'';while(sp.indexOf('シン')===0)sp=sp.slice(2);if(sp==='ユキフクロ')return '寒冷';if(sp==='スナトビ'||sp==='ミズトカゲ'||sp==='イワガメモドキ')return '暑熱';return ''}
 function regionTemp(p,r){var clim=[-2,0,2,1][(p.year-1)%world.seed.calendar.climateCycleYears];var longC=Math.sin(p.day/(world.seed.calendar.daysPerSeason*40)*6.283)*2;return Math.round(SEASON_TEMP[p.seasonIdx]+clim+longC)+eraOf(p.day).temp+(r.tempOff||0)}
@@ -2923,7 +2931,9 @@ function driftTrait(cr,key,amt){
 }
 function stageLabel4(cr){if(cr.ageDays<100)return '幼少期';if(cr.ageDays<400)return '成長期';if(cr.ageDays<900)return '成熟期';return '老年期'}
 function descendantsOf(cr){var out=[],seen={},front=[{c:cr,d:0}];seen[cr.id]=1;while(front.length){var cur=front.shift();if(cur.d>=6)continue;for(var i=0;i<world.life.length;i++){var k=world.life[i];if(seen[k.id])continue;if(k.parents&&k.parents.indexOf(cur.c.id)>=0){seen[k.id]=1;out.push({c:k,d:cur.d+1});front.push({c:k,d:cur.d+1})}}}return out}
-function vq(){if(!world)return 'standard';if(world.liteMode)return 'lite';var q=world.visualQuality||'auto';if(q==='lite')return 'lite';if(q==='high')return 'high';return 'standard'}
+/* --- HIGH RESOLUTION ENGINE：描画品質と性能計測（表示専用・世界データには触れない） --- */
+var AUTO_TIER='standard',PERF={ms:0,fps:0,frames:0,slow:0,fast:0};
+function vq(){if(!world)return 'standard';if(world.liteMode)return 'lite';var q=world.visualQuality||'auto';if(q==='lite')return 'lite';if(q==='high')return 'high';if(q==='auto')return AUTO_TIER;return 'standard'}
 function tileElev(ri,terr,gx,gy){if(tileWater(ri,terr,gx,gy))return 0;var base={'山脈':2,'火山':2,'雪原':2,'森林':1,'草原':1,'遺跡周辺':1,'砂漠':1,'洞窟':1,'海岸':0,'湿地':0,'湖':0,'河川':0}[terr];if(base===undefined)base=1;var e=base+(idHash(ri+'e'+gx+'x'+gy)%2);return e>3?3:e}
 function regionElevAvg(ri,terr){var sum=0,n=0;for(var gy=0;gy<12;gy++)for(var gx=0;gx<16;gx++){if(!tileWater(ri,terr,gx,gy)){sum+=tileElev(ri,terr,gx,gy);n++}}return n?sum/n:0}
 function elevLabel(ri,terr){var avg=regionElevAvg(ri,terr);return avg<0.5?'低地':(avg<1.2?'なだらかな丘陵':(avg<1.9?'高地':'山岳地帯'))}
@@ -3086,6 +3096,11 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  line(el,'【BACKUP STATUS】');
  if(world.lastBackup)line(el,'最終バックアップ：'+new Date(world.lastBackup.rt).toLocaleString()+'（'+(world.lastBackup.bytes/1024).toFixed(1)+' KB／世界第'+world.lastBackup.day+'日）');
  else line(el,'最終バックアップ：記録なし（BACKUPの書き出しで作成できます）','dim');
+ line(el,'【PERFORMANCE】');
+ line(el,'描画モード：'+vq()+'（設定：'+(world.visualQuality||'auto')+(world.liteMode?'／軽量表示ON':'')+'）','dim');
+ line(el,'描画時間：約 '+PERF.ms.toFixed(1)+' ms（全画面描画の実測・移動平均）／アニメーション：約 '+PERF.fps+' FPS（実測）','dim');
+ var pmem='取得不可（この環境では測れません）';try{if(window.performance&&performance.memory)pmem='約 '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MB（ブラウザ実測）'}catch(e){}
+ line(el,'メモリ使用量：'+pmem,'dim');
  if(world.archiveMigrated)line(el,'アーカイブ移行（format 91）：日常ログ '+world.archiveMigrated.lifeLogArchive+' 件 ／ SORA経験 '+world.archiveMigrated.expArchive+' 件を移行時に確認','dim');
 }
 function initV55(w){initV54(w);if(!w.visual6)w.visual6={};w.visual6.townLife=true}
@@ -3250,6 +3265,42 @@ var REGION_VIEW=null;
 function regionViewIdx(){if(REGION_VIEW!==null&&REGION_VIEW!==undefined&&world.regions[REGION_VIEW])return REGION_VIEW;var so=findLife('sora-01');return so?so.region:0}
 function regionStep(d){REGION_VIEW=(regionViewIdx()+d+world.regions.length)%world.regions.length;drawRegionView()}
 function tileWater(ri,terr,gx,gy){if(terr==='湖')return idHash(ri+'w'+(gx>>1)+'x'+(gy>>1))%100<52;if(terr==='河川'){var c=6+(((gx*7)%5<2)?-1:((gx*7)%5>3)?1:0);return Math.abs(gy-c)<=1}if(terr==='海岸')return gy>=12;if(terr==='湿地')return idHash(ri+'w'+gx+'x'+gy)%100<26;return false}
+/* サブタイル・ディテール（HIGH RESOLUTION PHASE 1/2）：座標ハッシュで決まる決定論の微細描写。世界データには一切触れない */
+function tileDetail(ctx,terr,X,Y,TS,ri,gx,gy){
+ var full=(vq()==='high');
+ var h=idHash(ri+'d1'+gx+'x'+gy);
+ if(!full&&(h%2))return;
+ var h2=idHash(ri+'d2'+gx+'x'+gy),ox=h%13;
+ function R(x,y,w,hh,c){ctx.fillStyle=c;ctx.fillRect(X+x,Y+y,w,hh)}
+ if(terr==='草原'){
+  R(2+ox,12,1,3,'rgba(21,101,52,0.8)');R(4+ox,13,1,2,'rgba(21,101,52,0.8)');R(3+ox,11,1,2,'#4ade80');
+  if(h%7===0)R(6+(h2%8),8+(h2%5),2,2,['#f9a8d4','#fef08a','#f8fafc'][h%3]);
+  if(full&&h%11===0)R(1+(h2%9),14,4,2,'rgba(120,72,20,0.35)');
+  if(full&&h%9===0)R(12-(h2%6),4+(h2%8),2,1,'#a8a29e');
+ }else if(terr==='森林'||terr==='遺跡周辺'){
+  R(2+ox,14,2,1,'rgba(0,0,0,0.22)');R(9+(h2%6),15,2,1,'rgba(0,0,0,0.18)');
+  if(h%6===0){R(3+ox,10,1,4,'#16a34a');R(5+ox,11,1,3,'#16a34a');R(4+ox,9,2,2,'#22c55e')}
+  if(full&&h%5===0)R(11+(h2%4),6+(h2%6),2,1,'#84cc16');
+  if(full&&h%13===0)R(6+(h2%7),13,3,2,'rgba(120,72,20,0.4)');
+ }else if(terr==='砂漠'||terr==='海岸'){
+  R(2+(h%8),5+(h2%3),9,1,'rgba(120,72,20,0.30)');R(4+(h%6),11+(h2%3),8,1,'rgba(120,72,20,0.22)');
+  if(full&&h%10===0)R(5+(h2%8),8+(h2%6),2,1,'#f8fafc');
+  if(full&&h%8===0)R(12-(h2%5),13,2,1,'rgba(87,83,78,0.6)');
+ }else if(terr==='山脈'||terr==='火山'||terr==='洞窟'){
+  R(1,4+(h2%4),TS-2,1,'rgba(0,0,0,0.20)');R(1,10+(h%4),TS-2,1,'rgba(0,0,0,0.16)');
+  if(h%3===0){R(5+(h%8),3,1,4,'rgba(0,0,0,0.30)');R(6+(h%8),6,1,3,'rgba(0,0,0,0.30)')}
+  if(full&&h%13===0)R(4+(h2%9),7+(h2%6),1,1,'#e7e5e4');
+  if(full&&terr==='火山'&&h%9===0)R(3+(h2%10),12,3,1,'rgba(249,115,22,0.5)');
+ }else if(terr==='雪原'){
+  R(0,13+(h2%3),TS,2,'rgba(255,255,255,0.35)');
+  if(h%4===0)R(3+ox,4+(h2%8),1,1,'#ffffff');
+  if(full&&h%8===0){R(2+(h%7),8,6,1,'rgba(125,211,252,0.55)');R(7+(h%7),9,3,1,'rgba(125,211,252,0.4)')}
+ }else if(terr==='湿地'){
+  R(8+(h%6),10+(h2%4),6,2,'rgba(3,105,161,0.35)');
+  if(h%5===0){R(4+ox,7,1,6,'#4d7c0f');R(6+ox,8,1,5,'#4d7c0f');R(4+ox,5,2,2,'#a16207')}
+  if(full&&h%9===0)R(11+(h2%4),12,2,1,'#f9a8d4');
+ }
+}
 function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavRegion(regionViewIdx())?'★ お気に入り地域（登録済み）':'☆ お気に入り地域';
  var cv=$('regionPx');if(!cv||!cv.getContext||!world||!world.regions)return;if(!regionOff){try{regionOff=document.createElement('canvas');regionOff.width=288;regionOff.height=288}catch(e){regionOff=null}}
  var ctx=(regionOff?regionOff:cv).getContext('2d');if(!ctx)return;
@@ -3266,6 +3317,10 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(isWater(gx,gy)){ctx.fillStyle=(gx+gy)%3?'#0369a1':'#075985';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#7dd3fc';ctx.fillRect(X+3+((pxFrame+gx*3)%8),Y+5+(gy%3)*4,7,1);
    if(!isWater(gx,gy-1)||!isWater(gx,gy+1)||!isWater(gx-1,gy)||!isWater(gx+1,gy)){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(X,Y,TS,2)}
    if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle='#92400e';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#b45309';ctx.fillRect(X,Y+4,TS,2);ctx.fillRect(X,Y+11,TS,2);ctx.fillStyle='#451a03';ctx.fillRect(X+2,Y,2,TS);ctx.fillRect(X+TS-4,Y,2,TS)}
+   if(vq()!=='lite'){var wd=idHash(ri+'dw'+gx+'x'+gy);
+    if(isWater(gx,gy-1)&&isWater(gx,gy+1)&&isWater(gx-1,gy)&&isWater(gx+1,gy)){ctx.fillStyle='rgba(8,47,73,0.35)';ctx.fillRect(X,Y,TS,TS)}
+    if((!isWater(gx,gy-1)||!isWater(gx,gy+1)||!isWater(gx-1,gy)||!isWater(gx+1,gy))&&wd%3===0){ctx.fillStyle='#4d7c0f';ctx.fillRect(X+2+(wd%12),Y+9,1,7);ctx.fillRect(X+4+(wd%10),Y+11,1,5)}
+    if(vq()==='high'&&wd%4===0){ctx.fillStyle='rgba(186,230,253,0.7)';ctx.fillRect(X+3+(wd%9),Y+11+(wd%5),5,1)}}
    continue}
   ctx.fillStyle=baseCol(gx,gy);ctx.fillRect(X,Y,TS,TS);
   var ev=tileElev(ri,terr,gx,gy);
@@ -3290,6 +3345,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    else if(terr==='雪原'){if(ph2%4===0){ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(X+3+(ph2%11),Y+3+(ph2%10),2,1)}}
    else if(terr==='山脈'||terr==='火山'||terr==='洞窟'){if(ph2%3===0){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(X+2+(ph2%9),Y+6+(ph2%7),5,1);ctx.fillRect(X+6+(ph2%7),Y+7+(ph2%7),1,3)}}
    else if(terr==='湿地'){if(ph2%4===0){ctx.fillStyle='#4d7c0f';ctx.fillRect(X+4+(ph2%9),Y+8,1,6);ctx.fillRect(X+4+(ph2%9),Y+6,2,2)}}}
+  if(vq()!=='lite')tileDetail(ctx,terr,X,Y,TS,ri,gx,gy);
  }
  if(st){var ry=8*TS;ctx.fillStyle='#8a6d3b';ctx.fillRect(0,ry,288,TS);ctx.fillStyle='#a5854f';for(gx=0;gx<COLS;gx++)ctx.fillRect(gx*TS+2,ry+8,10,2);
   var bl=st.buildings||[];for(var bi2=0;bi2<Math.min(8,bl.length);bi2++){var b=bl[bi2],slot=bi2%4,row=bi2<4?0:1,bx2=(1+slot*4)*TS,by2=(row===0?5:9)*TS,dmg=b.status==='damaged';
@@ -3334,6 +3390,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   pxShadow(ctx,cxp-1,cyp+Math.round(h9/2)+3,w9+2);
   if(tp.path.length&&cr.state!=='睡眠中'){ctx.fillStyle='#1f2937';var lg=pxFrame%2;ctx.fillRect(cxp+1,cyp+h9-1+(lg?1:0),2,2);ctx.fillRect(cxp+w9-3,cyp+h9-1+(lg?0:1),2,2)}
   ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(cxp-(sit?1:0),cyp+bob+yoff,sit?w9+2:w9,sit?h9-2:h9);
+  if(!sora&&vq()!=='lite'){var hv9=idHash(cr.id);if(hv9%3===0){ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(cxp,cyp+bob+yoff,w9,1)}if(hv9%4===1){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2),2,2)}if(hv9%2===0){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(cxp+1,cyp+bob+yoff-1,1,1);ctx.fillRect(cxp+w9-2,cyp+bob+yoff-1,1,1)}}
   if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(cxp+1,cyp+bob+yoff-3,2,3);ctx.fillRect(cxp+w9-3,cyp+bob+yoff-3,2,3);ctx.fillStyle='#6ee7b7';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2)-1,2,2);ctx.fillStyle='#7dd3fc';ctx.fillRect(cxp-2,cyp+bob+yoff+2,2,3)}
   ctx.fillStyle='#111827';if(cr.state!=='睡眠中')ctx.fillRect(cxp+w9-2,cyp+bob+yoff+2,1,1);
   if(cr.state==='睡眠中'){ctx.fillStyle='#e0f2fe';ctx.fillRect(cxp+w9+2,cyp-4-(pxFrame%4),2,1)}
@@ -3380,6 +3437,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   var roofC=dmg?'#44403c':(b.name==='文化施設'?'#b45309':(b.name==='研究所'||b.name==='観測所')?'#0e7490':cultureRoof(st,'#78350f'));
   ctx.fillStyle=roofC;ctx.fillRect(bx-1,ry,38,6); /* 屋根 */
   ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(bx-1,ry,38,2); /* 屋根の上面 */
+  if(!dmg&&vq()==='high'){var bhsh=idHash(st.id+'rf'+bi)%3;if(bhsh===0){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-1,ry,38,6)}else if(bhsh===1){ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx-1,ry,38,6)}}
   ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(bx-1,ry+5,38,1); /* 屋根の縁 */
   if(!dmg&&st.level>=3){ctx.fillStyle=roofC;ctx.fillRect(bx+4,ry-3,28,3);ctx.fillStyle='#57534e';ctx.fillRect(bx+27,ry-6,4,6)}
   if(!dmg&&st.level>=4){ctx.fillStyle='#f59e0b';ctx.fillRect(bx-1,ry+6,38,1)}
@@ -4277,6 +4335,7 @@ function drawSoraSpace(){
  if(terr==='湖'||terr==='海岸'||terr==='河川'){R(0,HY+4,288,52,'#075985');for(i=0;i<9;i++){R((idHash('rp'+i)*31+F*3)%288,HY+10+(idHash('rp2'+i)%40),16,2,'rgba(186,230,253,0.5)')}R(0,HY+56,288,36,ter[0])}
  else{for(i=0;i<26;i++){R((idHash('gt'+i+cr.region)%280)+4,HY+8+(idHash('gt2'+i)%70),3,2,'rgba(0,0,0,0.18)')}
   if(terr==='草原'||terr==='森林'||terr==='湿地'){var gcol=ssn===0?'#4ade80':ssn===2?'#a3a34d':ssn===3?'#a8a29e':'#22c55e',fcol=ssn===0?'#f9a8d4':ssn===1?'#fef08a':ssn===2?'#fb923c':null;for(i=0;i<16;i++){var fx=(idHash('fl'+i+cr.region)%276)+6,fy=HY+12+(idHash('fl2'+i)%66),gsw2=(((F>>1)+i)%3===0)?swayAmp:0;R(fx+gsw2,fy,1,4,gcol);if(fcol&&(ssn===0?i%2===0:i%4===0))R(fx+gsw2-1,fy-2,3,2,fcol)}}}
+ if(!lite){for(i=0;i<10;i++){var nx2=144-70+(idHash('ns'+i+cr.region)%140),ny2=HY+56+(idHash('ns2'+i)%30);if(Math.abs(nx2-144)<16)nx2+=(nx2<144?-22:22);R(nx2,ny2,3,2,'rgba(0,0,0,0.20)');if(i%3===0)R(nx2+1,ny2-2,2,2,ssn===0?'#f9a8d4':'#fef08a')}}
  if(night)R(0,HY,288,288-HY,'rgba(2,6,23,0.38)');else if(dusk)R(0,HY,288,288-HY,'rgba(2,6,23,0.16)');else if(dawn)R(0,HY,288,288-HY,'rgba(2,6,23,0.10)');
  /* 一緒にいる仲間（実在する個体だけ） */
  var pals=[];world.life.forEach(function(o){if(o.id!==cr.id&&o.alive!==false&&o.region===cr.region)pals.push(o)});
@@ -4327,6 +4386,7 @@ function drawSoraSpace(){
  var bh2=sleeping?4:9,ri3;for(ri3=0;ri3<bh2;ri3++){var ins=sleeping?0:(ri3===0?2:ri3===1?1:0);Q(-6+ins,-2-bh2+ri3+byS,12-ins*2,1,ri3>=bh2-2?'#fde68a':'#fff7dd')}
  if(!sleeping){Q(-1,-4+byS,5,1,'#34d399');Q(2,-3+byS,1,2,'#34d399');Q(-1,-2+byS,4,1,'#34d399')}
  Q(-8,-6+byS,2,3,'#7dd3fc');Q(6,-6+byS,2,3,'#7dd3fc');
+ if(!sleeping){var tsw=(F%4<2)?0:2;ctx.fillStyle='#fff7dd';ctx.fillRect((144+soraOX)+7*U,GY+(-2+byS)*U+tsw,2*U,U);ctx.fillStyle='#fde68a';ctx.fillRect((144+soraOX)+8*U,GY+(-3+byS)*U+tsw,U,U)}
  Q(-6,-13+byS,2,2,'#fbbf24');Q(-8,-15+byS,2,2,'#fbbf24');Q(-8,-17+byS,3,2,'#fbbf24');Q(-6,-18+byS,2,1,'#fbbf24');
  Q(4,-13+byS,2,2,'#fbbf24');Q(6,-15+byS,2,2,'#fbbf24');Q(5,-17+byS,3,2,'#fbbf24');Q(4,-18+byS,2,1,'#fbbf24');
  Q(-5,-5+byS,2,1,'#f9a8d4');Q(3,-5+byS,2,1,'#f9a8d4');
@@ -5057,7 +5117,7 @@ function init(){
   if(best&&bd<900){selectedLife=best.id;drawPxWorld();drawLife();msg(best.name+'を選択しました')}
  };
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)})}},800);
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx()},400);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx()},400);
  
  var dbk=$('deepBack');if(dbk)dbk.onclick=function(){deepBack()};
  var dcl=$('deepClose');if(dcl)dcl.onclick=function(){closeDeep()};
