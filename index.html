@@ -1121,6 +1121,11 @@ function civMigrationDaily(p,wt){
   var fromName=st.name,toName=dest.name;
   mv.home=dest.region;mv.region=dest.region;mv.transit=null;mv.fleeTo=null;
   logLife(mv,fromName+'の暮らしが苦しくなり、'+toName+'へ移住した',wt);addMemory(mv,'移住：'+fromName+'から'+toName+'へ',wt);
+  /* 知識は人とともに旅する（Ver.1.7 PHASE E）：移住元の場所の知識が、移住先へ伝わる。発見者の名はそのまま残る */
+  civEnsure(st);civEnsure(dest);
+  if(st.placeKnow&&st.placeKnow.length){var carried=0;st.placeKnow.forEach(function(k){var has=false;dest.placeKnow.forEach(function(d2){if(d2.region===k.region&&d2.kind===k.kind)has=true});
+   if(!has){dest.placeKnow.push({kind:k.kind,region:k.region,by:k.by,byId:k.byId,day:k.day,gens:k.gens,handed:true,lastGenDay:p.day,via:'移住'});carried++}});
+   if(carried)world.newsExtra.push({wt:wt,text:'知識の伝播：'+mv.name+' の移住で、'+fromName+'の場所の知識 '+carried+' 件が '+toName+' に伝わった'});while(world.newsExtra.length>20)world.newsExtra.shift()}
   var famNames=[];
   world.life.forEach(function(c){if(c.alive===false||c.id===mv.id)return;
    var isPartner=mv.partner===c.id,isKid=(c.parents||[]).indexOf(mv.id)>=0&&stageOf(c)==='幼体';
