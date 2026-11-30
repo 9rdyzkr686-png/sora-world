@@ -715,6 +715,20 @@ function weatherFor(day,seasonIdx){
  if(seasonIdx===3){if(n<25)return '雪';if(n<40)return '曇り';if(n<50)return '霧';if(n<60)return '強風';return '晴れ'}
  if(n<45)return '晴れ';if(n<65)return '曇り';if(n<80)return '雨';if(n<87)return '霧';if(n<94)return '強風';return '雷雨';
 }
+/* 地域天候（Ver.0.6 PHASE C）：惑星天候（シミュレーションの基盤）から決定論でずらした地域の表現。保存しない・導出のみ */
+function regionWeatherFor(ri2,p){
+ var base=weatherFor(p.day,p.seasonIdx),r=world.regions[ri2];if(!r)return base;
+ var rt=regionTemp(p,r);
+ if((base==='晴れ'||base==='曇り')&&rt>=32)return '猛暑';
+ if((base==='晴れ'||base==='曇り')&&rt<=-2)return '寒波';
+ var h=idHash('rw'+p.day+'x'+ri2)%10;
+ if(base==='雨'&&h<3)return '曇り';
+ if(base==='曇り'&&h<2)return '雨';
+ if(base==='晴れ'&&h<2)return '曇り';
+ if(base==='雷雨'&&h<3)return '雨';
+ if(base==='雪'&&h<3)return '曇り';
+ return base;
+}
 function relLabel(score){
  if(score<20)return '初対面';if(score<45)return '知り合い';if(score<75)return '友達';return '親密';
 }
@@ -1507,6 +1521,8 @@ function dailyEcosystem(p,wt){
   if(r.waterLevel<20)vDelta=Math.min(vDelta,0)-0.2;
   else if(r.waterLevel<40)vDelta*=0.5;
   r.vegetation=clamp(r.vegetation+vDelta,0,100);
+  var eraT=eraOf(p.day);var eDrift=(eraT.wet>0?0.008:eraT.wet<0?-0.008:0)+(eraT.temp>=3?0.004:eraT.temp<=-3?-0.004:0);
+  if(eDrift)r.vegetation=clamp(r.vegetation+eDrift,0,100);
  }
  /* 食物連鎖バランス（STEP 3）：地域の食性構成が植生と移動に圧力をかける */
  for(i=0;i<world.regions.length;i++){r=world.regions[i];
@@ -3340,7 +3356,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  var cv=$('regionPx');if(!cv||!cv.getContext||!world||!world.regions)return;if(!regionOff){try{regionOff=document.createElement('canvas');regionOff.width=288;regionOff.height=288}catch(e){regionOff=null}}
  var ctx=(regionOff?regionOff:cv).getContext('2d');if(!ctx)return;
  var ri=regionViewIdx(),r=world.regions[ri],terr=r.terrain,TS=18,COLS=16,ROWS=16;
- var wt=elapsedNow(),p=parts(wt),wx=weatherFor(p.day,p.seasonIdx),night=(p.h<6||p.h>=19);
+ var wt=elapsedNow(),p=parts(wt),wx=regionWeatherFor(ri,p),night=(p.h<6||p.h>=19);
  var st=null;world.settlements.forEach(function(x){if(x.region===ri)st=x});
  var fesName=null;if(st&&world.newsExtra){for(var ni=0;ni<world.newsExtra.length;ni++){var ne=world.newsExtra[ni];if(ne.text&&ne.text.indexOf('祭り')>=0&&ne.text.indexOf(st.name)>=0&&parts(ne.wt).day===p.day){var fm=ne.text.match(/「([^」]+)」/);fesName=fm?fm[1]:'祭り'}}}
  function isWater(gx,gy){if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return false;return tileWater(ri,terr,gx,gy)}
@@ -3437,7 +3453,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  if(night){var glow=function(gxp,gyp){ctx.fillStyle='rgba(253,224,71,0.20)';ctx.fillRect(gxp-5,gyp-5,13,13);ctx.fillStyle='#fde047';ctx.fillRect(gxp,gyp,3,3)};
   if(st){glow(2*TS+8,8*TS+3);glow(7*TS+8,8*TS+3);glow(12*TS+8,8*TS+3)}
   if(terr==='河川'){var bbx2=4+(idHash(ri+'bridge')%8);var bc2=6+(((bbx2*7)%5<2)?-1:((bbx2*7)%5>3)?1:0);glow(bbx2*TS+13,(bc2-2)*TS+6);glow(bbx2*TS+13,(bc2+2)*TS+6)}}
- var inf=$('regionInfo');if(inf){inf.innerHTML='';line(inf,r.name+'（'+terr+'） / 植生'+Math.round(r.vegetation||50)+'% / 食料'+Math.round(r.food||0)+' / 水分'+Math.round(r.water||0));
+ var inf=$('regionInfo');if(inf){inf.innerHTML='';line(inf,r.name+'（'+terr+'） / 植生'+Math.round(r.vegetation||50)+'% / 食料'+Math.round(r.food||0)+' / 水分'+Math.round(r.water||0)+' / 天候：'+wx+'（気温'+regionTemp(p,r)+'℃）');
   if(st)line(inf,'集落：'+st.name+' Lv'+st.level+' / 建物 '+(st.buildings?st.buildings.length:0)+'軒（世界第'+(st.foundedDay||0)+'日に誕生）');
   var ec={};res.forEach(function(c){if(c.id!=='sora-01'){var ro=roleOf(c.species);ec[ro]=(ec[ro]||0)+1}});
   line(inf,'食性バランス： 草食 '+(ec['草食']||0)+' ／ 肉食 '+(ec['肉食']||0)+' ／ 雑食 '+(ec['雑食']||0)+' ／ 分解者 '+(ec['分解者']||0),'dim');line(inf,'標高： '+elevLabel(ri,terr)+'（地形から決まる高低差・観測表示）','dim');
@@ -4339,7 +4355,7 @@ function drawSoraSpace(){
  var cv=$('soraSpace');if(!cv||!cv.getContext||!world||!world.life)return;var ctx=cv.getContext('2d');if(!ctx)return;
  var cr=findLife('sora-01');if(!cr)return;
  var wt=elapsedNow(),p=parts(wt),reg=world.regions[cr.region],terr=reg.terrain;
- var wx=weatherFor(p.day,p.seasonIdx),lite=vq()==='lite',F=soraFrame,i;
+ var wx=regionWeatherFor(cr.region,p),lite=vq()==='lite',F=soraFrame,i;
  var ssn=p.seasonIdx,swayAmp=(wx==='強風'||wx==='雷雨')?2:1;
  var HY=196,GY=254;
  function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
