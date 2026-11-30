@@ -2528,26 +2528,32 @@ function wallColorOf(b,dmg){return dmg?'#57534e':(b.material&&b.material.indexOf
 /* 建物の統一描画：REGION VIEW と TOWN で「同じ家」に見えるよう、屋根・壁・窓・ドアの形状と位置を共通化する（色は従来どおり文化と素材から決まる） */
 function drawHouseShape(ctx,bx,by,st,b,night,tday,bi){
  var dmg=b.status==='damaged';
+ var det=vq()!=='lite',detH=vq()==='high'; /* 詳細描画：品質が許すときだけ細部を足す（liteでは従来の見た目のまま） */
  var tall=(b.name==='研究所'||b.name==='観測所');
  var wy=tall?by+4:by+8,wh=tall?20:16,ry=tall?by-1:by+3,winY=tall?by+8:by+12;
  ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(bx+6,by+22,34,4); /* 落影 */
  var wallC=wallColorOf(b,dmg);ctx.fillStyle=wallC;ctx.fillRect(bx+2,wy,32,wh); /* 壁 */
  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(bx+24,wy,10,wh); /* 壁の東の陰 */
  ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(bx+2,wy,1,wh); /* 壁の西の光 */
+ if(det&&!dmg){ctx.fillStyle='rgba(0,0,0,0.07)';ctx.fillRect(bx+2,wy+5,32,1);ctx.fillRect(bx+2,wy+10,32,1);ctx.fillStyle='rgba(0,0,0,0.25)';for(var fj=bx+10;fj<bx+34;fj+=8)ctx.fillRect(fj,wy+wh-2,1,3)} /* 板壁の継ぎ目と土台の石の目地 */
  ctx.fillStyle='#78716c';ctx.fillRect(bx+2,wy+wh-2,32,3); /* 土台 */
  var roofC=dmg?'#44403c':(b.name==='文化施設'?'#b45309':tall?'#0e7490':cultureRoof(st,'#78350f'));
  ctx.fillStyle=roofC;ctx.fillRect(bx-1,ry,38,6); /* 屋根 */
  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(bx-1,ry,38,2); /* 屋根の上面 */
  if(!dmg&&vq()==='high'){var bhsh=idHash(st.id+'rf'+bi)%3;if(bhsh===0){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-1,ry,38,6)}else if(bhsh===1){ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx-1,ry,38,6)}}
  ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(bx-1,ry+5,38,1); /* 屋根の縁 */
+ if(det&&!dmg){ctx.fillStyle='rgba(0,0,0,0.16)';for(var rs2=bx+6;rs2<bx+34;rs2+=8)ctx.fillRect(rs2,ry+1,1,4)} /* 屋根材の継ぎ目 */
  if(!dmg&&st.level>=3){ctx.fillStyle=roofC;ctx.fillRect(bx+4,ry-3,28,3);ctx.fillStyle='#57534e';ctx.fillRect(bx+27,ry-6,4,6)} /* 二段屋根と煙突 */
+ if(detH&&!dmg&&st.level>=3){var smk=(pxFrame%3);ctx.fillStyle='rgba(226,232,240,0.55)';ctx.fillRect(bx+28,ry-9-smk,2,2);ctx.fillStyle='rgba(226,232,240,0.30)';ctx.fillRect(bx+29,ry-12-smk,1,1)} /* 煙突の煙（生活の気配） */
  if(!dmg&&st.level>=4){ctx.fillStyle='#f59e0b';ctx.fillRect(bx-1,ry+6,38,1)} /* 金の装飾線 */
  if(!dmg&&st.techTier&&st.techTier.arch>=2){ctx.fillStyle='#d6d3d1';ctx.fillRect(bx+2,wy,32,1)} /* 屋根飾り */
  ctx.fillStyle=(night&&!dmg)?'#fde047':'#7dd3fc';ctx.fillRect(bx+6,winY,5,5); /* 窓 */
  if(!dmg&&st.level>=2)ctx.fillRect(bx+24,winY,5,5);
+ if(det&&!dmg){ctx.fillStyle='rgba(69,26,3,0.85)';ctx.fillRect(bx+8,winY,1,5);ctx.fillRect(bx+6,winY+2,5,1);if(st.level>=2){ctx.fillRect(bx+26,winY,1,5);ctx.fillRect(bx+24,winY+2,5,1)}ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(bx+6,winY+5,5,1);if(st.level>=2)ctx.fillRect(bx+24,winY+5,5,1)} /* 窓枠の桟と窓台 */
  if(!dmg&&b.material&&b.material.indexOf('石')>=0){ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(bx+6,wy+9,3,2);ctx.fillRect(bx+20,wy+5,3,2);ctx.fillRect(bx+13,wy+12,2,2)}
  if(!dmg&&b.flair==='装飾を好む'&&st.techTier&&st.techTier.art>=2){ctx.fillStyle='#f472b6';ctx.fillRect(bx+9,wy+10,2,2);ctx.fillStyle='#facc15';ctx.fillRect(bx+17,wy+10,2,2);ctx.fillStyle='#38bdf8';ctx.fillRect(bx+25,wy+10,2,2)}
  ctx.fillStyle=dmg?'#292524':'#451a03';ctx.fillRect(bx+15,wy+wh-8,6,8); /* ドア（中央） */
+ if(det&&!dmg){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(bx+15,wy+wh-5,6,1);ctx.fillStyle='#facc15';ctx.fillRect(bx+19,wy+wh-4,1,1)} /* ドアのパネル線と取っ手 */
  ctx.fillStyle='#78716c';ctx.fillRect(bx+14,wy+wh,8,1); /* 入口の段 */
  if(dmg){ctx.fillStyle='#111827';ctx.fillRect(bx+12,wy+2,1,8)} /* ひび */
  if(!dmg&&tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx-2,by-2,2,28);ctx.fillRect(bx+36,by-2,2,28);ctx.fillRect(bx-2,by-2,40,2);ctx.fillRect(bx+6,by+4,2,2);ctx.fillRect(bx+12,by+9,2,2);ctx.fillRect(bx+18,by+14,2,2)} /* 建設中の足場 */
@@ -3998,8 +4004,9 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  var dcv=$('regionPx');if(dcv&&regionOff){var dctx=dcv.getContext('2d');if(dctx){var vw2=REGION_ZOOM===2?144:288,vh2=REGION_ZOOM===2?144:288;
   var csF=currentSora();if(REGION_FOLLOW&&csF&&TILE_POS[csF.id]&&TILE_POS[csF.id].ri===ri){RCAM.x=Math.max(0,Math.min(288-vw2,Math.round(TILE_POS[csF.id].x-vw2/2)));RCAM.y=Math.max(0,Math.min(288-vh2,Math.round(TILE_POS[csF.id].y-vh2/2)))}
   RCAM.x=Math.max(0,Math.min(288-vw2,RCAM.x));RCAM.y=Math.max(0,Math.min(288-vh2,RCAM.y));
+  var bw9=Math.round(288*stageScale());if(dcv.width!==bw9){dcv.width=bw9;dcv.height=bw9} /* 表示バッファだけ端末解像度へ（世界座標・タップ判定は不変） */
   try{dctx.imageSmoothingEnabled=false}catch(e){}
-  dctx.clearRect(0,0,288,288);dctx.drawImage(regionOff,RCAM.x,RCAM.y,vw2,vh2,0,0,288,288)}}
+  dctx.clearRect(0,0,bw9,bw9);dctx.drawImage(regionOff,RCAM.x,RCAM.y,vw2,vh2,0,0,bw9,bw9)}}
 }
 /* TOWN 住民の位置：家の前を基点に、個体ごとの位相でゆっくり行き来する（観測表示のみ・決定性あり）。睡眠中は家の前に留まる */
 function townLifePos(cr,i2,st){
@@ -4033,7 +4040,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   if(TT2.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(282,40,2,24);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(272,40,10,7);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(272,40,10,2)}
   if(TT2.record>=1){ctx.fillStyle='#92400e';ctx.fillRect(3,72,2,14);ctx.fillStyle='#d6a860';ctx.fillRect(0,70,9,6);ctx.fillStyle='#451a03';ctx.fillRect(2,74,2,1);ctx.fillRect(5,74,2,1)}
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
- res.slice(0,12).forEach(function(cr,i2){var pp2=townLifePos(cr,i2,st),x=pp2.x,y=pp2.y,sora=isSoraCr(cr);pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}drawActionIcon(ctx,cr,x+3,y-8,0.62)});
+ res.slice(0,12).forEach(function(cr,i2){var pp2=townLifePos(cr,i2,st),x=pp2.x,y=pp2.y,sora=isSoraCr(cr);pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}if(vq()!=='lite'&&cr.state!=='睡眠中'){ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(x,y+4,7,2);ctx.fillStyle='#111827';ctx.fillRect(x+1,y+2,1,1);ctx.fillRect(x+5,y+2,1,1);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(x+1,y+1,1,1)}drawActionIcon(ctx,cr,x+3,y-8,0.62)});
 }
 function drawTown(){
  var el=$('townBody');if(!el||!world)return;el.innerHTML='';
@@ -4182,7 +4189,9 @@ function mapViewOf(cv){var W=cv.width,H=cv.height;var s0=MAP_CAM.fill?Math.max(W
 function mapClampCam(){var cv=$('mapPx');if(!cv)return;var v=mapViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
  if(hw>=144)MAP_CAM.cx=144;else MAP_CAM.cx=Math.min(288-hw+30,Math.max(hw-30,MAP_CAM.cx));
  if(hh>=96)MAP_CAM.cy=96;else MAP_CAM.cy=Math.min(192-hh+30,Math.max(hh-30,MAP_CAM.cy))}
-function sizeMapCanvas(){var cv=$('mapPx');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var dpr=window.devicePixelRatio||1;var cap=vq()==='lite'?1:(vq()==='high'?2:1.5);var sc=Math.min(dpr,cap);var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
+/* 表示倍率：世界座標は変えず、描画バッファだけを端末の画素密度まで上げる（lite=1 / standard=2 / high=3、実DPRが上限） */
+function stageScale(){var dpr=window.devicePixelRatio||1;var cap=vq()==='lite'?1:(vq()==='high'?3:2);return Math.min(dpr,cap)}
+function sizeMapCanvas(){var cv=$('mapPx');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var sc=stageScale();var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
 function drawMapPx(){
  var cv=$('mapPx');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;
  sizeMapCanvas();
@@ -4319,7 +4328,7 @@ function townViewOf(cv){var W=cv.width,H=cv.height;var s0=Math.min(W/288,H/168);
 function townClampCam(){var cv=$('townStage');if(!cv)return;var v=townViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
  if(hw>=144)TOWN_CAM.cx=144;else TOWN_CAM.cx=Math.min(288-hw+24,Math.max(hw-24,TOWN_CAM.cx));
  if(hh>=84)TOWN_CAM.cy=84;else TOWN_CAM.cy=Math.min(168-hh+24,Math.max(hh-24,TOWN_CAM.cy))}
-function sizeTownCanvas(){var cv=$('townStage');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var dpr=window.devicePixelRatio||1;var cap=vq()==='lite'?1:(vq()==='high'?2:1.5);var sc=Math.min(dpr,cap);var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
+function sizeTownCanvas(){var cv=$('townStage');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var sc=stageScale();var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
 function townSelSt(){var sts=world.settlements||[];if(!sts.length)return null;if(TOWN_CAM.sel<0||TOWN_CAM.sel>=sts.length){var s=currentSora();TOWN_CAM.sel=0;if(s)for(var i=0;i<sts.length;i++)if(sts[i].region===s.region){TOWN_CAM.sel=i;break}}return sts[TOWN_CAM.sel]}
 function drawTownStage(){
  var cv=$('townStage');if(!cv||!cv.getContext||!world)return;var ctx=cv.getContext('2d');if(!ctx)return;
@@ -4819,7 +4828,7 @@ function sceneRegionIdx(){
  return bi;
 }
 /* LIVE SCENE：風景キャンバスをステージ解像度で再描画する（288x192 の世界座標は不変、引き伸ばしではなく再ラスタライズ） */
-function sizeSceneCanvas(cv){var wCss=cv.clientWidth||0;if(!wCss)return 1;var hCss=Math.round(wCss*2/3);var dpr=Math.min((typeof devicePixelRatio!=='undefined'?devicePixelRatio:1)||1,vq()==='lite'?1:vq()==='high'?2:1.5);var bw=Math.round(wCss*dpr),bh=Math.round(hCss*dpr);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}try{cv.style.height=hCss+'px'}catch(e){}return bw/288}
+function sizeSceneCanvas(cv){var wCss=cv.clientWidth||0;if(!wCss)return 1;var hCss=Math.round(wCss*2/3);var dpr=stageScale();var bw=Math.round(wCss*dpr),bh=Math.round(hCss*dpr);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}try{cv.style.height=hCss+'px'}catch(e){}return bw/288}
 function drawScenePx(){
  var cv=$('scenePx');if(!cv||!world||!world.regions||!cv.getContext)return;
  var ctx=cv.getContext('2d');if(!ctx)return;
@@ -5571,6 +5580,13 @@ function pxDrawCreature(ctx,cr){
  if(cr.state==='睡眠中'||blink){ctx.fillRect(x-2,yy-1,2,1);ctx.fillRect(x+1,yy-1,2,1)}
  else{ctx.fillRect(x-2+lk,yy-2,1,2);ctx.fillRect(x+1+lk,yy-2,1,2)}
  if(cr.state==='食事中')ctx.fillRect(x-1,yy+2,3,1);
+ /* 詳細描画（lite以外）：目の光・耳の内側・腹の淡色・頬の色。個体差はIDハッシュで固定 */
+ if(vq()!=='lite'&&!liePx){
+  if(!(cr.state==='睡眠中'||blink)){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(x-2+lk,yy-2,1,1);ctx.fillRect(x+1+lk,yy-2,1,1)}
+  if(sv===0){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x-Math.floor(wpx/2),yy-Math.floor(hpx/2)-2,1,1);ctx.fillRect(x+Math.floor(wpx/2)-1,yy-Math.floor(hpx/2)-2,1,1)}
+  ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(x-Math.floor(wpx/2)+1,yy+1,Math.max(2,wpx-3),Math.max(1,Math.floor(hpx/2)-1));
+  if(idHash(cr.id+'ck')%3===0){ctx.fillStyle='rgba(244,114,182,0.5)';ctx.fillRect(x-Math.floor(wpx/2),yy,1,1);ctx.fillRect(x+Math.floor(wpx/2)-1,yy,1,1)}
+ }
  /* SMART LIFE Slice 2：食事の対象（地域に実際に食料があるときだけ、足元に粒を表示）／交流の発話 */
  if(cr.state==='食事中'&&(world.regions[cr.region].food||0)>10){ctx.fillStyle='#a3e635';ctx.fillRect(x+3,yy+Math.floor(hpx/2),2,1);if(pxFrame%6>=3)ctx.fillRect(x+4,yy+Math.floor(hpx/2)+1,1,1)}
  if(cr.state==='交流中'){ctx.fillStyle='rgba(224,242,254,0.85)';var spk=(pxFrame%8);if(spk<2)ctx.fillRect(x-Math.floor(wpx/2)-3,yy-Math.floor(hpx/2)-2,1,1);else if(spk<4){ctx.fillRect(x-Math.floor(wpx/2)-3,yy-Math.floor(hpx/2)-2,1,1);ctx.fillRect(x-Math.floor(wpx/2)-5,yy-Math.floor(hpx/2)-3,1,1)}}
@@ -5645,7 +5661,7 @@ function pxViewOf(cv){var W=cv.width,H=cv.height;var s0=Math.min(W/240,H/150);va
 function pxClampCam(){var cv=$('pxWorld');if(!cv)return;var v=pxViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
  if(hw>=120)PX_CAM.cx=120;else PX_CAM.cx=Math.min(240-hw+24,Math.max(hw-24,PX_CAM.cx));
  if(hh>=75)PX_CAM.cy=75;else PX_CAM.cy=Math.min(150-hh+24,Math.max(hh-24,PX_CAM.cy))}
-function sizePxCanvas(){var cv=$('pxWorld');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var dpr=window.devicePixelRatio||1;var cap=vq()==='lite'?1:(vq()==='high'?2:1.5);var sc=Math.min(dpr,cap);var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
+function sizePxCanvas(){var cv=$('pxWorld');if(!cv)return;var w=cv.clientWidth||0,h=cv.clientHeight||0;if(w<10||h<10)return;var sc=stageScale();var bw=Math.round(w*sc),bh=Math.round(h*sc);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}}
 function drawPxWorld(){
  var cv=$('pxWorld');if(!cv||!world||!world.regions)return;
  var wt=elapsedNow(),p=parts(wt),wx=weatherFor(p.day,p.seasonIdx);
