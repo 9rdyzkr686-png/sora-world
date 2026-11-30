@@ -1170,7 +1170,10 @@ function tradeDaily(p,wt){
   var src=Math.random()<0.5?s1:s2,dst=src===s1?s2:s1,words=(src.culture&&src.culture.words)||[];
   for(var wi=0;wi<words.length;wi++){var w0=words[wi],has=false;
    (dst.culture.words||[]).forEach(function(x){if(x.w===w0.w)has=true});
-   if(!has){dst.culture.words.push({w:w0.w,meaning:w0.meaning,from:src.name});world.newsExtra.push({wt:wt,text:'言葉の伝播：「'+w0.w+'」が'+src.name+'から'+dst.name+'へ広まった'});while(world.newsExtra.length>20)world.newsExtra.shift();break}
+   if(!has){if(!dst.culture.words)dst.culture.words=[];var dw1=null;if(Math.random()<0.3)dw1=driftWord(w0.w);
+    if(dw1&&(dst.culture.words||[]).every(function(x){return x.w!==dw1})){dst.culture.words.push({w:dw1,meaning:w0.meaning,from:src.name,dialectOf:w0.w});world.newsExtra.push({wt:wt,text:'方言の発生：「'+w0.w+'」が'+dst.name+'では「'+dw1+'」と呼ばれるようになった'})}
+    else{dst.culture.words.push({w:w0.w,meaning:w0.meaning,from:src.name});world.newsExtra.push({wt:wt,text:'言葉の伝播：「'+w0.w+'」が'+src.name+'から'+dst.name+'へ広まった'})}
+    while(world.newsExtra.length>20)world.newsExtra.shift();break}
   }
  }
 }
@@ -1327,9 +1330,11 @@ function dailyRuins(p,wt){
     /* 解読された言葉が、研究者の集落の言葉になることがある */
     if(ti>=1&&!pt.ruins.wordGiven){pt.ruins.wordGiven=1;
      var hst2=null;for(var hi3=0;hi3<world.settlements.length;hi3++)if(world.settlements[hi3].region===(best.home!==undefined?best.home:best.region)){hst2=world.settlements[hi3];break}
-     if(hst2&&hst2.culture&&!(hst2.culture.words||[]).some(function(w){return w.w===rd.word})){
+     if(hst2&&hst2.culture){if(!hst2.culture.words)hst2.culture.words=[];
+      if(!hst2.culture.words.some(function(w){return w.w===rd.word})){
       hst2.culture.words.push({w:rd.word,meaning:rd.meaning+'（遺跡の文字から）',from:'遺跡「'+pt.ruins.name+'」'});
       world.newsExtra.push({wt:wt,text:'言葉の発掘：遺跡の文字「'+rd.word+'」が'+hst2.name+'の言葉になった'});while(world.newsExtra.length>20)world.newsExtra.shift();
+      }
      }}
    });
    /* 遺物：研究度50%と100%で、遺跡に眠る物が掘り出される */
@@ -1382,9 +1387,11 @@ function dailyCulture(p,wt){
    var dsts=world.settlements.filter(function(x){return x!==A&&x.culture&&x.culture.words&&x.culture.words.length<12});
    if(dsts.length&&Math.random()<0.6){var B=dsts[Math.floor(Math.random()*dsts.length)];
     var cand=A.culture.words.filter(function(wd){return !B.culture.words.some(function(bw){return bw.w===wd.w})});
-    if(cand.length){var tw=cand[Math.floor(Math.random()*cand.length)];
-     B.culture.words.push({w:tw.w,meaning:tw.meaning,from:A.name});
-     add('culture',B.name+'に'+A.name+'の言葉「'+tw.w+'」（'+tw.meaning+'）が伝わった',wt,null,null,'集落同士の交流による文化伝播');
+    if(cand.length){var tw=cand[Math.floor(Math.random()*cand.length)],dw2=null;if(Math.random()<0.3)dw2=driftWord(tw.w);
+     if(dw2&&!B.culture.words.some(function(bw){return bw.w===dw2})){B.culture.words.push({w:dw2,meaning:tw.meaning,from:A.name,dialectOf:tw.w});
+      add('culture',B.name+'に'+A.name+'の言葉「'+tw.w+'」（'+tw.meaning+'）が伝わり、現地で「'+dw2+'」と変化した（方言の発生）',wt,null,null,'集落同士の交流による文化伝播と現地での変化')}
+     else{B.culture.words.push({w:tw.w,meaning:tw.meaning,from:A.name});
+      add('culture',B.name+'に'+A.name+'の言葉「'+tw.w+'」（'+tw.meaning+'）が伝わった',wt,null,null,'集落同士の交流による文化伝播')}
     }
    }
   }
@@ -2069,6 +2076,12 @@ function techDaily(st,p,wt){
   var tier=T[k]>=50?3:T[k]>=25?2:T[k]>=10?1:0;
   if(tier>(st.techTier[k]||0)){st.techTier[k]=tier;add('culture',st.name+'で'+TECH_JP[k]+'が新しい段階に達した（'+TECH_STAGE[k][tier-1]+'）',wt,null,null,'技術の蓄積：'+TECH_JP[k]+' '+Math.floor(T[k])+'pt に到達')}}
 }
+function langIdOf(st){return 'LG-'+(1000+idHash((st.id||st.name||'')+'lang')%9000)}
+var DRIFT_SYL=['カ','ミ','ソ','ラ','ヌ','ピ','ホ','タ','ル','メ','ア','イ','ウ'];
+function driftWord(w){if(!w||w.length<2)return null;var pos=Math.floor(Math.random()*w.length),ch=w.charAt(pos),rep=ch;
+ if(DRIFT_SYL.indexOf(ch)<0)return w+DRIFT_SYL[Math.floor(Math.random()*DRIFT_SYL.length)];
+ var guard=0;while(rep===ch&&guard++<8)rep=DRIFT_SYL[Math.floor(Math.random()*DRIFT_SYL.length)];
+ if(rep===ch)return null;return w.slice(0,pos)+rep+w.slice(pos+1)}
 function langStageOf(st){var rec=st.techTier?st.techTier.record:0,nw=(st.culture&&st.culture.words)?st.culture.words.length:0,nwk=(st.works||[]).length;
  if(rec>=2)return '記録の文化（文字による継承）';if(nwk>=3)return '物語の文化';if(nw>=3)return '言葉の文化';if(st.culture&&st.culture.greeting)return '挨拶の文化';return '言葉の芽生え'}
 function civTypeOf(st){
@@ -3543,7 +3556,8 @@ function drawTown(){
   if(st.lostTech){var lk=Object.keys(st.lostTech);if(lk.length)line(el,'途絶えた技：'+lk.map(function(f){return TECH_JP[f]+'（第'+st.lostTech[f]+'日に最後の担い手を失った）'}).join('、'),'dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
-   line(el,'言語の段階：'+langStageOf(st),'dim');
+   line(el,'言語の段階：'+langStageOf(st)+'（言語ID：'+langIdOf(st)+'）','dim');
+  var dwN=(st.culture&&st.culture.words)?st.culture.words.filter(function(w){return w.dialectOf}):[];if(dwN.length)line(el,'方言：'+dwN.length+'語が生まれている（例：'+dwN[dwN.length-1].dialectOf+' → '+dwN[dwN.length-1].w+'）','dim');
   if(st.tech)line(el,'技術： 建築 '+Math.floor(st.tech.arch)+' / 農業 '+Math.floor(st.tech.farm)+' / 道具 '+Math.floor(st.tech.tool)+' / 芸術 '+Math.floor(st.tech.art)+' / 記録 '+Math.floor(st.tech.record),'dim');
   var ulF=unlockList(st);line(el,'見た目の進化：'+(ulF.length?ulF.join('・'):'まだ素朴な姿（技術が育つと解放される）'),'dim');
   if(typeof st.foodStock==='number')line(el,'備蓄：食料'+Math.round(st.foodStock)+' / 資材'+Math.round(st.materials||0),'dim');
@@ -3825,6 +3839,8 @@ function drawReplayGraph(){
 var FACILITIES=['住居','農園','食堂','倉庫','工房','観測所','研究所','発電施設','道路','交易施設','学習施設','文化施設','記念碑'];
 function civEnsure(st){
  if(!st.buildings)st.buildings=[];
+ if(!st.works)st.works=[];
+ if(st.culture&&!st.culture.words)st.culture.words=[];
  if(!isNum(st.foodStock))st.foodStock=50;
  if(!isNum(st.materials))st.materials=20;
  if(!isNum(st.knowledge))st.knowledge=0;
@@ -4346,7 +4362,7 @@ function deepTown(body,title,si){
  title.textContent='集落観測：'+st.name;
  var r=world.regions[st.region];
  line(body,'成立：世界第'+(st.foundedDay||0)+'日 ／ 文明段階：'+CIV_LEVELS[settlementLevel(st)]);
- line(body,'文明の個性：'+civTypeOf(st)+' ／ 言語：'+langStageOf(st));
+ line(body,'文明の個性：'+civTypeOf(st)+' ／ 言語：'+langStageOf(st)+'（'+langIdOf(st)+'）');
  var res=[];world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)res.push(c)});
  var dots='';for(var di=0;di<Math.min(15,res.length);di++)dots+='●';
  line(body,'住民：'+res.length+'体 '+dots);
