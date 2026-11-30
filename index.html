@@ -3215,6 +3215,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  if(STORE.fail)line(el,'⚠ IndexedDBへの書き込み失敗：'+STORE.fail+' 件','dim');
  line(el,'保存検証：'+(STORE.verified?('OK（'+new Date(STORE.verified).toLocaleTimeString()+'）'):'未実施')+(STORE.verifyFail?('／失敗 '+STORE.verifyFail+' 件'):''),'dim');
  if(STORE.mode==='idb')line(el,'書込トランザクション：完了 '+STORE.txOk+' 件'+(STORE.lastTxOk?('／最終完了 '+new Date(STORE.lastTxOk).toLocaleTimeString()):'')+'（完了を確認してから保存成功と数えています）','dim');
+ (function(){var pp=parts(elapsedNow());var pendH=Math.max(0,Math.floor((Date.now()-world.lastSim)/150000));line(el,'時間管理 ― 現在：世界第'+pp.day+'日 ／ 未処理：約'+pendH+'時間（世界時間）'+(world.catchUp?' ／ 遡及処理中':'')+(world.timeHold?' ／ 異常保留中':'')+' ／ 倍率：現実1時間＝世界1日','dim');line(el,'同時観測ガード：'+(TAB_LEADER?'有効（このタブが世界を進行させています）':'有効（他のタブが進行中 ― このタブは観測のみ）'),'dim')})();
  /* LIFE LEGACY H: DATA OBSERVATORY */
  line(el,'【DATA OBSERVATORY】');
  var kb=function(b){return (b/1024).toFixed(1)+' KB'};
@@ -5375,8 +5376,13 @@ $('addNote').onclick=function(){
   var r=new FileReader();r.onload=function(){$('in').value=r.result;msg('内容を確認して「読み込む」を押してください。')};r.readAsText(this.files[0]);
  };
  setInterval(drawClock,1000);
- setInterval(function(){var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
+ setInterval(function(){if(!TAB_LEADER)return;var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
 }
+/* 同時観測ガード（OQ PHASE F）：複数タブで開いても、世界を進行させるのは1つのタブだけ。鍵はlocalStorageのハートビート（15秒で失効、10秒ごとに更新） */
+var TAB_ID='tab-'+uid(),TAB_LEADER=false;
+function tabHeartbeat(){try{var now=Date.now(),raw=window.localStorage.getItem('sora_lock'),lk=null;try{lk=raw?JSON.parse(raw):null}catch(e){lk=null}
+ if(!lk||lk.id===TAB_ID||now-(lk.ts||0)>15000){window.localStorage.setItem('sora_lock',JSON.stringify({id:TAB_ID,ts:now}));TAB_LEADER=true}else TAB_LEADER=false}catch(e){TAB_LEADER=true}}
+tabHeartbeat();setInterval(tabHeartbeat,10000);
 initStore(function(){init()});
 })();
 </script>
