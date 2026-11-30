@@ -1890,6 +1890,10 @@ function latestImportant(){
  return null;
 }
 function regionDist(a,b){var ra=world.regions[a],rb=world.regions[b];if(!ra||!rb||!isNum(ra.x)||!isNum(rb.x)||!isNum(ra.y)||!isNum(rb.y))return 999;var dx=ra.x-rb.x,dy=(ra.y-rb.y)*1.5;return Math.sqrt(dx*dx+dy*dy)}
+/* 隣接地域（OQ PHASE B）：座標から導出する。保存しない＝不整合が起きない */
+function neighborsOf(idx){var out=[];for(var i=0;i<world.regions.length;i++){if(i===idx)continue;var d=regionDist(idx,i);if(d<999)out.push({idx:i,dist:d})}out.sort(function(a,b){return a.dist-b.dist});return out.slice(0,4)}
+/* 地形の連続性検査（仕様2-2）：隣接地域どうしの標高段差と水域の断絶を数える。報告専用で、世界は直さない */
+function terrainContinuity(){var issues=[],i,j;for(i=0;i<world.regions.length;i++){var ns=neighborsOf(i);for(j=0;j<ns.length;j++){var a=world.regions[i],b=world.regions[ns[j].idx];if(!a||!b)continue;var ha=TER_H[a.terrain],hb=TER_H[b.terrain];if(isNum(ha)&&isNum(hb)&&Math.abs(ha-hb)>=4)issues.push({a:i,b:ns[j].idx,kind:'標高段差',detail:a.name+'（'+a.terrain+'）と'+b.name+'（'+b.terrain+'）の標高差が大きい'});var aw=(a.terrain==='湖'||a.terrain==='河川'),bw=(b.terrain==='湖'||b.terrain==='河川');if(aw!==bw&&(ha===0||hb===0)&&(Math.max(ha||0,hb||0)>=4))issues.push({a:i,b:ns[j].idx,kind:'水域の断絶',detail:a.name+'と'+b.name+'で水域と高地が直接接している'})}}return issues}
 function transitText(cr){if(!cr.transit)return null;if(cr.transit.kind==='return')return '帰還中：'+(world.regions[cr.transit.to]?world.regions[cr.transit.to].name:'')+'へ戻っています（あと約'+cr.transit.daysLeft+'日）';return '遠征中：未知の地域を目指して移動しています（到着まで約'+cr.transit.daysLeft+'日）'}
 function dailyTransit(p,wt){
  world.life.forEach(function(cr){
@@ -4423,6 +4427,7 @@ function deepRegion(body,title,idx){
  var p=parts(elapsedNow());
  line(body,'地形：'+r.terrain+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
  line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0)); (r.geoHist||[]).forEach(function(g){line(body,'地形の変化：世界第'+g.day+'日、'+g.from+'から'+g.to+'へ','dim')});
+ var nbs=neighborsOf(idx);if(nbs.length)line(body,'隣接地域：'+nbs.map(function(nb){var nr=world.regions[nb.idx];return nr.discovered?nr.name+'（'+nr.terrain+'）':'未発見の地域'}).join(' ・ '),'dim');
  (world.disasters||[]).filter(function(d){return d.region===idx}).slice(-3).forEach(function(d){var ec=d.envChange?('（植生'+(d.envChange.veg>0?'+':'')+d.envChange.veg+'・水位'+(d.envChange.water>0?'+':'')+d.envChange.water+'・食料'+(d.envChange.food>0?'+':'')+d.envChange.food+'）'):'';var rc=d.recovery&&d.recovery.stage>=2?' ― 回復が記録されている':d.recovery&&d.recovery.stage===1?' ― 回復の途中':'';line(body,'災害の記録：世界第'+d.day+'日 '+d.type+ec+rc,'dim')});
  var here=[];world.life.forEach(function(c){if(c.alive!==false&&c.region===idx)here.push(c)});
  if(here.length){line(body,'― ここにいる生命 ―');here.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name+'（'+c.species+'）','life',c.id)})}
