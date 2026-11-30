@@ -3663,17 +3663,23 @@ function drawPlanetPx(){
  ctx.fillStyle='rgba(56,189,248,0.22)';ctx.beginPath();ctx.arc(CX,CY,R+4,0,6.3);ctx.fill();
  ctx.fillStyle='#0e3a5c';ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.fill();
  ctx.save();ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.clip();
+ /* VIVID：海の質感（決定的ハッシュの流れと深みの斑。観測表示のみ） */
+ for(i=0;i<110;i++){var ox2=(idHash('oc'+i)%(2*R-16))+CX-R+8,oy2=(idHash('oc2'+i)%(2*R-16))+CY-R+8;var odx=ox2-CX,ody=oy2-CY;if(odx*odx+ody*ody>(R-8)*(R-8))continue;ctx.fillStyle=i%4===0?'rgba(2,18,36,0.35)':'rgba(125,211,252,0.07)';ctx.fillRect(ox2,oy2,i%4===0?7:4,1)}
  world.regions.forEach(function(r,ri2){
   if(!isNum(r.x)||!isNum(r.y))return;
   var bx=CX+(r.x/23-0.5)*2*R*0.94,by=CY+(r.y/9-0.5)*2*R*0.94;
   var dx=bx-CX,dy=by-CY,dd=Math.sqrt(dx*dx+dy*dy);
   if(dd>R-9){bx=CX+dx/dd*(R-9);by=CY+dy/dd*(R-9)}
-  var sz=15+(idHash(r.name+'s')%6);
+  var sz=24+(idHash(r.name+'s')%8);
   if(!r.discovered){if(r.far){ctx.fillStyle='#0b3552';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);ctx.fillStyle='rgba(125,211,252,0.45)';ctx.fillRect(bx-sz/4,by-1,sz/2,1);return}ctx.fillStyle='#134e4a';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);return}
   var ter=PX_TER[r.terrain]||['#16a34a','#22c55e','#86efac'];
+  /* VIVID：下敷きの滲みで隣り合う地域を大陸としてつなぐ */
+  ctx.globalAlpha=0.45;ctx.fillStyle=ter[0];ctx.fillRect(bx-sz*0.85,by-sz*0.55,sz*1.7,sz*1.1);ctx.globalAlpha=1;
   ctx.fillStyle=ter[0];ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66);
   ctx.fillStyle=ter[1];ctx.fillRect(bx-sz/2,by-sz/3,sz,3);
   if(vq()!=='lite'){var ea=regionElevAvg(ri2,r.terrain);if(ea>=1.9){ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.3)}else if(ea<0.5){ctx.fillStyle='rgba(56,189,248,0.30)';ctx.fillRect(bx-sz/2,by+sz*0.2,sz,sz*0.46)}}
+  /* VIVID：植生の実データで陸の鮮やかさを変える（豊かなら緑の光、乏しければ褪せる） */
+  var vg=r.vegetation||0;if(vg>=55){ctx.fillStyle='rgba(34,197,94,'+Math.min(0.28,(vg-55)*0.008)+')';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}else if(vg>0&&vg<25){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-sz/2,by-sz/3,sz,sz*0.66)}
  });
  var stint=['rgba(74,222,128,0.05)','rgba(253,224,71,0.05)','rgba(251,146,60,0.06)','rgba(147,197,253,0.07)'][p.seasonIdx];
  if(stint){ctx.fillStyle=stint;ctx.fillRect(CX-R,CY-R,2*R,2*R)}
@@ -3692,6 +3698,13 @@ function drawPlanetPx(){
    var dx2=bx-CX,dy2=by-CY,dd2=Math.sqrt(dx2*dx2+dy2*dy2);if(dd2>R-9){bx=CX+dx2/dd2*(R-9);by=CY+dy2/dd2*(R-9)}
    if(bx<CX+R-darkW+3)return;
    ctx.fillStyle='#fbbf24';ctx.fillRect(bx-3,by-1,2,2);ctx.fillRect(bx+2,by+2,2,2);if((st.buildings||[]).length>=4)ctx.fillRect(bx,by-4,2,2)});}}
+ /* VIVID：極冠（発見済みの雪原の実在＋季節から。冬に広がる） */
+ var snowN=0;world.regions.forEach(function(r){if(r.terrain==='雪原'&&r.discovered)snowN++});
+ var capH=p.seasonIdx===3?14+Math.round((p.day%30)/30*8):(snowN>0?5:0);
+ if(capH>0){ctx.fillStyle='rgba(226,240,250,0.85)';for(var cpx=CX-R+10;cpx<CX+R-10;cpx+=7){var cw2=Math.sqrt(Math.max(0,R*R-(cpx-CX)*(cpx-CX)));var chh=Math.min(capH*(0.7+((idHash('cap'+cpx)%10)/22)),cw2*0.4);ctx.fillRect(cpx,CY-cw2+1,6,chh);ctx.fillRect(cpx,CY+cw2-chh-1,6,chh)}}
+ /* VIVID：球体の陰影（縁を落とし、左上に光） */
+ ctx.strokeStyle='rgba(0,0,0,0.16)';ctx.lineWidth=10;ctx.beginPath();ctx.arc(CX,CY,R-5,0,6.3);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(CX-3,CY-3,R-9,3.4,5.2);ctx.stroke();
  ctx.restore();
  ctx.strokeStyle='rgba(125,211,252,0.5)';ctx.beginPath();ctx.arc(CX,CY,R,0,6.3);ctx.stroke();
  ctx.strokeStyle='#3fbf5f';ctx.beginPath();ctx.arc(CX,CY,R+1,0,6.3);ctx.stroke();
@@ -3718,7 +3731,7 @@ function drawCamBar(){var el=$('camBar');if(!el||!world)return;var cams=loadCame
  if(mapSelRegion>=0&&world.regions[mapSelRegion]){var ri=mapSelRegion;chip('＋ '+world.regions[ri].name+'にカメラ設置',function(){var a=loadCameras();if(!a.some(function(c){return c.region===ri}))a.push({name:world.regions[ri].name,region:ri});saveCameras(a);camSig='';drawCamBar()})}
 }
 var REGION_ZOOM=1,REGION_FOLLOW=false,RCAM={x:0,y:0},regionOff=null;
-function centerCamOnSora(){var vw=REGION_ZOOM===2?144:288,vh=REGION_ZOOM===2?144:288;var tp=TILE_POS['sora-01'];if(tp&&tp.ri===regionViewIdx()){RCAM.x=Math.max(0,Math.min(288-vw,Math.round(tp.x-vw/2)));RCAM.y=Math.max(0,Math.min(288-vh,Math.round(tp.y-vh/2)))}else{RCAM.x=Math.round((288-vw)/2);RCAM.y=Math.round((288-vh)/2)}}
+function centerCamOnSora(){var vw=REGION_ZOOM===2?144:288,vh=REGION_ZOOM===2?144:288;var cs9=currentSora();var tp=cs9?TILE_POS[cs9.id]:null;if(tp&&tp.ri===regionViewIdx()){RCAM.x=Math.max(0,Math.min(288-vw,Math.round(tp.x-vw/2)));RCAM.y=Math.max(0,Math.min(288-vh,Math.round(tp.y-vh/2)))}else{RCAM.x=Math.round((288-vw)/2);RCAM.y=Math.round((288-vh)/2)}}
 var TILE_POS={};
 function tileWalkable(ri,terr,gx,gy,st){if(gx<0||gy<0||gx>=16||gy>=12)return false;if(tileWater(ri,terr,gx,gy)&&!tileBridge(ri,terr,gx,gy))return false;var r=world.regions[ri],h=idHash(ri+'g'+gx+'x'+gy)%100;if((terr==='森林'||terr==='遺跡周辺')&&h<(r.vegetation||50)*0.8)return false;if((terr==='火山'||terr==='山脈')&&h<22)return false;if(st){var bl=st.buildings||[];for(var i=0;i<Math.min(8,bl.length);i++){var bx=(1+(i%4)*4),by=(i<4?5:9);if(gx>=bx&&gx<bx+2&&gy>=by&&gy<=by+1)return false}}return true}
 function tileBFS(ri,terr,st,sx,sy,tx,ty){if(sx===tx&&sy===ty)return[];function key(x,y){return y*16+x}var prev={},seen={},q=[[sx,sy]];seen[key(sx,sy)]=1;while(q.length){var cur=q.shift();if(cur[0]===tx&&cur[1]===ty)break;var dirs=[[1,0],[-1,0],[0,1],[0,-1]];for(var d=0;d<4;d++){var nx=cur[0]+dirs[d][0],ny=cur[1]+dirs[d][1];if(seen[key(nx,ny)]||!tileWalkable(ri,terr,nx,ny,st))continue;seen[key(nx,ny)]=1;prev[key(nx,ny)]=cur;q.push([nx,ny])}}if(!seen[key(tx,ty)])return null;var path=[],c=[tx,ty];while(!(c[0]===sx&&c[1]===sy)){path.unshift(c);c=prev[key(c[0],c[1])];if(!c)break}return path}
@@ -4087,6 +4100,8 @@ function drawMapPx(){
  mapClampCam();
  var v=mapViewOf(cv);MAP_VIEW=v;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#021207';ctx.fillRect(0,0,v.W,v.H);
+ /* VIVID：レターボックス部を星空のホロテーブルとして見せる（薄い点描、世界データとは無関係の観測装置側の背景） */
+ ctx.fillStyle='rgba(148,197,255,0.40)';for(var sti=0;sti<60;sti++){if(idHash('ms'+sti)%3===0)continue;ctx.fillRect(idHash('ms'+sti)%Math.max(1,v.W),idHash('mt'+sti)%Math.max(1,v.H),1,1)}
  ctx.setTransform(v.s,0,0,v.s,v.ox,v.oy);
  /* 連続地形ベース（OQ PHASE C）：MAINと同じ heightAt と共通座標から描く。カメラで見えている範囲だけを走査し、拡大時はブロックを細かくする（再描画なので引き伸ばしのぼやけは出ない） */
  var contMap=vq()!=='lite';
@@ -4095,6 +4110,12 @@ function drawMapPx(){
    if(!nr2.discovered){ctx.fillStyle=nr2.far?'#06283d':'#0a0f0a';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05);continue}
    ctx.fillStyle=(PX_TER[nr2.terrain]||['#334155'])[0];ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05);
    var hh=heightAt(tx2,ty2);if(hh>1.6){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.28,(hh-1.6)*0.09)+')';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}else if(hh<0.7){ctx.fillStyle='rgba(0,0,0,'+Math.min(0.25,(0.7-hh)*0.35)+')';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}}}
+ /* VIVID：LITE品質でも地図を void にしない。粗いシルエット地形（24×10サンプル・単色の濃淡のみ、発見状況を尊重）を敷く */
+ if(!contMap){for(var gy2=0;gy2<10;gy2++)for(var gx2=0;gx2<24;gx2++){var ni2=pxNearRegion(gx2,Math.floor(gy2*1.5)),nr3=world.regions[ni2];if(!nr3)continue;var hh2=heightAt(gx2,gy2*1.5);
+  if(!nr3.discovered)ctx.fillStyle=nr3.far?'#06283d':'#08130c';
+  else if(hh2<0.7)ctx.fillStyle='#0b3049';
+  else ctx.fillStyle='rgba(38,84,52,'+(0.35+Math.min(0.4,hh2*0.12))+')';
+  ctx.fillRect(gx2*12,gy2*19.2,12.5,19.7)}}
  var mapFaces=[];
  world.regions.forEach(function(r,ri2){
   var tx=r.x*12,ty=r.y*20;
