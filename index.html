@@ -177,11 +177,12 @@ section.active{animation:tabin .12s steps(2)}
 <section id="sora">
 <div class="tabhead"><span class="th-t">SORA-01</span> <span class="th-s">PERSONAL LIFE OBSERVATION / 特別個体観測室</span><div class="th-st" id="thSt-sora"></div></div>
 <div class="zonehead">■ CURRENT LIFE / 現在の生活</div>
-<div class="panel"><h2>LIVING SPACE / SORA-01の生活空間</h2><canvas id="soraSpace" class="bigcv" width="288" height="288"></canvas><div id="soraSpaceInfo"></div></div>
+<div class="panel"><h2>SORA GENERATIONS / 世代と継承</h2><div class="small">命は引き継がない。歴史と影響が残る。現在のSORA個体・歴代の姿・世代の歴史・世界に残したものを、すべて実際の記録から表示します。</div><div id="soraGenPanel"></div><div id="soraGenGallery"></div><div id="soraGenTimeline"></div></div>
+<div class="panel"><h2 id="soraHeadLiving">LIVING SPACE / SORA-01の生活空間</h2><canvas id="soraSpace" class="bigcv" width="288" height="288"></canvas><div id="soraSpaceInfo"></div></div>
 <div class="panel"><h2>ACTION VIEW / 横向きの空</h2><canvas id="soraSide" width="288" height="84" style="width:288px;height:84px;image-rendering:pixelated"></canvas><div class="small">移動中の横顔。状態に合わせて歩き・眠り・食事が変わります。</div></div>
-<div class="panel"><h2>SORA-01 / 新デザイン</h2><canvas id="soraPxBig" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="small">新デザイン「三日月ツノの子」：三日月ツノ／お腹のうずまき模様／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません。</div></div>
-<div class="panel"><h2>SORA-01 / 特別個体</h2><div id="soraData"></div></div>
-<div class="panel"><h2>SORA REQUEST / SORA-01の願い</h2><div id="soraRequest"></div><div id="reqBtns"></div></div>
+<div class="panel"><h2 id="soraHeadDesign">SORA-01 / 新デザイン</h2><canvas id="soraPxBig" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="small" id="soraDesignDesc">新デザイン「三日月ツノの子」：三日月ツノ／お腹のうずまき模様／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません。</div></div>
+<div class="panel"><h2 id="soraHeadData">SORA-01 / 特別個体</h2><div id="soraData"></div></div>
+<div class="panel"><h2 id="soraHeadReq">SORA REQUEST / SORA-01の願い</h2><div id="soraRequest"></div><div id="reqBtns"></div></div>
 <div class="panel"><h2>AI CHAT / SORA-01と会話（PHASE 6）</h2>
 <div class="small">AI回線でSORA-01と自然な言葉で話せます。OFFのときは回線を使わず、いつもの言葉で返事をします。</div>
 <div id="aiLog"></div>
@@ -196,14 +197,14 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>RELATIONSHIPS / 家族と友人</h2><div id="soraRels"></div></div>
 <div class="zonehead">■ LIFE ARCHIVE / 人生の記録</div>
 <div class="panel"><h2>LIFE ALBUM / 人生アルバム</h2><canvas id="albumPx" width="120" height="90" style="width:240px;height:180px;image-rendering:pixelated;border:1px solid #3fbf5f;background:#021207"></canvas><div class="row" id="albumBtns"></div><div id="albumBody"></div></div>
-<div class="panel"><h2>SORA-01 LIFE LOG</h2><div id="soraLog"></div></div>
+<div class="panel"><h2 id="soraHeadLog">SORA-01 LIFE LOG</h2><div id="soraLog"></div></div>
 <div class="panel"><h2>夢レポート / DREAMS</h2><div id="soraDreams"></div></div>
 <div class="panel"><h2>MEMORY ALBUM / 思い出アルバム</h2><div class="small">SORA-01の重要な記憶をカードで振り返ります。記憶は削除・上書きしません。</div><div id="soraAlbum"></div></div>
 <div class="panel"><h2>お気に入り・思い出の場所 / PLACES</h2><div id="soraPlaces"></div></div>
 </section>
 <section id="memory">
 <div class="tabhead"><span class="th-t">MEMORY</span> <span class="th-s">MEMORY ARCHIVE / 記憶の保管庫</span><div class="th-st" id="thSt-memory"></div></div>
-<div class="panel"><h2>DESIGN SHEET / デザイン確定図</h2><canvas id="designSheet" width="240" height="90" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">正面・横向き・後ろ姿。全ページのSORA-01はこのデザインで統一されています。</div></div>
+<div class="panel"><h2>DESIGN SHEET / デザイン確定図</h2><canvas id="designSheet" width="240" height="90" style="width:100%;height:auto;image-rendering:pixelated;border:1px solid #1d5c2e;background:#021207"></canvas><div class="small">正面・横向き・後ろ姿。SORA-01の確定デザインです。世代ごとの姿は SORA タブの GENERATIONS で確認できます。</div></div>
 <div class="panel"><h2>MEMORY ALBUM / 記憶のアルバム</h2><div class="small">全生命体の最近の重要な記憶です。</div><div class="small" id="memStats"></div><div id="memoryCards"></div></div>
 <div class="panel"><h2>MEMORY FRAGMENT / 重要な記憶</h2><div id="memoryList"></div></div>
 <div class="panel"><h2>EVENT ARCHIVE / 出来事の記録庫</h2><div class="small">世界の重要な出来事を、記録から生成した再現図とともに保管します（再現図は写真ではなく、記録をもとに描いた図です）。カードをタップすると詳細を開きます。</div><div id="eventArchive"></div></div>
@@ -806,6 +807,38 @@ function soraDesignOf(cr){if(!isSoraCr(cr))return null;if(cr.soraDesign)return c
 function freshSoraLife(){return {visits:{},favorites:[],memoryPlaces:{},lazyDays:0,experiences:[],growth:{},emotion:{joy:60,calm:60,lonely:0,anxious:0},avoid:{},expArchive:[],lastRecall:{},metSettlements:{},milestones:{}}}
 var SORA_PALETTE=['#fef3c7','#bae6fd','#fbcfe8','#bbf7d0','#fde68a','#e9d5ff','#fecaca','#d9f99d'];
 var SORA_EYECOLS=['#1f2937','#92400e','#0369a1','#15803d','#b45309','#7c3aed'];
+var SORA_PALETTE_NAMES=['クリーム','空色','桜色','若葉色','蜜色','藤色','茜色','芽吹き色'];
+var SORA_EYE_NAMES=['黒','茶','青','緑','琥珀','紫'];
+function soraDesignText(cr){
+ var d=soraDesignOf(cr);if(!d)return '';
+ if(d.designId==='crescent-v1')return 'デザイン「三日月ツノの子」（デザインID crescent-v1）：金色の三日月ツノ／お腹のミントのうずまき／空色のツバサ羽根／まるしっぽ。見た目と個体データは分離されており、デザイン変更で人生の記録は変わりません';
+ var body=['丸型','細身','ずんぐり'][d.body]||'丸型',head=['大きめの頭','小さめの頭','平たい頭'][d.head]||'';
+ var ears=['長い耳','短い耳','垂れ耳'][d.ears]||'',eyes=['丸い目','細い目','大きな目'][d.eyes]||'';
+ var pat=['無地','斑点模様','縞模様'][d.pattern]||'無地',tail=['長い尻尾','短い尻尾','巻き尻尾'][d.tail]||'';
+ var feat=['小さな角','頭の毛房','背中の突起','目立った特徴なし'][d.feature]||'';
+ var eyeTxt=(SORA_EYE_NAMES[d.eyeColL%6]||'')+'の目'+(d.eyeColL!==d.eyeColR?'（右目は'+(SORA_EYE_NAMES[d.eyeColR%6]||'')+'色）':'');
+ return '生成デザイン（デザインID '+d.designId+'）：'+body+'／'+head+'／'+ears+'（左'+(d.earL||2)+'・右'+(d.earR||2)+'）／'+eyes+'・'+eyeTxt+'／体色は'+(SORA_PALETTE_NAMES[d.color%8]||'')+'／'+pat+(d.patternSide?'（片側だけ）':'')+'／'+tail+'／'+feat+'／大きさ '+(d.size||100)+'%。この姿は誕生時に固定され、変わりません';
+}
+/* ③過去世代の痕跡発見と⑦固有の出来事（災害の初遭遇）。痕跡は実在するものにだけ、確率で出会う。強制はしない */
+function dailySoraLegacy(p,wt){
+ var cr=currentSora();if(!cr)return;var sl=world.soraLife;if(!sl)return;
+ if(!sl.firsts)sl.firsts={};
+ if(!sl.firsts.disaster){for(var di=0;di<(world.disasters||[]).length;di++){var dd=world.disasters[di];if(dd.day===p.day-1&&dd.region===cr.region){sl.firsts.disaster={day:dd.day,type:dd.type};addMemory(cr,'初めて災害に遭遇した：'+dd.type,wt);break}}}
+ if(!sl.legacyFound)sl.legacyFound={};
+ var deads=world.life.filter(function(c){return isSoraCr(c)&&c.alive===false});
+ deads.forEach(function(dead){
+  var keyP=dead.id+':place:'+cr.region;
+  if(!sl.legacyFound[keyP]){
+   var favHit=dead.soraArchive&&dead.soraArchive.favorites&&dead.soraArchive.favorites.indexOf(cr.region)>=0;
+   if((dead.home===cr.region||favHit)&&Math.random()<0.05){sl.legacyFound[keyP]=p.day;addExperience(cr,'発見','なつかしい',world.regions[cr.region].name+'で、古い生活の痕跡を見つけた',wt,null);addMemory(cr,'古い生活の痕跡を見つけた：'+world.regions[cr.region].name,wt);logLife(cr,world.regions[cr.region].name+'で古い生活の痕跡を見つけた',wt)}
+  }
+ });
+ var tellers=world.life.filter(function(c){return c.alive!==false&&c.id!==cr.id&&c.region===cr.region});
+ for(var ti=0;ti<tellers.length;ti++){var t=tellers[ti],hitDead=null;
+  deads.forEach(function(dead){if(Math.max(t.relations[dead.id]||0,dead.relations[t.id]||0)>=45)hitDead=dead});
+  if(hitDead&&!sl.legacyFound['told:'+t.id+':'+hitDead.id]&&Math.random()<0.06){sl.legacyFound['told:'+t.id+':'+hitDead.id]=p.day;addExperience(cr,'出会い','不思議',t.name+'から、昔この世界にいた'+hitDead.name+'の話を聞いた',wt,t.id);addMemory(cr,t.name+'から'+hitDead.name+'の話を聞いた',wt);break}
+ }
+}
 function genSoraDesign(prev){
  var used={};prev.forEach(function(c){var d=soraDesignOf(c);if(d)used[d.designId]=1});
  var designId,tries=0;
@@ -1854,7 +1887,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -2585,10 +2618,76 @@ function drawLife(){
  var logs=cr.lifeLog.slice(-10).reverse();
  if(logs.length){line(d,'-- 最近の生活 --');logs.forEach(function(l){line(d,stampFull(l.wt)+' '+l.text)})}
 }
+function drawSoraGenerations(){
+ var gp=$('soraGenPanel'),gg=$('soraGenGallery'),gt=$('soraGenTimeline');if(!gp||!gg||!gt)return;
+ var g=soraGenOf(),cur=currentSora(),p=parts(elapsedNow());
+ var soras=world.life.filter(isSoraCr);
+ gp.innerHTML='';gg.innerHTML='';gt.innerHTML='';
+ /* CURRENT */
+ if(cur){line(gp,'現在：'+cur.name+'（第'+g.count+'世代） ／ デザインID '+(soraDesignOf(cur)||{}).designId+' ／ '+(isNum(cur.bornDay)?'誕生 世界第'+cur.bornDay+'日':'世界の始まりから')+' ／ 現在地 '+world.regions[cur.region].name)}
+ else{var lastDead=null;soras.forEach(function(c){if(c.alive===false)lastDead=c});
+  line(gp,'現在、SORA個体は不在です。');
+  if(lastDead)line(gp,'前世代 '+lastDead.name+' は世界第'+(isNum(lastDead.deathDay)?lastDead.deathDay:'―')+'日に生涯を終えました。新しい世代は、世界の条件が整ったときに生まれます（誕生は強制されません）。','dim');
+  else line(gp,'SORA個体の記録がありません。','dim')}
+ /* LEGACY：世界に残したもの（実記録のみ） */
+ var anyLegacy=false;
+ soras.forEach(function(dead){if(dead.alive!==false)return;anyLegacy=true;
+  var arc=dead.soraArchive,visits=[];
+  if(arc&&arc.visits)Object.keys(arc.visits).forEach(function(k){visits.push([+k,arc.visits[k]])});visits.sort(function(a,b){return b[1]-a[1]});
+  var top=visits.slice(0,3).map(function(v){return (world.regions[v[0]]?world.regions[v[0]].name:'地域'+v[0])+'（'+v[1]+'回）'}).join('、');
+  var favs=(arc&&arc.favorites&&arc.favorites.length)?arc.favorites.map(function(ri){return world.regions[ri]?world.regions[ri].name:''}).filter(Boolean).join('、'):'';
+  var friends=Object.keys(dead.relations||{}).filter(function(k){return (dead.relations[k]||0)>=20}).length;
+  var found=0;if(arc&&arc.experiences)arc.experiences.forEach(function(e){if(e.kind==='探索'||e.kind==='発見'||e.kind==='冒険')found++});
+  line(gp,dead.name+' の残したもの ― よく訪れた場所：'+(top||'記録なし')+(favs?' ／ お気に入り：'+favs:'')+' ／ 交流した相手：'+friends+'体 ／ 探索・発見の経験：'+found+'件'+(dead.legacy?' ／ LEGACY保存済み（享年'+dead.legacy.ageAtDeath+'日）':''),'dim');
+ });
+ if(!anyLegacy)line(gp,'過去世代の記録はまだありません。','dim');
+ /* GENERATIONS GALLERY */
+ line(gg,'― GENERATION GALLERY / 歴代SORA図鑑 ―','dim');
+ soras.forEach(function(sc,ix){
+  var row=document.createElement('div');row.style.display='flex';row.style.gap='8px';row.style.alignItems='flex-start';row.style.margin='6px 0';
+  var cv=document.createElement('canvas');cv.width=36;cv.height=27;cv.style.width='72px';cv.style.height='54px';cv.style.imageRendering='pixelated';cv.style.border='1px solid #1d5c2e';row.appendChild(cv);
+  var tx=document.createElement('div');
+  var ps2=sc.personality||{},tops=Object.keys(ps2).sort(function(a,b){return (ps2[b]||0)-(ps2[a]||0)}).slice(0,2).map(function(k){return (TRAIT_JP[k]||k)+' '+Math.round(ps2[k])}).join(' ／ ');
+  line(tx,sc.name+'（第'+(ix+1)+'世代）'+(sc.alive===false?' ［死亡］':' ［生存中］'));
+  line(tx,(isNum(sc.bornDay)?'誕生 世界第'+sc.bornDay+'日':'誕生の記録なし（世界の始まりから）')+(sc.alive===false?' → 死亡 世界第'+(isNum(sc.deathDay)?sc.deathDay:'―')+'日'+(sc.legacy&&sc.legacy.cause?'（'+sc.legacy.cause+'）':''):' → 現在 世界第'+p.day+'日'),'dim');
+  line(tx,'性格：'+tops,'dim');
+  line(tx,soraDesignText(sc),'dim');
+  (function(id){var b=document.createElement('button');b.textContent='▶ '+sc.name+' を観測';b.onclick=function(){openDeep('life',id)};tx.appendChild(b)})(sc.id);
+  row.appendChild(tx);gg.appendChild(row);
+  try{drawMini(cv,sc)}catch(e){}
+ });
+ /* GENERATION TIMELINE */
+ line(gt,'― GENERATION TIMELINE / 世代の歴史 ―','dim');
+ soras.forEach(function(sc,ix){
+  if(ix>0){var prev=soras[ix-1];if(isNum(prev.deathDay)&&isNum(sc.bornDay)&&sc.bornDay>prev.deathDay)line(gt,'　│ 空白期間：'+(sc.bornDay-prev.deathDay)+'日','dim')}
+  line(gt,sc.name+'（第'+(ix+1)+'世代）');
+  line(gt,'　├ 誕生：'+(isNum(sc.bornDay)?'世界第'+sc.bornDay+'日':'記録なし（世界の始まりから）'),'dim');
+  var slx=sc.alive===false?sc.soraArchive:(sc.id===(g.current||'')?world.soraLife:null);
+  if(slx&&slx.milestones){var mk=Object.keys(slx.milestones).filter(function(k){return k.charAt(0)!=='_'});if(mk.length)line(gt,'　├ 節目：'+mk.map(function(k){return ({firstFriend:'初めての友達',firstAdventure:'初めての冒険・発見',firstRuins:'初めての遺跡調査',firstReunion:'初めての再会',firstFlower:'初めて花を見つけた',overcomeFear:'恐怖を乗り越えた'})[k]||k}).join(' ／ '),'dim')}
+  if(slx&&slx.firsts&&slx.firsts.disaster)line(gt,'　├ 初めての災害：世界第'+slx.firsts.disaster.day+'日（'+slx.firsts.disaster.type+'）','dim');
+  if(slx&&slx.visits){var vv=Object.keys(slx.visits).map(function(k){return [+k,slx.visits[k]]}).sort(function(a,b){return b[1]-a[1]});if(vv.length)line(gt,'　├ 最も長く滞在した場所：'+(world.regions[vv[0][0]]?world.regions[vv[0][0]].name:'')+'（'+vv[0][1]+'回）','dim')}
+  if(sc.alive===false)line(gt,'　└ 死亡：世界第'+(isNum(sc.deathDay)?sc.deathDay:'―')+'日'+(sc.legacy&&sc.legacy.cause?'（'+sc.legacy.cause+'）':''),'dim');
+  else line(gt,'　└ 現在も生きています','dim');
+ });
+}
 function drawSora(){
- var cr=findLife('sora-01'),ps=cr.personality;
+ var cr=currentSora();
+ drawSoraGenerations();
+ var hh=function(id,txt){var e=$(id);if(e)e.textContent=txt};
+ if(!cr){
+  hh('soraHeadLiving','LIVING SPACE / SORA不在');hh('soraHeadDesign','SORA / デザイン');hh('soraHeadData','SORA / 特別個体');hh('soraHeadReq','SORA REQUEST / 願い');hh('soraHeadLog','SORA LIFE LOG');
+  $('soraData').innerHTML='';line($('soraData'),'現在、SORA個体は不在です。');line($('soraData'),'前世代の生涯は GENERATIONS パネルと個体アーカイブに保存されています。','dim');
+  var rq0=$('soraRequest');rq0.innerHTML='';line(rq0,'現在は不在のため、願いはありません。');$('reqBtns').innerHTML='';
+  var sl0=$('soraLog');sl0.innerHTML='';line(sl0,'不在のため、新しい生活記録はありません。');
+  ['soraExp','soraPrefs','soraRels','soraPlaces','soraAlbum'].forEach(function(id){var e=$(id);if(e){e.innerHTML='';line(e,'現在、SORA個体は不在です。前世代の記録は GENERATIONS とアーカイブに保存されています。','dim')}});
+  var dr0=$('soraDreams');if(dr0){dr0.innerHTML='';var ds0=world.soraDreams||[];if(!ds0.length)line(dr0,'まだ夢の記録はありません。');ds0.slice().reverse().forEach(function(d){line(dr0,stampFull(d.wt)+' '+d.text)})}
+  return;
+ }
+ hh('soraHeadLiving','LIVING SPACE / '+cr.name+'の生活空間');hh('soraHeadDesign',cr.name+' / デザイン');hh('soraHeadData',cr.name+' / 特別個体');hh('soraHeadReq','SORA REQUEST / '+cr.name+'の願い');hh('soraHeadLog',cr.name+' LIFE LOG');
+ var dd=$('soraDesignDesc');if(dd)dd.textContent=soraDesignText(cr);
+ var ps=cr.personality;
  $('soraData').innerHTML='';
- ['名前：SORA-01 / 種族：'+cr.species,'年齢：'+cr.ageDays+'日（'+stageOf(cr)+'） / 体力：'+cr.hp,'空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state+' / 気分：'+moodFor(cr,elapsedNow()),'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial)+' 独立心'+pnum(ps.independence)+' 遊び心'+pnum(ps.playfulness)+' 忍耐力'+pnum(ps.patience)].forEach(function(t){line($('soraData'),t)});
+ ['名前：'+cr.name+' / 種族：'+cr.species,'年齢：'+cr.ageDays+'日（'+stageOf(cr)+'） / 体力：'+cr.hp,'空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state+' / 気分：'+moodFor(cr,elapsedNow()),'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial)+' 独立心'+pnum(ps.independence)+' 遊び心'+pnum(ps.playfulness)+' 忍耐力'+pnum(ps.patience)].forEach(function(t){line($('soraData'),t)});
  line($('soraData'),memoryEffectText());
  if(cr.memories.length){line($('soraData'),'-- 記憶（全'+cr.memories.length+'件・最新20件を表示） --');cr.memories.slice(-20).forEach(function(m){line($('soraData'),'［'+(m.kind||'日常')+'］'+m.text)})}
  var rels=[];for(var k in cr.relations)rels.push(findLife(k).name+'：'+relLabel(cr.relations[k])+'（'+cr.relations[k]+'）');
@@ -2611,7 +2710,7 @@ function drawSora(){
  drawSoraExtras();
 }
 function drawSoraExtras(){
- var cr=findLife('sora-01');if(!cr)return;
+ var cr=currentSora();if(!cr)return;
  var cv=$('soraTrait');
  if(cv&&cv.getContext){var ctx=cv.getContext('2d');if(ctx){ctx.fillStyle='#021207';ctx.fillRect(0,0,288,168);
   var keys=['curiosity','caution','sociability','activity','territorial','independence','playfulness','patience','kindness','adventurous','creativity','challenge','cooperation'],y=6;
@@ -2635,8 +2734,8 @@ function drawSoraExtras(){
  else line(el,'友人の記録はまだありません。');
 }
 function respondRequest(label){
- var sora=findLife('sora-01'),req=world.soraRequest;
- if(!req)return;
+ var sora=currentSora(),req=world.soraRequest;
+ if(!req||!sora)return;
  var wt=elapsedNow();
  world.observerBond++;
  logLife(sora,'観測者が「'+label+'」と応えてくれた（願い：'+req.text+'）',wt);
@@ -2653,8 +2752,9 @@ function traitWord(v){if(v>=75)return 'とても強い';if(v>=55)return '強い'
 function levelWord(v){if(v>=70)return '高い';if(v>=40)return '中くらい';return '低い'}
 /* PHASE 6: SORA-01の世界理解コンテキストを組み立てる（純関数に近い形で検証可能にする） */
 function buildAiContext(){
- var sora=findLife('sora-01'),p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx),ps=sora.personality,i;
- var s='あなたは惑星No.001に住む特別な生命体SORA-01です。観測者（ユーザー）と話しています。';
+ var sora=currentSora(),p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx),ps=sora?sora.personality:{},i;
+ if(!sora)return '現在、SORA個体は不在です。';
+ var s='あなたは惑星No.001に住む特別な生命体'+sora.name+'です。観測者（ユーザー）と話しています。';
  s+='性格：好奇心'+traitWord(ps.curiosity)+'、警戒心'+traitWord(ps.caution)+'、社交性'+traitWord(ps.sociability)+'、活動性'+traitWord(ps.activity)+'、独立心'+traitWord(ps.independence||50)+'、遊び心'+traitWord(ps.playfulness||50)+'、忍耐力'+traitWord(ps.patience||50)+'。';
  s+='今の状態：'+sora.state+'、場所は'+world.regions[sora.region].name+'（'+world.regions[sora.region].terrain+'）、空腹は'+levelWord(sora.hunger)+'、疲労は'+levelWord(sora.fatigue)+'、成長段階は'+stageOf(sora)+'、気分は'+moodFor(sora,elapsedNow())+'。';
  s+='今の惑星：'+p.year+'年'+p.season+' '+p.sday+'日、天候'+wx+'、月は'+moonName(p.day)+'。';
@@ -2672,13 +2772,14 @@ var aiSending=false;
 function drawAiChat(){
  var el=$('aiLog');if(!el)return;el.innerHTML='';
  var list=world.aiChat||[];
- if(!list.length)line(el,'（まだ会話はありません。SORA-01に話しかけてみてください）');
- list.slice(-30).forEach(function(m){line(el,(m.r==='u'?'観測者：':'SORA-01：')+m.t)});
+ if(!list.length)line(el,'（まだ会話はありません。SORAに話しかけてみてください）');
+ list.slice(-30).forEach(function(m){line(el,(m.r==='u'?'観測者：':'SORA：')+m.t)});
  var tg=$('aiToggle');if(tg)tg.textContent='AI: '+(world.aiEnabled?'ON':'OFF');
 }
 function pushAi(r,t){if(!world.aiChat)world.aiChat=[];world.aiChat.push({r:r,t:t});while(world.aiChat.length>30)world.aiChat.shift()}
 function cannedReply(){
- var sora=findLife('sora-01'),p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx),lines;
+ var sora=currentSora(),p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx),lines;
+ if(!sora)return '（現在、SORA個体は不在です。世界は静かに続いています）';
  if(sora.state==='睡眠中')lines=['ねむい…でも観測者の声は聞こえているよ。'];
  else if(sora.hunger>=70)lines=['お腹が空いたなあ。'+world.regions[sora.region].name+'で何か食べたい。'];
  else if(sora.fatigue>=75)lines=['ちょっと疲れた。少し休んでから話そう。'];
@@ -2687,8 +2788,8 @@ function cannedReply(){
 }
 function aiSucceed(text,reply){
  pushAi('a',reply);
- var sora=findLife('sora-01'),wt=elapsedNow();
- logLife(sora,'観測者とAI回線で話した：'+text.slice(0,30),wt);
+ var sora=currentSora(),wt=elapsedNow();
+ if(sora)logLife(sora,'観測者とAI回線で話した：'+text.slice(0,30),wt);
  if(!world.aiFirstDone){
   world.aiFirstDone=true;
   addMemory(sora,'初めて観測者と言葉を交わした',wt);
@@ -2799,11 +2900,11 @@ function drawAsciiMap(){
  var el=$('asciiMap');if(!el||!world.regions)return;
  var grid=[],x,y;
  for(y=0;y<10;y++){var row=[];for(x=0;x<24;x++)row.push(' ');grid.push(row)}
- var sora=findLife('sora-01');
+ var sora=currentSora();
  world.regions.forEach(function(r,i2){
   if(!isNum(r.x)||!isNum(r.y))return;
   var ch;
-  if(sora.region===i2)ch='S';
+  if(sora&&sora.region===i2)ch='S';
   else if(!r.discovered)ch='?';
   else{var n=0;world.life.forEach(function(cr){if(cr.region===i2&&cr.alive!==false)n++});ch=n>=3?'+':(TERRAIN_SYM[r.terrain]||'.')}
   grid[r.y][r.x]=ch;
@@ -2858,9 +2959,9 @@ function drawFamTree(){
  var cv=$('famTree');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');if(!ctx)return;FAM_NODES=[];
  ctx.fillStyle='#021207';ctx.fillRect(0,0,288,120);
  var me=null;if(selectedLife)me=(typeof selectedLife==='string')?findLife(selectedLife):selectedLife;
- if(!me)me=findLife('sora-01');if(!me)return;
+ if(!me)me=currentSora();if(!me)return;
  function box(x,y,cr,main){var w=64;ctx.fillStyle=main?'#14532d':'#052e16';ctx.fillRect(x-w/2,y,w,22);ctx.strokeStyle=main?'#fcd34d':'#3fbf5f';ctx.lineWidth=1;ctx.strokeRect(x-w/2,y,w,22);
-  var bc=(PX_COL&&PX_COL[cr.species])?PX_COL[cr.species][0]:'#7dd87d';if(cr.id==='sora-01')bc='#fdf6d8';
+  var bc=(PX_COL&&PX_COL[cr.species])?PX_COL[cr.species][0]:'#7dd87d';if(isSoraCr(cr))bc='#fdf6d8';
   ctx.fillStyle=cr.alive===false?'#4b5563':bc;ctx.fillRect(x-w/2+3,y+7,8,8);ctx.fillRect(x-w/2+4,y+3,6,4);if(cr.id==='sora-01'){ctx.fillStyle='#f59e0b';ctx.fillRect(x-w/2+5,y+2,4,2)}
   ctx.fillStyle=cr.alive===false?'#6b7280':'#d1fae5';ctx.font='9px monospace';ctx.fillText((cr.name||'?').slice(0,6),x-w/2+14,y+10);ctx.fillStyle='#42b45a';ctx.fillText(('第'+genOf(cr)+'世代').slice(0,8),x-w/2+14,y+19);
   FAM_NODES.push({id:cr.id,x:x-w/2,y:y,w:w,h:22})}
@@ -4454,7 +4555,7 @@ function soraBestRelation(){
 var soraFrame=0;
 function drawAlbumPx(){var cv=$('albumPx');if(!cv)return;var so=findLife('sora-01');if(!so)return;var cur=journeyIdx(so);SORA_VIEW_STAGE=(ALBUM_VIEW===null?cur:ALBUM_VIEW);drawSoraPxTo(cv);SORA_VIEW_STAGE=null}
 function drawLifeAlbum(){
- var bd=$('albumBody');if(!bd)return;var so=findLife('sora-01');if(!so)return;var sl=world.soraLife||{},j=sl.journey;
+ var bd=$('albumBody');if(!bd)return;var so=currentSora();if(!so)return;var sl=world.soraLife||{},j=sl.journey;
  var cur=journeyIdx(so);if(ALBUM_VIEW===null||ALBUM_VIEW>cur)ALBUM_VIEW=cur;
  var bb=$('albumBtns');if(bb&&!bb.getAttribute('data-built')){bb.setAttribute('data-built','1');SORA_STAGES.forEach(function(stg,si){var b=document.createElement('button');b.textContent=stg.name;b.setAttribute('data-stage',si);b.onclick=function(){ALBUM_VIEW=parseInt(this.getAttribute('data-stage'),10);drawLifeAlbum()};bb.appendChild(b)})}
  if(bb){for(var bi=0;bi<bb.children.length;bi++){var bst=parseInt(bb.children[bi].getAttribute('data-stage'),10);bb.children[bi].disabled=bst>cur;bb.children[bi].style.opacity=bst===ALBUM_VIEW?'1':'0.65'}}
