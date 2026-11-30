@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SORA WORLD - IndexedDB TEST</title>
+<style>
+body{background:#000;color:#5dff7a;font-family:monospace;margin:16px;font-size:16px;line-height:1.6}
+h1{font-size:20px;color:#d1fae5}
+button{background:#021207;color:#5dff7a;border:1px solid #2f9e44;font-size:18px;padding:10px 18px;margin:6px 4px;border-radius:4px}
+.big{font-size:24px;color:#fcd34d}
+.ng{color:#ff7a7a}
+.ok{color:#5dff7a}
+.dim{color:#42b45a;font-size:13px}
+#log div{border-bottom:1px solid #12351c;padding:3px 0}
+</style>
+</head>
+<body>
+<h1>IndexedDB 実機テスト</h1>
+<div class="dim">SORA WORLD の保存先を IndexedDB に引っ越せるか、実機で確認するためのテストページです。ゲーム本体には影響しません。</div>
+<div id="prev"></div>
+<div class="row">
+<button id="run">▶ テスト実行（2MB → 5MB → 10MB）</button>
+<button id="wipe">テストデータを消す</button>
+</div>
+<div id="log"></div>
+<div id="verdict"></div>
+<script>
+(function(){
+'use strict';
+var DB='sora-idb-test', STORE='kv';
+function log(t,cls){var d=document.createElement('div');d.textContent=t;if(cls)d.className=cls;document.getElementById('log').appendChild(d)}
+function checksum(s){var h=0,i;for(i=0;i<s.length;i+=97)h=(h*31+s.charCodeAt(i))>>>0;return h+'/'+s.length}
+function openDb(cb){
+ if(!window.indexedDB){cb(null,'indexedDB が使えません（未対応）');return}
+ var req;
+ try{req=indexedDB.open(DB,1)}catch(e){cb(null,'open例外: '+e.message);return}
+ req.onupgradeneeded=function(){try{req.result.createObjectStore(STORE)}catch(e){}};
+ req.onsuccess=function(){cb(req.result,null)};
+ req.onerror=function(){cb(null,'open失敗: '+(req.error?req.error.name:'不明'))};
+ req.onblocked=function(){cb(null,'openがブロックされました')};
+}
+function put(db,key,val,cb){
+ try{
+  var tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).put(val,key);
+  tx.oncomplete=function(){cb(true,null)};
+  tx.onerror=function(){cb(false,tx.error?tx.error.name:'不明')};
+  tx.onabort=function(){cb(false,'abort')};
+ }catch(e){cb(false,e.message)}
+}
+function get(db,key,cb){
+ try{
+  var tx=db.transaction(STORE,'readonly');
+  var rq=tx.objectStore(STORE).get(key);
+  rq.onsuccess=function(){cb(rq.result,null)};
+  rq.onerror=function(){cb(null,rq.error?rq.error.name:'不明')};
+ }catch(e){cb(null,e.message)}
+}
+function del(db,key,cb){
+ try{
+  var tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).delete(key);
+  tx.oncomplete=function(){cb()};
+  tx.onerror=function(){cb()};
+ }catch(e){cb()}
+}
+function makeData(mb){
+ var chunk='{"id":"life-0001","name":"テスト生命","log":"子ども空はホシフリ森を探索し、新しい実を見つけた。仲間と分け合って食べた。","day":1234},';
+ var target=mb*1024*1024, s='[', n=0;
+ while(s.length<target){s+=chunk;n++;if(n>200000)break}
+ return s+']';
+}
+function step(db,mb,done){
+ var data=makeData(mb);
+ var sum=checksum(data);
+ var t0=Date.now();
+ log(mb+'MB のデータを書き込み中…（'+data.length+' 文字）');
+ put(db,'big',data,function(ok,err){
+  if(!ok){log(mb+'MB 書き込み失敗: '+err,'ng');done(false);return}
+  var tw=Date.now()-t0;
+  var t1=Date.now();
+  get(db,'big',function(val,err2){
+   if(err2||typeof val!=='string'){log(mb+'MB 読み戻し失敗: '+(err2||'型が違う'),'ng');done(false);return}
+   var tr=Date.now()-t1;
+   var okc=checksum(val)===sum;
+   log(mb+'MB： 書込 '+(tw/1000)+'秒 ／ 読戻 '+(tr/1000)+'秒 ／ 検証 '+(okc?'OK':'不一致！'),okc?'ok':'ng');
+   if(!okc){done(false);return}
+   put(db,'marker',JSON.stringify({mb:mb,sum:sum,at:Date.now()}),function(){done(true)});
+  });
+ });
+}
+function showPrev(){
+ openDb(function(db,err){
+  if(!db){log('前回データの確認ができません: '+err,'ng');return}
+  get(db,'marker',function(val){
+   var el=document.getElementById('prev');
+   if(typeof val==='string'){
+    try{var m=JSON.parse(val);el.innerHTML='<div class="big">前回のテストデータが残っています： '+m.mb+'MB ／ '+(new Date(m.at)).toLocaleString()+' に保存</div><div class="dim">→ ページを閉じて開き直しても保存が保持されることの証拠です。</div>'}catch(e){}
+   }else{
+    el.innerHTML='<div class="dim">保存済みのテストデータはまだありません。</div>';
+   }
+   db.close();
+  });
+ });
+}
+document.getElementById('run').onclick=function(){
+ document.getElementById('verdict').innerHTML='';
+ log('--- テスト開始 ---');
+ openDb(function(db,err){
+  if(!db){log('NG: '+err,'ng');document.getElementById('verdict').innerHTML='<div class="big ng">結果： IndexedDB は使えませんでした</div>';return}
+  log('データベースを開けました');
+  var sizes=[2,5,10],i=0;
+  (function next(){
+   if(i>=sizes.length){
+    document.getElementById('verdict').innerHTML='<div class="big ok">結果： 全部OK！ 10MBまで保存できました</div><div>次に、このページを閉じて（Safariのタブを閉じる／アプリを終了）から、もう一度開いてみてください。「前回のテストデータが残っています」と出れば、保存の保持も合格です。</div>';
+    db.close();return;
+   }
+   step(db,sizes[i],function(ok){
+    if(!ok){document.getElementById('verdict').innerHTML='<div class="big ng">結果： '+sizes[i]+'MB で失敗しました</div>';db.close();return}
+    i++;next();
+   });
+  })();
+ });
+};
+document.getElementById('wipe').onclick=function(){
+ openDb(function(db,err){
+  if(!db){log('消去できません: '+err,'ng');return}
+  del(db,'big',function(){del(db,'marker',function(){log('テストデータを消去しました');document.getElementById('prev').innerHTML='';db.close()})});
+ });
+};
+showPrev();
+})();
+</script>
+</body>
+</html>
