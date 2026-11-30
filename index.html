@@ -4055,7 +4055,7 @@ function drawActionTargets(ctx){
 }
 /* FULLSCREEN FS-1：MAPカメラ（セッション限定・世界データには触れない） */
 var MAP_CAM={cx:144,cy:96,z:1,fill:false,follow:null};
-var MAP_VIEW=null,MAP_SEL_LIFE=null;
+var MAP_VIEW=null,MAP_SEL_LIFE=null,MAP_TRAIL_MODE='today';
 function mapLifePos(cr){var r=world.regions[cr.region];var hx=idHash(cr.id);return {x:r.x*12+2+(hx%8),y:r.y*20+3+((hx>>3)%13)}}
 function mapViewOf(cv){var W=cv.width,H=cv.height;var s0=MAP_CAM.fill?Math.max(W/288,H/192):Math.min(W/288,H/192);var s=s0*MAP_CAM.z;return {s:s,ox:W/2-MAP_CAM.cx*s,oy:H/2-MAP_CAM.cy*s,W:W,H:H,k:cv.clientWidth?cv.width/cv.clientWidth:1}}
 function mapClampCam(){var cv=$('mapPx');if(!cv)return;var v=mapViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
@@ -4104,7 +4104,17 @@ function drawMapPx(){
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
  if(v.s>=2.2){world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');ctx.fillRect(pos.x-1,pos.y-1,2,2);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr))drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})}
  if(MAP_SEL_LIFE){var mc=findLife(MAP_SEL_LIFE);if(mc&&mc.alive!==false){var mp2=mapLifePos(mc);var dest=(mc.transit&&isNum(mc.transit.to))?mc.transit.to:((mc.fleeTo!==null&&mc.fleeTo!==undefined&&isNum(mc.fleeTo))?mc.fleeTo:-1);
-  if(dest>=0&&world.regions[dest]){var dr2=world.regions[dest];dottedLine(ctx,mp2.x,mp2.y,dr2.x*12+5,dr2.y*20+9,mc.transit?'rgba(125,211,252,0.85)':'rgba(248,113,113,0.85)');ctx.fillStyle=mc.transit?'#7dd3fc':'#f87171';ctx.fillRect(dr2.x*12+4,dr2.y*20+8,2,2)}}}
+  if(dest>=0&&world.regions[dest]){var dr2=world.regions[dest];dottedLine(ctx,mp2.x,mp2.y,dr2.x*12+5,dr2.y*20+9,mc.transit?'rgba(125,211,252,0.85)':'rgba(248,113,113,0.85)');ctx.fillStyle=mc.transit?'#7dd3fc':'#f87171';ctx.fillRect(dr2.x*12+4,dr2.y*20+8,2,2)}}
+  /* SMART LIFE Slice 4：選択個体の足跡（記録された到着履歴だけを結ぶ。記録がない部分は描かない） */
+  if(MAP_TRAIL_MODE!=='off'&&mc&&(mc.trail&&mc.trail.length)){
+   var tday=parts(elapsedNow()).day;
+   var pts=mc.trail.filter(function(t){return MAP_TRAIL_MODE==='today'?t.d===tday:true});
+   if(MAP_TRAIL_MODE==='recent')pts=pts.slice(-30);
+   var seq=pts.map(function(t){var rr3=world.regions[t.r];return rr3?{x:rr3.x*12+5,y:rr3.y*20+9}:null}).filter(function(p){return p});
+   if(!seq.length||seq[seq.length-1].x!==mp2.x||seq[seq.length-1].y!==mp2.y){var cr3=world.regions[mc.region];if(cr3)seq.push({x:cr3.x*12+5,y:cr3.y*20+9})}
+   for(var ti=1;ti<seq.length;ti++)dottedLine(ctx,seq[ti-1].x,seq[ti-1].y,seq[ti].x,seq[ti].y,'rgba(45,212,191,0.55)');
+   ctx.fillStyle='rgba(45,212,191,0.9)';seq.forEach(function(p){ctx.fillRect(p.x-1,p.y-1,2,2)});
+  }}
  drawMapModeOverlay(ctx);
  ctx.setTransform(1,0,0,1,0,0);
  ctx.strokeStyle='rgba(45,212,191,0.35)';ctx.strokeRect(0.5,0.5,v.W-1,v.H-1);
@@ -4122,12 +4132,25 @@ function drawMapLifePanel(){
  if(pur)line(el,'目的の推定：'+pur+'（現在の状態からの推定です）','dim');
  if(cr.transit&&isNum(cr.transit.to)&&world.regions[cr.transit.to])line(el,'移動先：'+world.regions[cr.transit.to].name,'dim');
  else if(isNum(cr.fleeTo)&&world.regions[cr.fleeTo])line(el,'移動先：'+world.regions[cr.fleeTo].name+'（危険から退避）','dim');
+ /* SMART LIFE Slice 4：移動履歴の要約（実記録のみ） */
+ if(cr.trail&&cr.trail.length){
+  var tcnt={};cr.trail.forEach(function(t){tcnt[t.r]=(tcnt[t.r]||0)+1});
+  var ttop=Object.keys(tcnt).map(function(k){return {r:+k,n:tcnt[k]}}).sort(function(a,b){return b.n-a.n}).slice(0,3);
+  line(el,'移動履歴：'+cr.trail.length+' 件の到着記録（第'+cr.trail[0].d+'日〜第'+cr.trail[cr.trail.length-1].d+'日）','dim');
+  line(el,'よく訪れる場所：'+ttop.map(function(t){return world.regions[t.r].name+'（'+t.n+'回）'}).join('、'),'dim');
+ }else line(el,'移動履歴：記録なし（到着したときに記録されます。それ以前の移動は残っていません）','dim');
  var row=document.createElement('div');row.className='row';
  var b1=document.createElement('button');b1.textContent='▶ 詳細を見る';b1.onclick=function(){openDeep('life',cr.id)};row.appendChild(b1);
  var b4=document.createElement('button');b4.textContent='▶ LIFEタブで開く';b4.onclick=function(){selectedLife=cr.id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()};row.appendChild(b4);
  var b2=document.createElement('button');b2.textContent=(MAP_CAM.follow===cr.id)?'追跡をやめる':'▶ 追跡する';b2.onclick=function(){MAP_CAM.follow=(MAP_CAM.follow===cr.id)?null:cr.id;drawMapLifePanel();drawMapPx()};row.appendChild(b2);
  var b3=document.createElement('button');b3.textContent='✕ 閉じる';b3.onclick=function(){MAP_SEL_LIFE=null;drawMapLifePanel();drawMapPx()};row.appendChild(b3);
  el.appendChild(row);
+ var trow=document.createElement('div');trow.className='row';
+ var tb=document.createElement('button');tb.id='mapTrailBtn';tb.textContent='足跡：'+(MAP_TRAIL_MODE==='today'?'今日':MAP_TRAIL_MODE==='recent'?'最近':'非表示');
+ tb.onclick=function(){MAP_TRAIL_MODE=(MAP_TRAIL_MODE==='today')?'recent':(MAP_TRAIL_MODE==='recent')?'off':'today';drawMapLifePanel();drawMapPx()};
+ trow.appendChild(tb);
+ var tsp=document.createElement('span');tsp.className='small';tsp.textContent='選択した個体の移動経路だけを地図に表示します';trow.appendChild(tsp);
+ el.appendChild(trow);
 }
 function mapFollowBtnSync(){var b=$('mapFollowBtn');if(!b)return;if(MAP_CAM.follow){var fc=findLife(MAP_CAM.follow);b.textContent='追跡中：'+(fc?fc.name:'')+'（タップで解除）'}else b.textContent='追跡：OFF'}
 function initMapCam(){
