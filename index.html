@@ -2501,6 +2501,33 @@ function buildDaily(st,p,wt,pop){
  logLife(bld,nd.fac+'の建設を計画した（理由：'+nd.need+'）',wt);
 }
 function wallColorOf(b,dmg){return dmg?'#57534e':(b.material&&b.material.indexOf('石')>=0)?'#8a8378':'#92400e'}
+/* 建物の統一描画：REGION VIEW と TOWN で「同じ家」に見えるよう、屋根・壁・窓・ドアの形状と位置を共通化する（色は従来どおり文化と素材から決まる） */
+function drawHouseShape(ctx,bx,by,st,b,night,tday,bi){
+ var dmg=b.status==='damaged';
+ var tall=(b.name==='研究所'||b.name==='観測所');
+ var wy=tall?by+4:by+8,wh=tall?20:16,ry=tall?by-1:by+3,winY=tall?by+8:by+12;
+ ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(bx+6,by+22,34,4); /* 落影 */
+ var wallC=wallColorOf(b,dmg);ctx.fillStyle=wallC;ctx.fillRect(bx+2,wy,32,wh); /* 壁 */
+ ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(bx+24,wy,10,wh); /* 壁の東の陰 */
+ ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(bx+2,wy,1,wh); /* 壁の西の光 */
+ ctx.fillStyle='#78716c';ctx.fillRect(bx+2,wy+wh-2,32,3); /* 土台 */
+ var roofC=dmg?'#44403c':(b.name==='文化施設'?'#b45309':tall?'#0e7490':cultureRoof(st,'#78350f'));
+ ctx.fillStyle=roofC;ctx.fillRect(bx-1,ry,38,6); /* 屋根 */
+ ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(bx-1,ry,38,2); /* 屋根の上面 */
+ if(!dmg&&vq()==='high'){var bhsh=idHash(st.id+'rf'+bi)%3;if(bhsh===0){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-1,ry,38,6)}else if(bhsh===1){ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx-1,ry,38,6)}}
+ ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(bx-1,ry+5,38,1); /* 屋根の縁 */
+ if(!dmg&&st.level>=3){ctx.fillStyle=roofC;ctx.fillRect(bx+4,ry-3,28,3);ctx.fillStyle='#57534e';ctx.fillRect(bx+27,ry-6,4,6)} /* 二段屋根と煙突 */
+ if(!dmg&&st.level>=4){ctx.fillStyle='#f59e0b';ctx.fillRect(bx-1,ry+6,38,1)} /* 金の装飾線 */
+ if(!dmg&&st.techTier&&st.techTier.arch>=2){ctx.fillStyle='#d6d3d1';ctx.fillRect(bx+2,wy,32,1)} /* 屋根飾り */
+ ctx.fillStyle=(night&&!dmg)?'#fde047':'#7dd3fc';ctx.fillRect(bx+6,winY,5,5); /* 窓 */
+ if(!dmg&&st.level>=2)ctx.fillRect(bx+24,winY,5,5);
+ if(!dmg&&b.material&&b.material.indexOf('石')>=0){ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(bx+6,wy+9,3,2);ctx.fillRect(bx+20,wy+5,3,2);ctx.fillRect(bx+13,wy+12,2,2)}
+ if(!dmg&&b.flair==='装飾を好む'&&st.techTier&&st.techTier.art>=2){ctx.fillStyle='#f472b6';ctx.fillRect(bx+9,wy+10,2,2);ctx.fillStyle='#facc15';ctx.fillRect(bx+17,wy+10,2,2);ctx.fillStyle='#38bdf8';ctx.fillRect(bx+25,wy+10,2,2)}
+ ctx.fillStyle=dmg?'#292524':'#451a03';ctx.fillRect(bx+15,wy+wh-8,6,8); /* ドア（中央） */
+ ctx.fillStyle='#78716c';ctx.fillRect(bx+14,wy+wh,8,1); /* 入口の段 */
+ if(dmg){ctx.fillStyle='#111827';ctx.fillRect(bx+12,wy+2,1,8)} /* ひび */
+ if(!dmg&&tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx-2,by-2,2,28);ctx.fillRect(bx+36,by-2,2,28);ctx.fillRect(bx-2,by-2,40,2);ctx.fillRect(bx+6,by+4,2,2);ctx.fillRect(bx+12,by+9,2,2);ctx.fillRect(bx+18,by+14,2,2)} /* 建設中の足場 */
+}
 function materialOf(st){var t=(st.techTier&&st.techTier.arch)||0;return t>=3?'石材と装飾':t>=2?'石と木':t>=1?'石材':'木と草'}
 function flairOf(cr){var ps=cr.personality||{};if((ps.creativity||0)>=70&&(ps.playfulness||0)>=60)return '装飾を好む';if((ps.adventurous||0)>=70)return '独創的な構造';if((ps.patience||0)>=70)return '堅実で機能的';if((ps.kindness||0)>=70)return '住む人に優しい';return '標準的'}
 function civProgText(){var tn=0;world.chronicle.forEach(function(e){if(e.type==='culture'&&e.text.indexOf('新しい段階に達した')>=0)tn++});var bn=0;(world.settlements||[]).forEach(function(st){(st.buildings||[]).forEach(function(b){if(b.builderId)bn++})});return ' ／ 技術の節目 '+tn+' 件 / 建築者記録のある建物 '+bn+' 棟'}
@@ -3839,19 +3866,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   var bl=st.buildings||[];for(var bi2=0;bi2<Math.min(8,bl.length);bi2++){var b=bl[bi2],slot=bi2%4,row=bi2<4?0:1,bx2=(1+slot*4)*TS,by2=(row===0?5:9)*TS,dmg=b.status==='damaged';
    if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle='#a3e635';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,2);if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}continue}
     if(b.name==='記念碑'){ctx.fillStyle='#78716c';ctx.fillRect(bx2+8,by2+2,8,22);ctx.fillStyle='#a8a29e';ctx.fillRect(bx2+6,by2,12,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+4,by2+24,16,3);continue}
-   ctx.fillStyle=wallColorOf(b,dmg);ctx.fillRect(bx2+1,by2+6,TS*2-2,TS+6);
-    if(!dmg&&b.material&&b.material.indexOf('石')>=0){ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(bx2+5,by2+13,3,2);ctx.fillRect(bx2+16,by2+21,2,2)}
-    if(!dmg&&b.flair==='装飾を好む'&&st.techTier&&st.techTier.art>=2){ctx.fillStyle='#f472b6';ctx.fillRect(bx2+8,by2+17,2,2);ctx.fillStyle='#facc15';ctx.fillRect(bx2+13,by2+17,2,2);ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+18,by2+17,2,2)}
-   var roofC=dmg?'#44403c':(b.name==='文化施設'?'#b45309':(b.name==='研究所'||b.name==='観測所')?'#0e7490':cultureRoof(st,'#78350f'));
-   ctx.fillStyle=roofC;ctx.fillRect(bx2-1,by2+1,TS*2+2,7);
-    if(!dmg&&st.techTier&&st.techTier.arch>=2){ctx.fillStyle='#d6d3d1';ctx.fillRect(bx2+1,by2+8,TS*2-2,1)}
-   if(!dmg&&st.level>=3){ctx.fillRect(bx2+3,by2-3,TS*2-6,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+26,by2-7,4,7)}
-   if(!dmg&&st.level>=4){ctx.fillStyle='#f59e0b';ctx.fillRect(bx2-1,by2+8,TS*2+2,1)}
-   if(!dmg&&st.level>=2){ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(bx2+1,by2+24,TS*2-2,3);ctx.fillStyle=(night?'#fde047':'#7dd3fc');ctx.fillRect(bx2+14,by2+11,5,5)}
-   ctx.fillStyle=(night&&!dmg)?'#fde047':'#7dd3fc';ctx.fillRect(bx2+7,by2+11,5,5);
-   ctx.fillStyle=dmg?'#292524':'#451a03';ctx.fillRect(bx2+23,by2+19,6,11);
-   if(dmg){ctx.fillStyle='#111827';ctx.fillRect(bx2+12,by2+8,1,8)}
-   if(!dmg&&p.day-(b.builtDay||0)<=2&&p.day>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx2-2,by2-4,2,TS+16);ctx.fillRect(bx2+TS*2,by2-4,2,TS+16);ctx.fillRect(bx2-2,by2-4,TS*2+4,2);ctx.fillRect(bx2+6,by2+4,2,2);ctx.fillRect(bx2+12,by2+9,2,2);ctx.fillRect(bx2+18,by2+14,2,2)}}}
+   drawHouseShape(ctx,bx2,by2,st,b,night,p.day,bi2);}}
   if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS;ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+1,8,4);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)}
   if(st&&st.techTier&&st.techTier.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(280,7*TS-4,2,16);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(270,7*TS-4,10,5);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(270,7*TS-4,10,2)}
  if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-smp*7,4-smp,3)}}
@@ -3933,27 +3948,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx,by,36,22);ctx.fillStyle='#a3e635';for(var f=0;f<3;f++)ctx.fillRect(bx+3,by+3+f*6,30,2);if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx+3,by+9,30,1);ctx.fillRect(bx+3,by+15,30,1)}return}
   if(b.name==='記念碑'){ctx.fillStyle='#57534e';ctx.fillRect(bx+8,by+22,20,3);ctx.fillStyle='#78716c';ctx.fillRect(bx+14,by+2,8,20);ctx.fillStyle='#a8a29e';ctx.fillRect(bx+12,by,12,4);ctx.fillStyle='#fbbf24';ctx.fillRect(bx+17,by+8,2,4);return}
    pxShadow(ctx,bx+2,by+23,32);
-  ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(bx+6,by+22,34,4); /* 落影（南東） */
-  var tall=(b.name==='研究所'||b.name==='観測所'),wy=tall?by+4:by+8,wh=tall?20:16,ry=tall?by-1:by+3;
-  var wallC=wallColorOf(b,dmg);ctx.fillStyle=wallC;ctx.fillRect(bx+2,wy,32,wh); /* 壁（素材で変化） */
-  ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(bx+24,wy,10,wh); /* 壁の東の陰 */
-  ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(bx+2,wy,1,wh); /* 壁の西の光 */
-  ctx.fillStyle='#78716c';ctx.fillRect(bx+2,wy+wh-2,32,3); /* 土台 */
-  var roofC=dmg?'#44403c':(b.name==='文化施設'?'#b45309':(b.name==='研究所'||b.name==='観測所')?'#0e7490':cultureRoof(st,'#78350f'));
-  ctx.fillStyle=roofC;ctx.fillRect(bx-1,ry,38,6); /* 屋根 */
-  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(bx-1,ry,38,2); /* 屋根の上面 */
-  if(!dmg&&vq()==='high'){var bhsh=idHash(st.id+'rf'+bi)%3;if(bhsh===0){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(bx-1,ry,38,6)}else if(bhsh===1){ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx-1,ry,38,6)}}
-  ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(bx-1,ry+5,38,1); /* 屋根の縁 */
-  if(!dmg&&st.level>=3){ctx.fillStyle=roofC;ctx.fillRect(bx+4,ry-3,28,3);ctx.fillStyle='#57534e';ctx.fillRect(bx+27,ry-6,4,6)}
-  if(!dmg&&st.level>=4){ctx.fillStyle='#f59e0b';ctx.fillRect(bx-1,ry+6,38,1)}
-  ctx.fillStyle=(night&&!dmg)?'#fde047':'#7dd3fc';ctx.fillRect(bx+6,wy+4,5,5);
-  if(!dmg&&st.level>=2)ctx.fillRect(bx+24,wy+4,5,5);
-  if(!dmg&&b.material&&b.material.indexOf('石')>=0){ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(bx+6,wy+9,3,2);ctx.fillRect(bx+20,wy+5,3,2);ctx.fillRect(bx+13,wy+12,2,2)}
-   if(!dmg&&st.techTier&&st.techTier.arch>=2){ctx.fillStyle='#d6d3d1';ctx.fillRect(bx+2,wy,32,1)}
-   if(!dmg&&b.flair==='装飾を好む'&&st.techTier&&st.techTier.art>=2){ctx.fillStyle='#f472b6';ctx.fillRect(bx+9,wy+10,2,2);ctx.fillStyle='#facc15';ctx.fillRect(bx+17,wy+10,2,2);ctx.fillStyle='#38bdf8';ctx.fillRect(bx+25,wy+10,2,2)}
-   ctx.fillStyle=dmg?'#292524':'#451a03';ctx.fillRect(bx+15,wy+wh-8,6,8);
-  ctx.fillStyle='#78716c';ctx.fillRect(bx+14,wy+wh,8,1); /* 入口の段 */
-  if(!dmg&&tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx-2,by-2,2,26);ctx.fillRect(bx+36,by-2,2,26);ctx.fillRect(bx-2,by-2,40,2)}});
+  drawHouseShape(ctx,bx,by,st,b,night,tday,bi);});
  var TT2=st.techTier||{};
   if(TT2.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(282,40,2,24);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(272,40,10,7);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(272,40,10,2)}
   if(TT2.record>=1){ctx.fillStyle='#92400e';ctx.fillRect(3,72,2,14);ctx.fillStyle='#d6a860';ctx.fillRect(0,70,9,6);ctx.fillStyle='#451a03';ctx.fillRect(2,74,2,1);ctx.fillRect(5,74,2,1)}
@@ -4115,21 +4110,25 @@ function drawMapPx(){
  var v=mapViewOf(cv);MAP_VIEW=v;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#021207';ctx.fillRect(0,0,v.W,v.H);
  /* VIVID：レターボックス部を星空のホロテーブルとして見せる（薄い点描、世界データとは無関係の観測装置側の背景） */
- ctx.fillStyle='rgba(148,197,255,0.40)';for(var sti=0;sti<60;sti++){if(idHash('ms'+sti)%3===0)continue;ctx.fillRect(idHash('ms'+sti)%Math.max(1,v.W),idHash('mt'+sti)%Math.max(1,v.H),1,1)}
+ ctx.fillStyle='rgba(148,197,255,0.40)';for(var sti=0;sti<90;sti++){if(idHash('ms'+sti)%3===0)continue;var stx=idHash('ms'+sti)%Math.max(1,v.W),sty=idHash('mt'+sti)%Math.max(1,v.H);if(sti%5===0)ctx.fillRect(stx,sty,2,2);else ctx.fillRect(stx,sty,1,1)}
  ctx.setTransform(v.s,0,0,v.s,v.ox,v.oy);
  /* 連続地形ベース（OQ PHASE C）：MAINと同じ heightAt と共通座標から描く。カメラで見えている範囲だけを走査し、拡大時はブロックを細かくする（再描画なので引き伸ばしのぼやけは出ない） */
- var contMap=vq()!=='lite';
- if(contMap){var BS=v.s>=3?2:4;var bx0=Math.max(0,Math.floor(((0-v.ox)/v.s)/BS)),bx1=Math.min(288/BS,Math.ceil(((v.W-v.ox)/v.s)/BS)),by0=Math.max(0,Math.floor(((0-v.oy)/v.s)/BS)),by1=Math.min(192/BS,Math.ceil(((v.H-v.oy)/v.s)/BS)),bx,by;
-  for(by=by0;by<by1;by++)for(bx=bx0;bx<bx1;bx++){var tx2=bx*BS/12,ty2=by*BS/12.8,ni=pxNearRegion(Math.floor(tx2),Math.floor(ty2)),nr2=world.regions[ni];if(!nr2)continue;
-   if(!nr2.discovered){ctx.fillStyle=nr2.far?'#06283d':'#0a0f0a';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05);continue}
-   ctx.fillStyle=(PX_TER[nr2.terrain]||['#334155'])[0];ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05);
-   var hh=heightAt(tx2,ty2);if(hh>1.6){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.28,(hh-1.6)*0.09)+')';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}else if(hh<0.7){ctx.fillStyle='rgba(0,0,0,'+Math.min(0.25,(0.7-hh)*0.35)+')';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}}}
- /* VIVID：LITE品質でも地図を void にしない。粗いシルエット地形（24×10サンプル・単色の濃淡のみ、発見状況を尊重）を敷く */
- if(!contMap){for(var gy2=0;gy2<10;gy2++)for(var gx2=0;gx2<24;gx2++){var ni2=pxNearRegion(gx2,Math.floor(gy2*1.5)),nr3=world.regions[ni2];if(!nr3)continue;var hh2=heightAt(gx2,gy2*1.5);
-  if(!nr3.discovered)ctx.fillStyle=nr3.far?'#06283d':'#08130c';
-  else if(hh2<0.7)ctx.fillStyle='#0b3049';
-  else ctx.fillStyle='rgba(38,84,52,'+(0.35+Math.min(0.4,hh2*0.12))+')';
-  ctx.fillRect(gx2*12,gy2*19.2,12.5,19.7)}}
+ /* CHART：全品質共通の惑星チャート地形（heightAt の実地形から描画）。水は深度で3段、陸は発見済みなら地形色・未発見なら地形種を伏せたシルエット、海岸線と経緯線で「海図」として読ませる */
+ var contMap=true; /* 連続ベースは常時有効（後段のセル描画条件が参照する） */
+ var BS=vq()==='lite'?6:(v.s>=3?2:4);
+ var bx0=Math.max(0,Math.floor(((0-v.ox)/v.s)/BS)),bx1=Math.min(288/BS,Math.ceil(((v.W-v.ox)/v.s)/BS)),by0=Math.max(0,Math.floor(((0-v.oy)/v.s)/BS)),by1=Math.min(192/BS,Math.ceil(((v.H-v.oy)/v.s)/BS)),bx,by;
+ var HG={};
+ for(by=by0;by<by1;by++)for(bx=bx0;bx<bx1;bx++)HG[bx+','+by]=heightAt(bx*BS/12,by*BS/12.8);
+ for(by=by0;by<by1;by++)for(bx=bx0;bx<bx1;bx++){var hh=HG[bx+','+by],ni=pxNearRegion(Math.floor(bx*BS/12),Math.floor(by*BS/12.8)),nr2=world.regions[ni];if(!nr2)continue;
+  var land=hh>=0.7;
+  if(!nr2.discovered)ctx.fillStyle=land?'#1a3a26':'#0a2e44';
+  else if(!land)ctx.fillStyle=hh<0.25?'#0b3552':hh<0.5?'#0e4a6e':'#14607f';
+  else ctx.fillStyle=(PX_TER[nr2.terrain]||['#334155'])[0];
+  ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05);
+  if(land&&nr2.discovered){ctx.fillStyle='rgba(2,18,7,0.34)';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}
+  if(land&&hh>1.6){ctx.fillStyle='rgba(255,255,255,'+Math.min(0.30,(hh-1.6)*0.10)+')';ctx.fillRect(bx*BS,by*BS,BS*1.05,BS*1.05)}
+  if(land){ctx.fillStyle='rgba(186,230,253,0.35)';var hr=HG[(bx+1)+','+by],hb=HG[bx+','+(by+1)];if(hr!==undefined&&hr<0.7)ctx.fillRect(bx*BS+BS-1,by*BS,1,BS*1.05);if(hb!==undefined&&hb<0.7)ctx.fillRect(bx*BS,by*BS+BS-1,BS*1.05,1)}}
+ ctx.fillStyle='rgba(125,211,252,0.05)';for(var gl=24;gl<288;gl+=24)ctx.fillRect(gl,0,1,192);for(var gl2=24;gl2<192;gl2+=24)ctx.fillRect(0,gl2,288,1);
  var mapFaces=[];
  world.regions.forEach(function(r,ri2){
   var tx=r.x*12,ty=r.y*20;
