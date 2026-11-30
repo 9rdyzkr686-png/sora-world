@@ -3191,11 +3191,26 @@ function drawIntegrity(){var el=$('integrityInfo');if(!el||!world)return;el.inne
   var idSet={};world.chronicle.forEach(function(e){idSet[e.id]=1});if(world.chronicleArchive)world.chronicleArchive.forEach(function(e){idSet[e.id]=1});
   var dang=0;world.chronicle.forEach(function(e){if(e.causeObj&&e.causeObj.causeEventIds)e.causeObj.causeEventIds.forEach(function(cid){if(!idSet[cid])dang++})});
   if(dang)flag(1,'注意：存在しない原因イベントを参照している記録が '+dang+' 件あります');
+  /* 歴史監査（OQ PHASE G）：イベントIDの重複と、原因リンク先の個体の実在 */
+  var chIds={},chDup=0;world.chronicle.forEach(function(e){if(e.id){if(chIds[e.id])chDup++;chIds[e.id]=1}});
+  if(chDup)flag(2,'警告：歴史イベントIDの重複が '+chDup+' 件あります');
+  var dangT=0;world.chronicle.forEach(function(e){if(e.causeObj&&e.causeObj.targetIds)e.causeObj.targetIds.forEach(function(tid){if(!ids[tid])dangT++})});
+  if(dangT)flag(1,'注意：存在しない個体を対象とする歴史記録が '+dangT+' 件あります（対象が別世界・旧記録の場合があります）');
+  /* 生態系監査（OQ PHASE G）：状態の報告であり、自然な大量死・絶滅は異常として扱わない */
+  var spAlive={},roleN={'草食':0,'肉食':0,'雑食':0,'分解者':0};world.life.forEach(function(c){if(c.alive!==false){spAlive[c.species]=(spAlive[c.species]||0)+1;var ro=roleOf(c.species);if(roleN[ro]!==undefined)roleN[ro]++}});
+  var starve=0;world.regions.forEach(function(r,ri3){var res3=0;world.life.forEach(function(c){if(c.alive!==false&&c.region===ri3)res3++});if(res3>0&&isNum(r.food)&&r.food<10)starve++});
+  if(starve)flag(1,'注意：住民がいるのに食料が乏しい地域が '+starve+' 件あります（世界の状態であり、データ異常ではありません）');
+  /* 保存監査（OQ PHASE G） */
+  if(world.saveFailCount&&world.saveFailCount>0)flag(1,'注意：過去に保存失敗が '+world.saveFailCount+' 件記録されています（現在の保存状態は DATA OBSERVATORY を参照）');
  }catch(e){flag(2,'警告：検査の一部を実行できませんでした')}
  var label=sev===3?'重大な問題があります':sev===2?'警告があります':sev===1?'注意点があります':'正常';
  line(el,'総合判定：'+label+'（個体 '+world.life.length+' 体 / 歴史 '+world.chronicle.length+' 件を検査）');
+ var cntN={1:0,2:0,3:0};notes.forEach(function(n){cntN[n.level]++});
+ line(el,'監査分類 ― CRITICAL（重大）'+cntN[3]+'件 ／ WARNING（警告）'+cntN[2]+'件 ／ NOTICE（注意）'+cntN[1]+'件'+(notes.length?'':' ／ NORMAL（異常なし）'),'dim');
  if(!notes.length)line(el,'ID・参照・家族関係・数値・時系列に問題は見つかりませんでした。','dim');
  notes.forEach(function(n){line(el,'・'+n.text)});
+ (function(){var sa=(typeof spAlive!=='undefined'&&spAlive)?spAlive:{},rn=(typeof roleN!=='undefined'&&roleN)?roleN:{'草食':0,'肉食':0,'雑食':0,'分解者':0};var sp=[];for(var k3 in sa)sp.push(k3+' '+sa[k3]);line(el,'生態系 ― 生存種：'+sp.length+'種（'+(sp.slice(0,6).join('、')||'なし')+(sp.length>6?' ほか':'')+'）／ 役割：草食'+rn['草食']+'・肉食'+rn['肉食']+'・雑食'+rn['雑食']+'・分解者'+rn['分解者']+' ／ 絶滅記録：'+((world.evolution&&world.evolution.extinct)?world.evolution.extinct.length:0)+'種','dim')})();
+ line(el,'保存 ― 保存先：'+(STORE.mode==='idb'?'IndexedDB':'localStorage')+' ／ 書込失敗 '+STORE.fail+' 件 ／ 検証失敗 '+STORE.verifyFail+' 件 ／ トランザクション完了 '+STORE.txOk+' 件','dim');
  line(el,'この検査は読み取り専用です。世界のデータは変更されません。','dim')}
 function initV58(w){initV57(w);if(!w.visual6)w.visual6={};w.visual6.impTier=true}
 function initV57(w){initV56(w);if(!w.visual6)w.visual6={};w.visual6.absenceSummary=true}
