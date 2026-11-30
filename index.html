@@ -234,6 +234,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="history">
 <div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div><div id="histSummary"></div>
 <div class="panel"><h2>OBSERVER JOURNAL / 観測日誌</h2><div class="small">年代記の実記録から日ごとに自動で綴る観測メモ。重要な記録を優先して載せ、残りは件数で示します（文章の創作はしません）。</div><div id="journalBody"></div></div>
+<div class="panel"><h2>LEGENDS / 伝説と実史</h2><div class="small">集落に語り継がれる伝説です。もとになった出来事の正確な記録は年代記（実史）に残っています。伝説は「伝わり方」であって、事実そのものではありません。</div><div id="legendBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -767,6 +768,7 @@ function lifeEvent(cr,type,level,text,day,relIds){
  for(var i=0;i<cr.lifeEvents.length;i++){var e0=cr.lifeEvents[i];if(e0.type===type&&e0.text===text&&e0.day===day)return}
  var ev={id:uid(),type:type,level:level,day:day,text:text,region:(typeof cr.region==='number'?cr.region:null)};
  if(relIds&&relIds.length)ev.rel=relIds;
+ var vv=valuesOf(cr);if(type==='discovery')vv.explore=Math.min(100,vv.explore+2);else if(type==='disaster')vv.safety=Math.min(100,vv.safety+2);else if(type==='goal')vv.create=Math.min(100,vv.create+1);
  cr.lifeEvents.push(ev);
 }
 function buildLegacy(dc,p,causeOverride){
@@ -1903,7 +1905,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -2131,7 +2133,7 @@ function draw(){
  if(!world.settlements.length)line(cv,'まだ集落は生まれていません（成体4体以上の群れが長く暮らすと生まれます）。');
  world.settlements.forEach(function(st){
   var pop2=0;world.life.forEach(function(cr){if(cr.alive!==false&&cr.home===st.region)pop2++});
-  line(cv,st.name+'（'+world.regions[st.region].name+'） 段階：'+CIV_LABELS[st.level]+' 人口：'+pop2+' 技術：'+Math.floor(st.techPoints)+' 誕生：'+st.foundedDay+'日目');
+  line(cv,st.name+'（'+world.regions[st.region].name+'） 段階：'+CIV_LABELS[st.level]+' 人口（定住）：'+pop2+' ／ 今いる住民：'+popCounts(st).now+' 技術：'+Math.floor(st.techPoints)+' 誕生：'+st.foundedDay+'日目');
   line(cv,'　文化： あいさつ「'+st.culture.greeting+'」'+(st.culture.greetingAlt?' ／ 伝わったあいさつ「'+st.culture.greetingAlt+'」（'+(st.culture.greetingFrom||'')+'から）':'')+' シンボル '+st.culture.symbol+' 儀式 '+st.culture.ritual+' 歌 '+st.culture.song);
   line(cv,'　資源： 地域の食料 '+Math.round(world.regions[st.region].food||0)+((st.shortDays||0)>=5?' ／ ⚠ 食料不足 '+(st.shortDays||0)+'日目':''),'dim');
   if(st.works&&st.works.length)line(cv,'　作品：'+st.works.slice(-3).map(function(wk){return wk.name+(wk.by?'（作：'+wk.by+'）':'')}).join(' ／ '),'dim');
@@ -2331,7 +2333,14 @@ function adaptFor(st){var r=world.regions[st.region];if(!r||!r.disHist)return nu
 function fieldOfFac(n){if(n==='農園')return 'farm';if(n==='工房'||n==='発電施設')return 'tool';if(n==='文化施設')return 'art';if(n==='学習施設'||n==='研究所'||n==='観測所'||n==='記念碑')return 'record';return 'arch'}
 function skillOf(cr,f){return (cr.skills&&cr.skills[f])||0}
 function grantSkill(cr,f,amt){if(!cr.skills)cr.skills={};cr.skills[f]=Math.min(100,(cr.skills[f]||0)+amt);return cr.skills[f]}
-function skillText(cr){var out=[];if(cr.skills){var ks=[];for(var f in cr.skills)if(cr.skills[f]>=10)ks.push(TECH_JP[f]+' '+Math.round(cr.skills[f]));if(ks.length)out.push('習得した技：'+ks.join('／'))}
+/* 価値観：性格とは別の「何を大切にするか」。性格から決定的に導かれ、実体験（発見・災害・目標達成）で少しずつ移ろう（valuesOf が遅延生成） */
+function valuesOf(cr){
+ if(!cr.values){var ps=cr.personality||{};var avg=function(){var s=0,n=0;for(var i=0;i<arguments.length;i++){if(isNum(arguments[i])){s+=arguments[i];n++}}return n?Math.round(s/n):50};
+  cr.values={explore:avg(ps.curiosity,ps.adventurous),safety:avg(ps.caution),social:avg(ps.sociability,ps.kindness),create:avg(ps.creativity,ps.challenge)}}
+ return cr.values}
+var VALUE_JP={explore:'未知を求める',safety:'安全を重んじる',social:'仲間を大切にする',create:'作ることに喜びを感じる'};
+function valuesText(cr){var v=valuesOf(cr),ks=Object.keys(v).sort(function(a,b){return v[b]-v[a]}),top=ks.filter(function(k){return v[k]>=55}).slice(0,2);if(!top.length)top=[ks[0]];return '価値観：'+top.map(function(k){return VALUE_JP[k]+'（'+Math.round(v[k])+'）'}).join(' ／ ')}
+function skillText(cr){var out=[];out.push(valuesText(cr));if(cr.skills){var ks=[];for(var f in cr.skills)if(cr.skills[f]>=10)ks.push(TECH_JP[f]+' '+Math.round(cr.skills[f]));if(ks.length)out.push('習得した技：'+ks.join('／'))}
  if(cr.mentor){var mn=findLife(cr.mentor.id);if(mn)out.push('師匠：'+mn.name+'（'+TECH_JP[cr.mentor.field]+'）')}
  var ds=world.life.filter(function(c){return c.alive!==false&&c.mentor&&c.mentor.id===cr.id});if(ds.length)out.push('弟子：'+ds.map(function(c){return c.name}).slice(0,4).join('・')+(ds.length>4?' ほか'+(ds.length-4)+'体':''));
  return out}
@@ -2343,10 +2352,10 @@ function formGoal(cr,p){var ps=cr.personality||{};
  var bf=null,bv=24;for(var f in TECH_JP){var v=skillOf(cr,f);if(v>bv){bv=v;bf=f}}
  if(bf&&bv<80)return {kind:'learn',field:bf,since:p.day,progress:0};
  if(cr.mentor&&skillOf(cr,cr.mentor.field)<80)return {kind:'learn',field:cr.mentor.field,since:p.day,progress:0};
- if((ps.adventurous||0)+(ps.curiosity||0)>=140){var un=frontierRegions();if(un.length)return {kind:'explore',target:un[Math.floor(Math.random()*un.length)],since:p.day,progress:0}}
- if(cr.partner&&(ps.kindness||0)+(ps.sociability||0)>=110)return {kind:'family',since:p.day,progress:0};
- if((ps.creativity||0)+(ps.challenge||0)>=130&&world.settlements.some(function(st){return st.region===cr.region||st.region===cr.home}))return {kind:'build',since:p.day,progress:0};
- if((ps.caution||0)+(ps.independence||0)>=130){var safe=0,sd2=999;world.regions.forEach(function(r,i){if(r.discovered&&(r.danger||50)<sd2){sd2=(r.danger||50);safe=i}});return {kind:'home',target:safe,since:p.day,progress:0}}
+ if((ps.adventurous||0)+(ps.curiosity||0)+Math.round((valuesOf(cr).explore-50)/3)>=140){var un=frontierRegions();if(un.length)return {kind:'explore',target:un[Math.floor(Math.random()*un.length)],since:p.day,progress:0}}
+ if(cr.partner&&(ps.kindness||0)+(ps.sociability||0)+Math.round((valuesOf(cr).social-50)/3)>=110)return {kind:'family',since:p.day,progress:0};
+ if((ps.creativity||0)+(ps.challenge||0)+Math.round((valuesOf(cr).create-50)/3)>=130&&world.settlements.some(function(st){return st.region===cr.region||st.region===cr.home}))return {kind:'build',since:p.day,progress:0};
+ if((ps.caution||0)+(ps.independence||0)+Math.round((valuesOf(cr).safety-50)/3)>=130){var safe=0,sd2=999;world.regions.forEach(function(r,i){if(r.discovered&&(r.danger||50)<sd2){sd2=(r.danger||50);safe=i}});return {kind:'home',target:safe,since:p.day,progress:0}}
  if((ps.sociability||0)>=65)return {kind:'friend',since:p.day,progress:0};
  return null}
 function dailyGoals(p,wt){
@@ -2578,7 +2587,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2607,6 +2616,33 @@ function drawJournal(){
   es.slice(0,3).forEach(function(e){line(el,'・'+e.text,'dim')});
   if(es.length>3)line(el,'　ほか '+(es.length-3)+' 件','dim');
  });
+}
+/* LEGENDS：歴史級（impTier 3）の出来事が50日以上経つと、集落で少しずつ「伝説」として語り継がれ始める。年代記（実史）は一切変えず、伝説は伝わり方として別に記録する */
+var LEGEND_FORM={world:'始まりの伝説',legacy:'先祖の伝説',disaster:'警告の伝説',extinction:'星へ去った伝説',journey:'旅の伝説',evolution:'変化の伝説',milestone:'英雄の伝説'};
+function dailyLegends(p,wt){
+ (world.settlements||[]).forEach(function(st){civEnsure(st);
+  if(st.legends.length>=12||Math.random()>0.25)return;
+  for(var i=0;i<world.chronicle.length;i++){var e=world.chronicle[i];if(impTier(e)!==3)continue;var srcDay=Math.floor((e.wt||0)/world.seed.calendar.dayMs);if(p.day-srcDay<50)continue;
+   var has=false;for(var j=0;j<st.legends.length;j++)if(st.legends[j].srcId===e.id)has=true;
+   if(has)continue;
+   var form=LEGEND_FORM[e.type]||'言い伝え';
+   st.legends.push({srcId:e.id,srcText:e.text,srcDay:srcDay,bornDay:p.day,form:form});
+   add('culture',st.name+'で古い出来事が'+form+'として語り継がれ始めた',wt);
+   break}
+ });
+}
+var LEGEND_SIG='';
+function drawLegends(){
+ var el=$('legendBody');if(!el||!world)return;
+ var n=0;(world.settlements||[]).forEach(function(st){n+=(st.legends||[]).length});
+ var sig=n+':'+(world.chronicle?world.chronicle.length:0);if(LEGEND_SIG===sig)return;LEGEND_SIG=sig;
+ el.innerHTML='';
+ var any=false;
+ (world.settlements||[]).forEach(function(st){(st.legends||[]).forEach(function(lg){any=true;
+  line(el,'◆ '+lg.form+' ― '+st.name,'');
+  line(el,'言い伝え：「'+lg.srcText+'」','dim');
+  line(el,'もとの出来事：世界第'+lg.srcDay+'日 ／ 語り継がれ始めた日：世界第'+lg.bornDay+'日','dim')})});
+ if(!any)line(el,'まだ伝説は生まれていません。歴史級の出来事が集落で長く語られると、伝説になります。','dim');
 }
 function drawTabHeads(){
  if(!world||!world.life)return;
@@ -3996,7 +4032,8 @@ function drawTown(){
   var tcv=document.createElement('canvas');tcv.width=288;tcv.height=168;tcv.className='townPx';tcv.style.cssText='width:100%;height:auto;image-rendering:pixelated;cursor:pointer';el.appendChild(tcv);drawTownPx(tcv,st);
    tcv.onclick=(function(stI,tc){return function(ev){var rect=tc.getBoundingClientRect();if(!rect.width)return;var mx=(ev.clientX-rect.left)/rect.width*288,my=(ev.clientY-rect.top)/rect.height*168;var st2=world.settlements[stI];if(!st2)return;var bl2=st2.buildings||[];for(var bi=0;bi<Math.min(8,bl2.length);bi++){var bx=10+(bi%4)*70,by=bi<4?16:100;if(mx>=bx-4&&mx<=bx+42&&my>=by-6&&my<=by+38){openDeep('building',stI+':'+bi);return}}openDeep('town',stI)}})(si,tcv);
   var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
-  line(el,'住民：'+res.length+'体'+(res.length?' ― '+res.map(function(c){return c.name+'（'+c.state+'）'}).join('、'):''),'dim');
+  line(el,'今いる住民：'+res.length+'体（定住 '+popCounts(st).home+'体）'+(res.length?' ― '+res.map(function(c){return c.name+'（'+c.state+'）'}).join('、'):''),'dim');
+  if(st.legends&&st.legends.length){var lg9=st.legends[st.legends.length-1];line(el,'言い伝え：'+lg9.form+' ― 「'+lg9.srcText+'」','dim')}
   var bl=st.buildings||[];
   var tday=parts(elapsedNow()).day;
   line(el,'建物：'+(bl.length?bl.map(function(b){return b.name+(b.status==='damaged'?'（損傷）':(tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)?'（建設中）':''))}).join('、'):'まだ建物はありません'),'dim');
@@ -4614,8 +4651,11 @@ function drawReplayGraph(){
    文明データは settlements の拡張フィールドと world.knowledge にだけ追加する。
    既存の集落・文化・歴史はそのまま使う。 */
 var FACILITIES=['住居','農園','食堂','倉庫','工房','観測所','研究所','発電施設','道路','交易施設','学習施設','文化施設','記念碑'];
+/* 定住（home一致）と現在在住（region一致）は別の数。表示では必ず分けて数える */
+function popCounts(st){var h=0,p=0;world.life.forEach(function(c){if(c.alive===false)return;if(c.home===st.region)h++;if(c.region===st.region)p++});return {home:h,now:p}}
 function civEnsure(st){
  if(!st.buildings)st.buildings=[];
+ if(!st.legends)st.legends=[];
  if(!st.works)st.works=[];
  if(st.culture&&!st.culture.words)st.culture.words=[];
  if(!isNum(st.foodStock))st.foodStock=50;
@@ -4689,7 +4729,7 @@ function drawCivV14(){
   if(!world.settlements.length)line(el,'まだ文明は生まれていません。成体4体以上の群れが同じ場所で20日安定すると集落が生まれます。条件が整わなければ、自然中心の生活が続きます。');
   world.settlements.forEach(function(st){civEnsure(st);
    var pop=0;world.life.forEach(function(cr){if(cr.alive!==false&&cr.home===st.region)pop++});
-   line(el,st.name+'（'+world.regions[st.region].name+'） 文明レベル：'+CIV_LABELS[st.level]+' / 人口：'+pop);
+   line(el,st.name+'（'+world.regions[st.region].name+'） 文明レベル：'+CIV_LABELS[st.level]+' / 人口（定住）：'+pop+' ／ 今いる住民：'+popCounts(st).now);
    var bl=st.buildings.map(function(b){return b.name+(b.status==='damaged'?'［被害］':'')});
    line(el,'施設：'+(bl.length?bl.join('、'):'まだなし'));
    line(el,'食料備蓄：'+Math.floor(st.foodStock)+' / 資源：'+Math.floor(st.materials)+' / 知識：'+Math.floor(st.knowledge)+' / エネルギー：'+st.energy+' / 復興：'+st.recoveries+'回');
@@ -5227,7 +5267,8 @@ function deepTown(body,title,si){
  line(body,'文明の個性：'+civTypeOf(st)+' ／ 言語：'+langStageOf(st)+'（'+langIdOf(st)+'）');
  var res=[];world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)res.push(c)});
  var dots='';for(var di=0;di<Math.min(15,res.length);di++)dots+='●';
- line(body,'住民：'+res.length+'体 '+dots);
+ line(body,'定住の住民：'+res.length+'体 '+dots);
+ line(body,'今いる住民：'+popCounts(st).now+'体（旅や滞在で訪れている個体を含む）','dim');
  res.slice(0,6).forEach(function(c){deepBtn(body,'▶ '+c.name,'life',c.id)});
  if(st.placeKnow&&st.placeKnow.length){line(body,'― 受け継がれる知識 ―');st.placeKnow.forEach(function(k){line(body,(k.gens>=2?'伝承：':'知識：')+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+' ― 発見者 '+k.by+'（世界第'+k.day+'日）'+(k.gens?(' ／ '+k.gens+'世代に継承'):' ／ まだ発見者の世代'),k.gens>=2?'':'dim');var db=findLife(k.byId);if(db)deepBtn(body,'▶ 発見者：'+k.by,'life',k.byId)})}
  if(st.tech){var tl=[];for(var f in TECH_JP)tl.push(TECH_JP[f]+' 段階'+((st.techTier&&st.techTier[f])||0));line(body,'技術 ― '+tl.join(' ／ '))}
