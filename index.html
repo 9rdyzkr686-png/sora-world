@@ -1426,6 +1426,13 @@ function dailySmallEvents(p,wt){
  var so2=findLife('sora-01');
  if(so2&&so2.alive!==false&&weatherFor(p.day,p.seasonIdx)==='雨'&&so2.state!=='睡眠中'&&Math.random()<0.3&&cd('shelter',3)){logLife(so2,'雨が降ってきたので木の下で雨宿りをした（'+world.regions[so2.region].name+'）',wt);addExperience(so2,'自然','ほっとした','雨宿りをした',wt,null)}
 }
+/* 発見者の子孫が今も生きているか（Ver.0.6 PHASE E：世代間の影響を実データで辿る） */
+function hasLivingDescendant(id){
+ var kids={};world.life.forEach(function(c){(c.parents||[]).forEach(function(pp){(kids[pp]=kids[pp]||[]).push(c)})});
+ var seen={},stack=[id];
+ while(stack.length){var cur=stack.pop(),ks=kids[cur]||[];for(var i=0;i<ks.length;i++){if(seen[ks[i].id])continue;seen[ks[i].id]=1;if(ks[i].alive!==false)return true;stack.push(ks[i].id)}}
+ return false;
+}
 function dailyCivilization(p,wt){
  var i,j;
  for(i=0;i<world.regions.length;i++){
@@ -1438,7 +1445,9 @@ function dailyCivilization(p,wt){
    var rng2=makeRng((world.seed.terrainSeed+i*331+p.day)>>>0);
    var st={id:'settle-'+i,name:world.regions[i].name+'の集落',region:i,level:0,techPoints:0,foundedDay:p.day,culture:makeCulture(rng2)};civEnsure(st);
    world.settlements.push(st);
-   add('culture',st.name+'が'+world.regions[i].name+'に生まれた（文明の始まり）',wt);
+   var fbId=world.regions[i].foundBy,fbCr=fbId?findLife(fbId):null;
+   if(fbCr&&hasLivingDescendant(fbId))add('culture',st.name+'が'+world.regions[i].name+'に生まれた（文明の始まり）。この地は '+fbCr.name+' が発見した土地であり、その子孫たちもここに暮らしている',wt,null,null,{description:'発見者の子孫が暮らす土地への集落の成立',targetIds:[fbId]});
+   else add('culture',st.name+'が'+world.regions[i].name+'に生まれた（文明の始まり）',wt);
   }
  }
  for(i=0;i<world.settlements.length;i++){var st2=world.settlements[i];
