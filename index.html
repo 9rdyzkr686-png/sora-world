@@ -95,6 +95,9 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 #system .tabhead{border-color:#94a3b8}#system .tabhead .th-t{color:#94a3b8}
 #planetMeters{border-top:1px dotted #1d5c2e;margin-top:6px;padding-top:6px;font-size:13px;color:#c9ffd2}
 .maplegend{margin-top:6px;font-size:11px;color:#42b45a;line-height:1.9}
+#mapModes{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+.mapModeBtn{background:#031007;color:#42b45a;border:1px solid #14532d;font-size:10px;padding:3px 6px;cursor:pointer}
+.mapModeBtn.on{background:#14532d;color:#bbf7d0;border-color:#4ade80}
 .maplegend .lg{display:inline-block;width:9px;height:9px;margin:0 3px 0 8px;border:1px solid #14532d}
 #newsHeadline{border:1px solid #b45309;background:#140b02;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.6;color:#fde68a}
 #townSummary{font-size:13px;color:#c9ffd2;border-bottom:1px dotted #7a4a12;padding-bottom:6px;margin-bottom:8px}
@@ -152,7 +155,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="map">
 <div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
-<div class="panel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" class="bigcv" width="288" height="192"></canvas><div class="small">地図をタップすると地域の詳細を表示します。☾=SORA-01 / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
+<div class="panel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" class="bigcv" width="288" height="192"></canvas><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">地図をタップすると地域の詳細を表示します。☾=SORA-01 / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><canvas id="regionPx" class="bigcv" width="288" height="288"></canvas><div class="row"><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORA-01の地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
 <div class="panel"><h2>PLANET MAP / 地域・探索</h2><div id="mapList"></div></div>
@@ -3783,6 +3786,46 @@ function drawMapPx(){
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
  ctx.strokeStyle='rgba(45,212,191,0.35)';ctx.strokeRect(0.5,0.5,287,191);
  ctx.fillStyle='#2dd4bf';ctx.font='9px monospace';ctx.fillText('北↑',262,11);
+ drawMapModeOverlay(ctx);
+}
+/* MAP観察モード（VISUAL REVOLUTION PHASE C）：すべて実データの重畳表示。世界のデータは変えない */
+var MAP_MODE='NORMAL';
+var MAP_MODES=['NORMAL','TERRAIN','CLIMATE','ECOLOGY','POPULATION','CIVILIZATION','DISASTER'];
+function mapCellXY(ri){var r=world.regions[ri];return {x:r.x*12,y:r.y*20}}
+function drawMapModeOverlay(ctx){
+ var info=$('mapModeInfo');
+ if(MAP_MODE==='NORMAL'){if(info)info.textContent='観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）';return}
+ var p=parts(elapsedNow());
+ function cellWash(ri,color){var c=mapCellXY(ri);ctx.fillStyle=color;ctx.fillRect(c.x,c.y,11,18)}
+ if(MAP_MODE==='TERRAIN'){
+  world.regions.forEach(function(r,ri){if(!r.discovered)return;var ea=regionElevAvg(ri,r.terrain);if(ea>=2.4)cellWash(ri,'rgba(255,255,255,0.30)');else if(ea>=1.6)cellWash(ri,'rgba(255,255,255,0.16)');else if(ea<0.6)cellWash(ri,'rgba(0,0,0,0.34)')});
+  if(info)info.textContent='観察モード：TERRAIN ― 明るいほど標高が高い（MAINと同じ標高データ）。崖や山岳の連なりが読めます';
+ }else if(MAP_MODE==='CLIMATE'){
+  world.regions.forEach(function(r,ri){if(!r.discovered)return;var t=regionTemp(p,r);var col=t<0?'rgba(147,197,253,0.50)':t<8?'rgba(103,232,249,0.42)':t<16?'rgba(74,222,128,0.36)':t<24?'rgba(250,204,21,0.42)':'rgba(248,113,113,0.48)';cellWash(ri,col);
+   if((r.waterLevel||0)>=70){var c=mapCellXY(ri);ctx.fillStyle='#bae6fd';ctx.fillRect(c.x+4,c.y+13,3,3)}});
+  if(info)info.textContent='観察モード：CLIMATE ― 地域ごとの気温（青=寒冷 → 赤=高温）。水色の印は水位の高い地域。季節と気候時代で変化します';
+ }else if(MAP_MODE==='ECOLOGY'){
+  var spByReg={};world.life.forEach(function(c){if(c.alive!==false){if(!spByReg[c.region])spByReg[c.region]=[];if(spByReg[c.region].indexOf(c.species)<0)spByReg[c.region].push(c.species)}});
+  world.regions.forEach(function(r,ri){if(!r.discovered)return;cellWash(ri,'rgba(34,197,94,'+Math.min(0.55,(r.vegetation||0)/100*0.55).toFixed(2)+')');
+   var sps=spByReg[ri]||[];for(var si=0;si<Math.min(3,sps.length);si++){var c=mapCellXY(ri);ctx.fillStyle=PX_COL[sps[si]]||'#e2e8f0';ctx.fillRect(c.x+1+si*4,c.y+14,2,2)}});
+  if(info)info.textContent='観察モード：ECOLOGY ― 緑の濃さ＝植生。下の色ドット＝その地域に生きる種（種の色）';
+ }else if(MAP_MODE==='POPULATION'){
+  var resByReg={};world.life.forEach(function(c){if(c.alive!==false)resByReg[c.region]=(resByReg[c.region]||0)+1});
+  world.regions.forEach(function(r,ri){if(!r.discovered)return;var n=resByReg[ri]||0;if(n>0)cellWash(ri,'rgba(251,191,36,'+Math.min(0.75,0.18+n*0.11).toFixed(2)+')')});
+  if(info)info.textContent='観察モード：POPULATION ― 個体の分布。濃いほど多くの生命が暮らしています';
+ }else if(MAP_MODE==='CIVILIZATION'){
+  var stByReg={};world.settlements.forEach(function(st){stByReg[st.region]=st});
+  world.settlements.forEach(function(st){var c=mapCellXY(st.region);ctx.fillStyle='#fbbf24';ctx.fillRect(c.x+1,c.y+6,9,8);ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y+3,11,3);ctx.fillStyle='#fef3c7';ctx.fillRect(c.x+4,c.y+9,3,5)});
+  for(var ck in (world.civRel||{})){var rel=world.civRel[ck];if(!rel.trades)continue;var cp=ck.split('|'),sa=null,sb=null;world.settlements.forEach(function(st){if(st.id===cp[0])sa=st;if(st.id===cp[1])sb=st});if(!sa||!sb)continue;
+   var a=mapCellXY(sa.region),b=mapCellXY(sb.region),x1=a.x+5,y1=a.y+9,x2=b.x+5,y2=b.y+9,steps=Math.max(6,Math.round(Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1))/5));
+   ctx.fillStyle=rel.trades>=20?'#f59e0b':rel.trades>=8?'#fbbf24':'rgba(251,191,36,0.6)';
+   for(var si2=0;si2<=steps;si2++){var fx2=x1+(x2-x1)*si2/steps,fy2=y1+(y2-y1)*si2/steps;ctx.fillRect(Math.round(fx2),Math.round(fy2),2,2)}}
+  if(info)info.textContent='観察モード：CIVILIZATION ― 集落と交易路（点線）。太い金色ほど交易が深い街道です';
+ }else if(MAP_MODE==='DISASTER'){
+  var disByReg={};(world.disasters||[]).forEach(function(d){disByReg[d.region]=(disByReg[d.region]||0)+1});
+  world.regions.forEach(function(r,ri){var n=disByReg[ri]||0;if(!n)return;var c=mapCellXY(ri);drawGlyph(ctx,c.x+3,c.y+1,'disaster',1);for(var pi=0;pi<Math.min(4,n);pi++){ctx.fillStyle='#fb923c';ctx.fillRect(c.x+1+pi*3,c.y+15,2,2)}});
+  if(info)info.textContent='観察モード：DISASTER ― 災害の記録がある地域（災害グリフ＋回数ピップ）。記録は年代記と一致します';
+ }
 }
 function mapTap(ev){
  var cv=$('mapPx');if(!cv||!world)return;
@@ -5446,7 +5489,8 @@ $('addNote').onclick=function(){
   draw();
  };
  $('soundToggle').onclick=function(){world.soundEnabled=!world.soundEnabled;if(save())msg('効果音を'+(world.soundEnabled?'ON':'OFF')+'にしました。');draw();if(world.soundEnabled)beep(880,0.08,0)};var at=$('ambientToggle');if(at)at.onclick=function(){world.ambientEnabled=!world.ambientEnabled;if(save())msg('環境音を'+(world.ambientEnabled?'ON':'OFF')+'にしました。');if(world.ambientEnabled)ambPlay()};setInterval(function(){ambPlay()},7000);
- $('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg('軽量表示を'+(world.liteMode?'ON':'OFF')+'にしました。');draw()};var qt=$('qualityToggle');if(qt)qt.onclick=function(){var order=['auto','standard','high','lite'],cur=order.indexOf(world.visualQuality||'auto');world.visualQuality=order[(cur+1)%order.length];if(save())msg('描画品質を'+vqName(world.visualQuality)+'にしました。');draw()};
+ document.querySelectorAll('.mapModeBtn').forEach(function(b){b.onclick=function(){MAP_MODE=b.getAttribute('data-m');document.querySelectorAll('.mapModeBtn').forEach(function(x){x.classList.toggle('on',x===b)});draw()}});
+$('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg('軽量表示を'+(world.liteMode?'ON':'OFF')+'にしました。');draw()};var qt=$('qualityToggle');if(qt)qt.onclick=function(){var order=['auto','standard','high','lite'],cur=order.indexOf(world.visualQuality||'auto');world.visualQuality=order[(cur+1)%order.length];if(save())msg('描画品質を'+vqName(world.visualQuality)+'にしました。');draw()};
  $('histExport').onclick=function(){exportHistory()};
  $('histKw').oninput=function(){histKeyword=$('histKw').value;limit=50;draw()};
  $('import').onclick=function(){importText($('in').value)};
