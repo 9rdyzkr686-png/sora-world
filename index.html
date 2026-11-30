@@ -4035,6 +4035,24 @@ function drawActionIcon(ctx,cr,cx,topY,px){
  ctx.fillStyle=G.c;
  for(var gy=0;gy<7;gy++)for(var gx=0;gx<7;gx++)if(G.g[gy].charAt(gx)==='1')ctx.fillRect(cx-3.5*px+gx*px,topY+gy*px,px,px);
 }
+/* SMART LIFE Slice 3：ACTION TARGET（注目個体だけ、実データの目的地・相手を点線で結ぶ。通常時は表示しない） */
+function dottedLine(ctx,x0,y0,x1,y1,col){var dx=x1-x0,dy=y1-y0,len=Math.sqrt(dx*dx+dy*dy);if(len<5)return;var n=Math.floor(len/4);ctx.fillStyle=col;for(var i=1;i<n;i++)ctx.fillRect(Math.round(x0+dx*i/n),Math.round(y0+dy*i/n),1,1)}
+function pxRegionCenter(ri){var r=world.regions[ri];return {x:(r.x+0.5)*10,y:(r.y*1.5+0.75)*10}}
+function focusCreature(){
+ if(PX_CAM.follow){var f=findLife(PX_CAM.follow);if(f&&f.alive!==false)return f}
+ if(typeof obsId!=='undefined'&&obsId){var o=findLife(obsId);if(o&&o.alive!==false)return o}
+ if(typeof selectedLife!=='undefined'&&selectedLife){var s=findLife(selectedLife);if(s&&s.alive!==false)return s}
+ return currentSora();
+}
+function elevAdjY(x,y){var gx=Math.max(0,Math.min(23,Math.floor(x/10))),gy=Math.max(0,Math.min(14,Math.floor(y/10)));return y-heightAt(gx,gy)*PX_HSTEP}
+function drawActionTargets(ctx){
+ var cr=focusCreature();if(!cr)return;var pos=pxPos[cr.id];if(!pos)return;
+ var sy=elevAdjY(pos.x,pos.y);
+ if(cr.transit&&isNum(cr.transit.to)&&world.regions[cr.transit.to]){var dc=pxRegionCenter(cr.transit.to);dottedLine(ctx,pos.x,sy,dc.x,elevAdjY(dc.x,dc.y),'rgba(125,211,252,0.85)');ctx.fillStyle='#7dd3fc';ctx.fillRect(dc.x-1,elevAdjY(dc.x,dc.y)-1,2,2)}
+ else if(cr.fleeTo!==null&&cr.fleeTo!==undefined&&isNum(cr.fleeTo)&&world.regions[cr.fleeTo]){var fc=pxRegionCenter(cr.fleeTo);dottedLine(ctx,pos.x,sy,fc.x,elevAdjY(fc.x,fc.y),'rgba(248,113,113,0.85)');ctx.fillStyle='#f87171';ctx.fillRect(fc.x-1,elevAdjY(fc.x,fc.y)-1,2,2)}
+ if(cr.state==='交流中'){var bb=null,bs=44;for(var oi in cr.relations){var other=findLife(oi);if(!other)continue;var ov=Math.max(cr.relations[oi]||0,(other.relations&&other.relations[cr.id])||0);if(ov>bs){bs=ov;bb=other}}
+  if(bb&&bb.alive!==false&&bb.region===cr.region&&pxPos[bb.id])dottedLine(ctx,pos.x,sy,pxPos[bb.id].x,elevAdjY(pxPos[bb.id].x,pxPos[bb.id].y),'rgba(244,114,182,0.8)')}
+}
 /* FULLSCREEN FS-1：MAPカメラ（セッション限定・世界データには触れない） */
 var MAP_CAM={cx:144,cy:96,z:1,fill:false,follow:null};
 var MAP_VIEW=null,MAP_SEL_LIFE=null;
@@ -4085,6 +4103,8 @@ function drawMapPx(){
  if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*20+0.5,10,17);
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
  if(v.s>=2.2){world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');ctx.fillRect(pos.x-1,pos.y-1,2,2);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr))drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})}
+ if(MAP_SEL_LIFE){var mc=findLife(MAP_SEL_LIFE);if(mc&&mc.alive!==false){var mp2=mapLifePos(mc);var dest=(mc.transit&&isNum(mc.transit.to))?mc.transit.to:((mc.fleeTo!==null&&mc.fleeTo!==undefined&&isNum(mc.fleeTo))?mc.fleeTo:-1);
+  if(dest>=0&&world.regions[dest]){var dr2=world.regions[dest];dottedLine(ctx,mp2.x,mp2.y,dr2.x*12+5,dr2.y*20+9,mc.transit?'rgba(125,211,252,0.85)':'rgba(248,113,113,0.85)');ctx.fillStyle=mc.transit?'#7dd3fc':'#f87171';ctx.fillRect(dr2.x*12+4,dr2.y*20+8,2,2)}}}
  drawMapModeOverlay(ctx);
  ctx.setTransform(1,0,0,1,0,0);
  ctx.strokeStyle='rgba(45,212,191,0.35)';ctx.strokeRect(0.5,0.5,v.W-1,v.H-1);
@@ -4104,6 +4124,7 @@ function drawMapLifePanel(){
  else if(isNum(cr.fleeTo)&&world.regions[cr.fleeTo])line(el,'移動先：'+world.regions[cr.fleeTo].name+'（危険から退避）','dim');
  var row=document.createElement('div');row.className='row';
  var b1=document.createElement('button');b1.textContent='▶ 詳細を見る';b1.onclick=function(){openDeep('life',cr.id)};row.appendChild(b1);
+ var b4=document.createElement('button');b4.textContent='▶ LIFEタブで開く';b4.onclick=function(){selectedLife=cr.id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()};row.appendChild(b4);
  var b2=document.createElement('button');b2.textContent=(MAP_CAM.follow===cr.id)?'追跡をやめる':'▶ 追跡する';b2.onclick=function(){MAP_CAM.follow=(MAP_CAM.follow===cr.id)?null:cr.id;drawMapLifePanel();drawMapPx()};row.appendChild(b2);
  var b3=document.createElement('button');b3.textContent='✕ 閉じる';b3.onclick=function(){MAP_SEL_LIFE=null;drawMapLifePanel();drawMapPx()};row.appendChild(b3);
  el.appendChild(row);
@@ -4161,6 +4182,7 @@ function drawTownLifePanel(){
  line(el,'体力 '+Math.round(cr.hp)+' ／ 空腹 '+Math.round(cr.hunger)+' ／ 疲労 '+Math.round(cr.fatigue),'dim');
  var row=document.createElement('div');row.className='row';
  var b1=document.createElement('button');b1.textContent='▶ 詳細を見る';b1.onclick=function(){openDeep('life',cr.id)};row.appendChild(b1);
+ var b4=document.createElement('button');b4.textContent='▶ LIFEタブで開く';b4.onclick=function(){selectedLife=cr.id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()};row.appendChild(b4);
  var b3=document.createElement('button');b3.textContent='✕ 閉じる';b3.onclick=function(){TOWN_CAM.life=null;drawTownLifePanel()};row.appendChild(b3);
  el.appendChild(row);
 }
@@ -5415,6 +5437,13 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest>=0)ll('巣：'+world.regions[world.living.habitats[cr.id].nest].name);
  var lg=cr.lifeLog&&cr.lifeLog.length?cr.lifeLog[cr.lifeLog.length-1]:null;if(lg)ll('最近の出来事：'+(lg.text||lg),'dim');
  if(world.observer&&((world.observer.favLife&&world.observer.favLife.length)||(world.observer.favRegions&&world.observer.favRegions.length))){ll('-- ★ お気に入り --','dim');(world.observer.favLife||[]).forEach(function(id){var f=findLife(id);if(f)ll('★ '+f.name+'（'+f.species+'）'+world.regions[f.region].name+' ／ '+f.state+(f.alive===false?'［死亡］':''))});(world.observer.favRegions||[]).forEach(function(ri){if(world.regions[ri])ll('★ 地域：'+world.regions[ri].name)})}
+ /* OBSERVATION LINK：観測をタブ間でつなぐ（MAPで見る／LIFEで開く／町で見る） */
+ var lrow=document.createElement('div');lrow.className='row';
+ var lb1=document.createElement('button');lb1.textContent='▶ LIFEタブで開く';lb1.onclick=function(){selectedLife=cr.id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()};lrow.appendChild(lb1);
+ var lb2=document.createElement('button');lb2.textContent='▶ MAPで見る';lb2.onclick=function(){MAP_SEL_LIFE=cr.id;var mp3=mapLifePos(cr);MAP_CAM.cx=mp3.x;MAP_CAM.cy=mp3.y;MAP_CAM.z=Math.max(MAP_CAM.z,2.5);var nb2=document.querySelector('button[data-s="map"]');if(nb2)nb2.click();drawMapLifePanel()};lrow.appendChild(lb2);
+ var stIdx=-1;(world.settlements||[]).forEach(function(st,si){if(st.region===cr.region)stIdx=si});
+ if(stIdx>=0){var lb3=document.createElement('button');lb3.textContent='▶ 町で見る';lb3.onclick=function(){TOWN_CAM.sel=stIdx;var nb3=document.querySelector('button[data-s="town"]');if(nb3)nb3.click()};lrow.appendChild(lb3)}
+ el.appendChild(lrow);
 }
 var PX_HSTEP=5,PX_EL_OVERRIDE=null,TERRTEST_ON=(typeof location!=='undefined'&&location.search&&location.search.indexOf('terraintest')>=0);
 var TER_H={'山脈':5,'火山':4.5,'雪原':4,'洞窟':3,'鉱脈洞':3,'森林':2.6,'遺跡周辺':2.2,'草原':2,'砂漠':2,'湿地':0.8,'海岸':0.4,'湖':0,'河川':0,'地下湖':0};
@@ -5536,10 +5565,10 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  if(world.soraLife&&world.soraLife.favorites&&pxFrame%10<7){ctx.fillStyle='#fbbf24';world.regions.forEach(function(fr,fri){if(world.soraLife.favorites.indexOf(fri)>=0&&fr.discovered){ctx.fillRect(fr.x*10+1,fr.y*15+1,8,1);ctx.fillRect(fr.x*10+1,fr.y*15+8,8,1);ctx.fillRect(fr.x*10+1,fr.y*15+1,1,8);ctx.fillRect(fr.x*10+8,fr.y*15+1,1,8)}})}
  /* 生物（STEP 2：奥＝小さいyから手前へ描く y ソートで前後関係を作る。SORA-01は観測対象として最後に描く） */
  var soraCr=null,drawList=[];
- world.life.forEach(function(cr){if(cr.alive===false)return;if(cr.id==='sora-01'){soraCr=cr;return}drawList.push(cr)});
+ world.life.forEach(function(cr){if(cr.alive===false)return;if(isSoraCr(cr)){soraCr=cr;return}drawList.push(cr)});
  drawList.sort(function(a,b){var ya=pxPos[a.id]?pxPos[a.id].y:pxTarget(a).y,yb=pxPos[b.id]?pxPos[b.id].y:pxTarget(b).y;return ya-yb});
  drawList.forEach(function(cr){pxDrawGrounded(ctx,cr,EL)});
- if(soraCr)pxDrawGrounded(ctx,soraCr,EL); /* SORA-01は最前面 */
+ if(soraCr)pxDrawGrounded(ctx,soraCr,EL); /* SORAは最前面（現在の世代） */
  /* PHASE F: 木の南の樹冠を生物の後に描き直し、木の後ろに隠れる前後関係を作る */
  if(vq()!=='lite'){for(var oy=1;oy<15;oy++)for(var ox=0;ox<24;ox++){var ori=pxNearRegion(ox,oy);if(world.regions[ori].terrain!=='森林')continue;var oh=idHash(ox+'_'+oy+'_'+ori);if(oh%3!==0)continue;var occ=false;for(var oi=0;oi<world.life.length;oi++){var oc=world.life[oi];if(oc.alive===false)continue;var op=pxPos[oc.id]||pxTarget(oc);if(Math.floor(op.y/10)===oy-1&&Math.floor(op.x/10)===ox){occ=true;break}}if(!occ)continue;var oe=EL[oy][ox],opal=PX_TER['森林'];ctx.save();ctx.translate(0,-oe*PX_HSTEP);
  if(oh%9===0){ctx.fillStyle=opal[2];ctx.fillRect(ox*10+4,oy*10-1,3,4);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(ox*10+4,oy*10-1,1,1)}
@@ -5555,6 +5584,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  else if(wx==='雪'||p.seasonIdx===3&&wx==='曇り'){ctx.fillStyle='rgba(255,255,255,0.85)';for(i=0;i<22;i++)ctx.fillRect((i*41+pxFrame*3)%240,(i*23+pxFrame*5)%150,2,2)}
  else if(wx==='霧'){ctx.fillStyle='rgba(226,232,240,0.14)';ctx.fillRect(0,(pxFrame*2)%150,240,18);ctx.fillRect(0,(pxFrame*2+70)%150,240,14)}
  else if(wx==='強風'){ctx.fillStyle='rgba(255,255,255,0.35)';for(i=0;i<10;i++)ctx.fillRect((i*53+pxFrame*21)%240,(i*31)%150,7,1)} /* 草木・風の流れ */
+ drawActionTargets(ctx); /* SMART LIFE Slice 3：注目個体の行動対象（最前面の観測オーバーレイ） */
 }
 function drawPxInfo(p,wx,phase){
  var ev=$('pxEvent');
