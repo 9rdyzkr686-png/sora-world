@@ -297,7 +297,7 @@ function warn(t){$('warn').style.display='block';$('warn').textContent='！警�
    既定は従来通り localStorage。起動時に initStore が IndexedDB の健全性を確認し、
    使える場合はそちらを正とする（cache 経由で get/put は同期のまま）。
    移行は読み戻し一致まで確認してから。失敗時は localStorage のまま動き続ける。 */
-var STORE={mode:'ls',cache:null,db:null,fail:0,migrated:false,verified:0,verifyFail:0,verifyTimer:null};
+var STORE={mode:'ls',cache:null,db:null,fail:0,migrated:false,verified:0,verifyFail:0,verifyTimer:null,txOk:0,lastTxOk:0};
 function get(k){if(STORE.mode==='idb'&&STORE.cache)return Object.prototype.hasOwnProperty.call(STORE.cache,k)?STORE.cache[k]:null;return window.localStorage.getItem(k)}
 function put(k,v){if(STORE.mode==='idb'&&STORE.cache){STORE.cache[k]=v;idbPut(k,v);return}window.localStorage.setItem(k,v)}
 function removeKey(k){if(STORE.mode==='idb'&&STORE.cache){if(Object.prototype.hasOwnProperty.call(STORE.cache,k))delete STORE.cache[k];idbDel(k)}try{window.localStorage.removeItem(k)}catch(e){}}
@@ -324,6 +324,8 @@ function idbPutSync(db,k,v,cb){
 function idbPut(k,v){
  if(!STORE.db)return;
  try{var tx=STORE.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);
+  /* OQ PHASE E：保存成功は transaction.oncomplete で数える（request の成功だけでは数えない） */
+  tx.oncomplete=function(){STORE.txOk++;STORE.lastTxOk=Date.now()};
   tx.onerror=function(){STORE.fail++};tx.onabort=function(){STORE.fail++};
  }catch(e){STORE.fail++}
 }
@@ -3212,6 +3214,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  else line(el,'保存先：localStorage','dim');
  if(STORE.fail)line(el,'⚠ IndexedDBへの書き込み失敗：'+STORE.fail+' 件','dim');
  line(el,'保存検証：'+(STORE.verified?('OK（'+new Date(STORE.verified).toLocaleTimeString()+'）'):'未実施')+(STORE.verifyFail?('／失敗 '+STORE.verifyFail+' 件'):''),'dim');
+ if(STORE.mode==='idb')line(el,'書込トランザクション：完了 '+STORE.txOk+' 件'+(STORE.lastTxOk?('／最終完了 '+new Date(STORE.lastTxOk).toLocaleTimeString()):'')+'（完了を確認してから保存成功と数えています）','dim');
  /* LIFE LEGACY H: DATA OBSERVATORY */
  line(el,'【DATA OBSERVATORY】');
  var kb=function(b){return (b/1024).toFixed(1)+' KB'};
