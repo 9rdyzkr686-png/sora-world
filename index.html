@@ -690,6 +690,8 @@ function moonName(day){
 var CLIMATE_ERAS=[{name:'安定期',temp:0,wet:0},{name:'温暖期',temp:3,wet:0},{name:'湿潤期',temp:1,wet:1},{name:'寒冷期',temp:-3,wet:0},{name:'乾燥期',temp:1,wet:-1}];
 function eraIdxOf(day){return Math.floor(day/500)}
 function eraOf(day){return CLIMATE_ERAS[eraIdxOf(day)%CLIMATE_ERAS.length]}
+/* 災害の発生しやすさ（Ver.1.7 PHASE B）：気候の時代で変わる。安定期は従来通り0.02、その他の時代は不安定で0.03 */
+function disasterChance(p){var e=eraOf(p.day);return e.name==='安定期'?0.02:0.03}
 function eraText(p){var e=eraOf(p.day),end=(eraIdxOf(p.day)+1)*500;return '気候の時代：'+e.name+'（世界第'+(eraIdxOf(p.day)*500)+'日〜、次の時代まで約'+(end-p.day)+'日'+(e.temp?('／気温 '+(e.temp>0?'+':'')+e.temp+'℃'):'')+(e.wet?('／'+(e.wet>0?'湿り気の多い時代':'乾いた時代')):'')+'）'}
 function eraDaily(p,wt){
  var idx=eraIdxOf(p.day);
@@ -773,7 +775,7 @@ function legacyText(cr){var out=[];var L=cr.legacy;if(!L)return out;
  if(L.achievements)L.achievements.forEach(function(a){out.push('功績：'+a)});
  if(L.lifeEventCount)out.push('重要イベント：'+L.lifeEventCount+'件を記録');
  return out}
-function lifeEventText(cr){var out=[];out.push('誕生した日：'+(cr.bornDay!=null?('世界第'+cr.bornDay+'日'): '未記録（記録開始前）'));
+function lifeEventText(cr){var out=[];out.push('誕生した日：'+(cr.bornDay!=null?('世界第'+cr.bornDay+'日'): '未記録（記録開始前）')+(isNum(cr.bornRegion)&&world.regions[cr.bornRegion]?(' ／ 出生地：'+world.regions[cr.bornRegion].name):''));
  if(cr.lifeLogArchive&&cr.lifeLogArchive.length)out.push('アーカイブ済み日常記録：'+cr.lifeLogArchive.length+'件（別キーに完全保存）');
  if(cr.lifeEvents&&cr.lifeEvents.length){out.push('人生の重要イベント：');var evs=cr.lifeEvents.slice(-8).reverse();for(var i=0;i<evs.length;i++)out.push(' ★'+evs[i].level+' [第'+evs[i].day+'日] '+evs[i].text)}
  return out}
@@ -1605,7 +1607,7 @@ function dailyEcosystem(p,wt){
    var dx=r.x-r2.x,dy=(r.y-r2.y)*1.5;if(dx*dx+dy*dy<=64&&(r2.terrain==='湖'||r2.terrain==='河川')&&r2.waterLevel>=70){r.waterLevel=clamp(r.waterLevel+0.3,0,100);break}}}
  /* 災害: 日+SEEDで決定的に判定、低確率 */
  var drng=makeRng((world.seed.terrainSeed+p.day*7919)>>>0);
- if(drng()<0.02&&p.day-world.lastDisasterDay>=10){
+ if(drng()<disasterChance(p)&&p.day-world.lastDisasterDay>=10){
   var ri2=Math.floor(drng()*world.regions.length),reg=world.regions[ri2];
   var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地'||reg.terrain==='地下湖')?'洪水':reg.terrain==='砂漠'?'干ばつ':reg.terrain==='山脈'?'土砂崩れ':reg.terrain==='雪原'?'猛吹雪':reg.terrain==='森林'?'山火事':(reg.terrain==='洞窟'||reg.terrain==='鉱脈洞')?'落盤':reg.terrain==='草原'?'落雷':'嵐';
   var envB={veg:Math.round(reg.vegetation),water:Math.round(reg.waterLevel),food:Math.round(reg.food||0)};
@@ -1666,7 +1668,7 @@ function dailyEcosystem(p,wt){
    if(mut>0.85){cspecies='シン'+cspecies;newSpecies=true}
    var child={id:'life-c'+p.day+'-'+world.childCount,name:cname,species:cspecies,ageDays:0,ageFrac:0,hp:90,hunger:30,fatigue:30,home:a.region,region:a.region,personality:{curiosity:clamp(Math.round((a.personality.curiosity+b.personality.curiosity)/2+(Math.random()*20-10)),0,100),caution:clamp(Math.round((a.personality.caution+b.personality.caution)/2+(Math.random()*20-10)),0,100),sociability:clamp(Math.round((a.personality.sociability+b.personality.sociability)/2+(Math.random()*20-10)),0,100),activity:clamp(Math.round((a.personality.activity+b.personality.activity)/2+(Math.random()*20-10)),0,100),territorial:clamp(Math.round((a.personality.territorial+b.personality.territorial)/2+(Math.random()*20-10)),0,100)},state:'誕生',lifeLog:[],memories:[{wt:wt,text:'誕生：'+world.regions[a.region].name}],relations:{},alive:true,generation:Math.max(a.generation||1,b.generation||1)+1,visited:[a.region],deathDay:null,lastBirthDay:-999,parents:[a.id,b.id]};
    child.sex=sexOf(child);child.size=sizeOf(child);child.fleeTo=null;child.lastFleeMemDay=-1;
-   child.genes=makeGenes(a,b);child.size=child.genes.size;
+   child.genes=makeGenes(a,b);child.size=child.genes.size;child.bornRegion=a.region;
    child.relations[a.id]=80;child.relations[b.id]=80;a.relations[child.id]=80;b.relations[child.id]=80;
    fillPersonality(child,world.life);
    world.life.push(child);
