@@ -135,6 +135,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
+<div class="panel" style="text-align:center"><canvas id="planetFaceCv" width="72" height="54" style="width:144px;height:auto;image-rendering:pixelated"></canvas><div class="small" id="planetFaceCap">惑星No.001の顔</div></div>
 <div class="panel"><h2>LIVING PLANET SCENE / 生きている惑星の風景</h2><canvas id="scenePx" width="288" height="192"></canvas><div class="small" id="sceneInfo"></div></div>
 <div class="panel"><h2>PLANET DATA / 惑星情報</h2><div id="data"></div></div>
 <div class="panel"><h2>前回からの変化 / SINCE LAST VISIT</h2><div id="visitSummary"></div></div>
@@ -2016,6 +2017,7 @@ function draw(){
  drawHistDetail();
  drawWorldReport();
  drawReportList();
+ drawPlanetFace();
  if(_pt0)PERF.ms=PERF.ms>0?(PERF.ms*0.7+(performance.now()-_pt0)*0.3):(performance.now()-_pt0);
 }
 function tempPrefOf(species){var sp=species||'';while(sp.indexOf('シン')===0)sp=sp.slice(2);if(sp==='ユキフクロ')return '寒冷';if(sp==='スナトビ'||sp==='ミズトカゲ'||sp==='イワガメモドキ')return '暑熱';return ''}
@@ -4205,7 +4207,41 @@ function drawSoraPxTo(cv){
 function drawSoraPx(){
  soraFrame++;
  drawSoraPxTo($('soraPx'));
+ if(secActive('main'))drawPlanetFace();
  if(secActive('sora')){drawSoraPxTo($('soraPxBig'));drawSoraSide();drawSoraSpace()}
+}
+/* 惑星No.001の顔（惑星の今を伝える静かな飾り。実データだけを反映し、世界には何も書き込まない） */
+function drawPlanetFace(){
+ var cv=$('planetFaceCv');if(!cv||!cv.getContext||!world||!world.seed)return;var ctx=cv.getContext('2d');if(!ctx)return;
+ var p=parts(elapsedNow()),wx=weatherFor(p.day,p.seasonIdx);
+ var night=(p.h>=19||p.h<5);
+ var li=latestImportant(),recent=li&&(Date.now()-(li.rt||0))<3600000;
+ var mood='calm',why=wx+'／'+p.h+'時台';
+ if(recent&&li&&(li.type==='disaster'||li.type==='death'||li.type==='extinction'||li.type==='crisis')){mood='worried';why='最近の出来事：'+li.text}
+ else if(recent&&li&&(li.type==='discovery'||li.type==='birth'||li.type==='legacy'||li.type==='evolution')){mood='surprise';why='最近の出来事：'+li.text}
+ else if(wx==='雷雨'){mood='surprise';why='雷雨のため'}
+ else if(night){mood='sleepy';why='夜のため'}
+ var blink=(Date.now()%3400)<140&&mood!=='sleepy'&&mood!=='surprise';
+ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ R(0,0,72,54,'#010409');
+ if(night){for(var i=0;i<10;i++)R((idHash('pf'+i)%68)+2,(idHash('pf2'+i)%12)+2,1,1,'#fef9c3')}
+ ctx.fillStyle='#0b4f6c';ctx.beginPath();ctx.arc(36,28,19,0,6.3);ctx.fill();
+ ctx.fillStyle='#1d6b35';[[26,18,9,6],[40,30,10,7],[30,36,7,4],[44,16,6,4]].forEach(function(b){ctx.fillRect(b[0],b[1],b[2],b[3])});
+ ctx.fillStyle='#2c8a44';ctx.fillRect(27,19,5,3);ctx.fillRect(42,31,6,3);
+ R(30,10,12,3,'#e2e8f0');
+ if(night)R(17,9,38,38,'rgba(2,6,23,0.22)');
+ var ey=25,ex1=28,ex2=41;
+ if(mood==='sleepy'||blink){R(ex1,ey+2,5,1,'#0f172a');R(ex2,ey+2,5,1,'#0f172a')}
+ else if(mood==='surprise'){R(ex1-1,ey-1,6,8,'#0f172a');R(ex2-1,ey-1,6,8,'#0f172a');R(ex1,ey,2,2,'#ffffff');R(ex2,ey,2,2,'#ffffff')}
+ else if(mood==='worried'){R(ex1,ey,5,2,'#0f172a');R(ex2,ey,5,2,'#0f172a');R(ex1,ey+3,2,1,'#0f172a');R(ex2+3,ey+3,2,1,'#0f172a')}
+ else{R(ex1,ey,4,6,'#0f172a');R(ex2,ey,4,6,'#0f172a');R(ex1+1,ey+1,1,1,'#ffffff');R(ex2+1,ey+1,1,1,'#ffffff')}
+ if(mood==='surprise'){R(33,35,6,6,'#0f172a');R(34,36,4,4,'#7f1d1d')}
+ else if(mood==='sleepy'){R(34,38,4,1,'#0f172a');if((Date.now()%2400)<1200)R(54,10,2,2,'#bae6fd')}
+ else if(mood==='worried'){R(33,39,6,1,'#0f172a');R(32,38,1,1,'#0f172a');R(39,38,1,1,'#0f172a')}
+ else{R(32,35,2,1,'#0f172a');R(38,35,2,1,'#0f172a');R(33,36,6,1,'#0f172a')}
+ var cap=$('planetFaceCap');
+ if(cap){var mt={calm:'穏やかな表情',sleepy:'眠そうな表情',surprise:'驚いた表情',worried:'心配そうな表情'}[mood];
+  cap.textContent='惑星No.001の顔：'+mt+(why?'（'+(why.length>62?why.slice(0,62)+'…':why)+'）':'')}
 }
 /* ===== INTERACTIVE DEEP OBSERVATION（EXPANDED OBSERVATION PHASE D） ===== */
 var DEEP_STACK=[];
