@@ -294,7 +294,7 @@ function warn(t){$('warn').style.display='block';$('warn').textContent='！警�
    既定は従来通り localStorage。起動時に initStore が IndexedDB の健全性を確認し、
    使える場合はそちらを正とする（cache 経由で get/put は同期のまま）。
    移行は読み戻し一致まで確認してから。失敗時は localStorage のまま動き続ける。 */
-var STORE={mode:'ls',cache:null,db:null,fail:0,migrated:false};
+var STORE={mode:'ls',cache:null,db:null,fail:0,migrated:false,verified:0,verifyFail:0,verifyTimer:null};
 function get(k){if(STORE.mode==='idb'&&STORE.cache)return Object.prototype.hasOwnProperty.call(STORE.cache,k)?STORE.cache[k]:null;return window.localStorage.getItem(k)}
 function put(k,v){if(STORE.mode==='idb'&&STORE.cache){STORE.cache[k]=v;idbPut(k,v);return}window.localStorage.setItem(k,v)}
 function removeKey(k){if(STORE.mode==='idb'&&STORE.cache){if(Object.prototype.hasOwnProperty.call(STORE.cache,k))delete STORE.cache[k];idbDel(k)}try{window.localStorage.removeItem(k)}catch(e){}}
@@ -331,6 +331,39 @@ function idbDel(k){
 function storeMainInfo(str){
  if(typeof str!=='string'||!str)return{ok:false};
  try{var w=JSON.parse(str);if(!valid(w))return{ok:false};return{ok:true,lastSim:w.lastSim,worldId:w.seed.worldId}}catch(e){return{ok:false}}
+}
+/* 保存後の読み戻し検証：IDBの中身が最新の保存と一致するか確認し、不一致なら1回だけ書き直す */
+function scheduleVerify(){
+ if(STORE.mode!=='idb'||!STORE.db)return;
+ if(STORE.verifyTimer)clearTimeout(STORE.verifyTimer);
+ STORE.verifyTimer=setTimeout(verifyStore,700);
+}
+function verifyStore(){
+ STORE.verifyTimer=null;
+ if(STORE.mode!=='idb'||!STORE.db||!STORE.cache)return;
+ var keys=[KEY],ak=null;
+ try{ak=arcKey()}catch(e){}
+ if(ak&&ak!==KEY)keys.push(ak);
+ var idx=0;
+ function failed(k){STORE.verifyFail++;warn('保存の検証に失敗しました。データは画面上には残っています。SYSTEM画面からJSONを書き出してください。')}
+ function next(){
+  if(idx>=keys.length){STORE.verified=Date.now();return}
+  var k=keys[idx],want=STORE.cache[k];
+  if(typeof want!=='string'){idx++;next();return}
+  idbGet(STORE.db,k,function(got){
+   if(got===want){idx++;next();return}
+   if(STORE.cache[k]!==want){idx++;next();return} /* より新しい保存に追い越された→その保存の検証に任せる */
+   idbPutSync(STORE.db,k,want,function(ok){
+    if(!ok){failed(k);return}
+    idbGet(STORE.db,k,function(got2){
+     if(got2===want){idx++;next();return}
+     if(STORE.cache[k]!==want){idx++;next();return}
+     failed(k);
+    });
+   });
+  });
+ }
+ next();
 }
 function initStore(done){
  var lsMain=null,lsBak=null;
@@ -455,6 +488,7 @@ function save(){
   }
   if(SAVE_RECOVERED>recBefore)world.saveRecovered=(world.saveRecovered||0)+(SAVE_RECOVERED-recBefore);
   if(arcOk){var we=$('warn');if(we&&we.style.display!=='none'){var wt2=we.textContent||'';if(wt2.indexOf('アーカイブの保存に失敗')>=0||wt2.indexOf('保存できませんでした')>=0){we.style.display='none';we.textContent=''}}}
+  scheduleVerify();
   return true;
  }catch(e){try{world.saveFailCount=(world.saveFailCount||0)+1}catch(e4){}warn('保存できませんでした。SYSTEM画面からJSONを書き出してください。');return false}
 }
@@ -3028,6 +3062,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  if(STORE.mode==='idb')line(el,'保存先：IndexedDB（元のlocalStorageは移行時点の保険として保持）','dim');
  else line(el,'保存先：localStorage','dim');
  if(STORE.fail)line(el,'⚠ IndexedDBへの書き込み失敗：'+STORE.fail+' 件','dim');
+ line(el,'保存検証：'+(STORE.verified?('OK（'+new Date(STORE.verified).toLocaleTimeString()+'）'):'未実施')+(STORE.verifyFail?('／失敗 '+STORE.verifyFail+' 件'):''),'dim');
  /* LIFE LEGACY H: DATA OBSERVATORY */
  line(el,'【DATA OBSERVATORY】');
  var kb=function(b){return (b/1024).toFixed(1)+' KB'};
@@ -3045,6 +3080,12 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
   line(el,'容量予測：+30日 '+proj(30)+' ／ +180日 '+proj(180)+' ／ +1000日 '+proj(1000)+'（現在の増加率が続く場合の推定）');
  }else line(el,'増加率：計測中（数日観測すると予測が表示されます）','dim');
  line(el,'最終保存成功：'+(world.lastSaveOk?new Date(world.lastSaveOk).toLocaleString():'記録なし')+' ／ 保存失敗（累計）：'+(world.saveFailCount||0)+' 件');
+ line(el,'【STORAGE STATUS】');
+ var se2=document.createElement('div');se2.id='storageEst';se2.textContent='保存容量の目安：不明（この環境では取得できません）';el.appendChild(se2);
+ try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(est){var sn=$('storageEst');if(sn&&est)sn.textContent='保存容量の目安：使用 約 '+((est.usage||0)/1048576).toFixed(1)+' MB ／ 上限 約 '+((est.quota||0)/1048576).toFixed(0)+' MB（ブラウザ推定）'})}catch(e){}
+ line(el,'【BACKUP STATUS】');
+ if(world.lastBackup)line(el,'最終バックアップ：'+new Date(world.lastBackup.rt).toLocaleString()+'（'+(world.lastBackup.bytes/1024).toFixed(1)+' KB／世界第'+world.lastBackup.day+'日）');
+ else line(el,'最終バックアップ：記録なし（BACKUPの書き出しで作成できます）','dim');
  if(world.archiveMigrated)line(el,'アーカイブ移行（format 91）：日常ログ '+world.archiveMigrated.lifeLogArchive+' 件 ／ SORA経験 '+world.archiveMigrated.expArchive+' 件を移行時に確認','dim');
 }
 function initV55(w){initV54(w);if(!w.visual6)w.visual6={};w.visual6.townLife=true}
@@ -4052,7 +4093,8 @@ var SPACE_PALS=[];
 function deepShow(){var d=$('deepPanel');if(d)d.style.display='block'}
 function closeDeep(){DEEP_STACK=[];var d=$('deepPanel');if(d)d.style.display='none'}
 function deepBack(){DEEP_STACK.pop();if(!DEEP_STACK.length)closeDeep();else renderDeep()}
-function openDeep(kind,id){DEEP_STACK.push({kind:kind,id:id});renderDeep();deepShow()}
+var DEEP_HIST_N=3,DEEP_CUR='';
+function openDeep(kind,id){var dk=kind+':'+id;if(dk!==DEEP_CUR){DEEP_CUR=dk;DEEP_HIST_N=3}DEEP_STACK.push({kind:kind,id:id});renderDeep();deepShow()}
 function deepBtn(parent,label,kind,id){var b=document.createElement('button');b.textContent=label;b.onclick=(function(k,i){return function(){openDeep(k,i)}})(kind,id);parent.appendChild(b);return b}
 function deepBar(parent,val){var w=document.createElement('span');w.className='deepBar';var f=document.createElement('i');f.style.width=Math.max(0,Math.min(100,val))+'%';w.appendChild(f);parent.appendChild(w)}
 function renderDeep(){
@@ -4102,6 +4144,8 @@ function deepLife(body,title,id){
  if(cr.partner){var pt=findLife(cr.partner);if(pt)fam.push(['パートナー：'+pt.name,cr.partner])}
  if(cr.mentor&&cr.mentor.id){var mn=findLife(cr.mentor.id);if(mn)fam.push(['師匠：'+mn.name,cr.mentor.id])}
  if(fam.length){line(body,'― 家族・師弟 ―');fam.forEach(function(f){deepBtn(body,'▶ '+f[0],'life',f[1])})}
+ var kids=world.life.filter(function(o){return (o.parents||[]).indexOf(id)>=0});
+ if(kids.length){line(body,'― 子孫 ―');kids.forEach(function(kd){deepBtn(body,'▶ 子：'+kd.name,'life',kd.id)});var gc=0;world.life.forEach(function(o){(o.parents||[]).forEach(function(pid){kids.forEach(function(kd){if(pid===kd.id)gc++})})});if(gc)line(body,'孫：'+gc+'体','dim')}
  var rels=[];for(var k in (cr.relations||{}))rels.push([k,cr.relations[k]]);
  rels.sort(function(a,b){return b[1]-a[1]});
  if(rels.length){line(body,'― 関係（強い順）―');rels.slice(0,5).forEach(function(r2){var o=findLife(r2[0]);if(!o)return;var d=document.createElement('div');d.textContent=o.name+'：'+Math.round(r2[1]);deepBar(d,r2[1]);body.appendChild(d);deepBtn(body,'▶ '+o.name+' を観測','life',r2[0])})}
@@ -4111,10 +4155,11 @@ function deepLife(body,title,id){
   if(sora)(sora.memories||[]).forEach(function(m){if(m.text&&cr.name&&m.text.indexOf(cr.name)>=0)shared.push(m.text)});
   if(shared.length){line(body,'― 一緒に経験したこと ―');shared.slice(-3).forEach(function(t){line(body,'・'+t,'dim')})}
   var ob=document.createElement('button');ob.textContent='▶ LIFE図鑑でこの個体を観測する';ob.onclick=(function(cid){return function(){selectedLife=cid;closeDeep();var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()}})(id);body.appendChild(ob)}
- var mems=(cr.memories||[]).slice(-3).reverse();
- if(mems.length){line(body,'― 最近の記憶 ―');mems.forEach(function(m){line(body,'・'+(m.text||''),'dim')})}
- var logs=(cr.lifeLog||[]).slice(-3).reverse();
- if(logs.length){line(body,'― 最近の生活記録 ―');logs.forEach(function(t){line(body,'・'+(t.text||t.log||''),'dim')})}
+ var mems=(cr.memories||[]).slice(-DEEP_HIST_N).reverse();
+ if(mems.length){line(body,'― 記憶（全'+(cr.memories||[]).length+'件中 '+mems.length+'件） ―');mems.forEach(function(m){line(body,'・'+(m.text||''),'dim')})}
+ var logs=(cr.lifeLog||[]).slice(-DEEP_HIST_N).reverse();
+ if(logs.length){line(body,'― 生活記録（全'+(cr.lifeLog||[]).length+'件中 '+logs.length+'件） ―');logs.forEach(function(t){line(body,'・'+(t.text||t.log||''),'dim')})}
+ if((cr.memories||[]).length>mems.length||(cr.lifeLog||[]).length>logs.length){var mb2=document.createElement('button');mb2.textContent='▶ 記録をもっと見る（+50件）';mb2.onclick=function(){DEEP_HIST_N+=50;renderDeep()};body.appendChild(mb2)}
  if(id==='sora-01'&&world.soraLife){
   var fav=world.soraLife.favorites||[];
   if(fav.length){line(body,'― 好きな場所 ―');fav.forEach(function(fi){if(world.regions[fi])deepBtn(body,'▶ '+world.regions[fi].name,'region',fi)})}
@@ -4891,22 +4936,53 @@ function drawVisit(){
  else line(el,'大きな出来事はありませんでした。');
 }
 function json(){return readOnly&&!world.seed?world.raw:JSON.stringify(world)}
+/* --- DATA ARCHIVE & BACKUP：チェックサム付きバックアップ形式 --- */
+function checksumStr(s){var h=0x811c9dc5;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*0x01000193)>>>0}return ('0000000'+h.toString(16)).slice(-8)+'-'+s.length}
+function backupCounts(w){
+ var alive=0,dead=0,arc=0;
+ (w.life||[]).forEach(function(cr){if(cr.alive===false)dead++;else alive++;arc+=(cr.lifeLogArchive||[]).length});
+ if(w.soraLife)arc+=(w.soraLife.expArchive||[]).length;
+ return{total:(w.life||[]).length,alive:alive,dead:dead,chronicle:(w.chronicle||[]).length,archive:arc};
+}
+function makeBackupText(){
+ var wjson=JSON.stringify(world);
+ var p=parts(elapsedNow()),c=backupCounts(world);
+ return JSON.stringify({backupFormatVersion:1,applicationVersion:'Ver.1.6',worldId:world.seed.worldId,createdAt:new Date().toISOString(),worldDay:p.day,worldYear:p.year,totalLifeCount:c.total,aliveLifeCount:c.alive,deadLifeCount:c.dead,chronicleCount:c.chronicle,historyCount:c.chronicle,archiveCount:c.archive,dataChecksum:checksumStr(wjson),backupCompleted:true,world:world});
+}
 function importText(text){
  if(readOnly){msg('保護モード中は読み込めません。');return}
- var w;try{w=JSON.parse(text)}catch(e){msg('JSONを読めませんでした。');return}
+ var obj;try{obj=JSON.parse(text)}catch(e){msg('JSONを読めませんでした。');return}
+ var w=obj,wrapped=null;
+ if(obj&&obj.backupFormatVersion&&obj.world){wrapped=obj;w=obj.world}
  if(!valid(w)){msg('SORA WORLDのデータではありません。');return}
+ /* --- 復元前検証：形式・チェックサム・件数・ID重複を先に確認する --- */
+ var c=backupCounts(w),rep=[];
+ if(wrapped){
+  var sumOk=checksumStr(JSON.stringify(w))===wrapped.dataChecksum;
+  rep.push('形式：バックアップ形式 v'+wrapped.backupFormatVersion);
+  rep.push('チェックサム：'+(sumOk?'一致':'不一致'));
+  if(!sumOk){msg('バックアップのチェックサムが一致しません。破損しているため読み込みません。');return}
+  if(isNum(wrapped.totalLifeCount)&&wrapped.totalLifeCount!==c.total)rep.push('件数注意：個体数が申告と異なります');
+ }else rep.push('形式：旧形式（チェックサムなし）');
+ var dupL=0,seenL={};(w.life||[]).forEach(function(cr){if(seenL[cr.id])dupL++;seenL[cr.id]=1});
+ var dupC=0,seenC={};(w.chronicle||[]).forEach(function(e){if(seenC[e.id])dupC++;seenC[e.id]=1});
+ rep.push('個体：'+c.total+'体（生存'+c.alive+'／死亡'+c.dead+'）／年代記：'+c.chronicle+'件');
+ rep.push('ID重複：'+((dupL||dupC)?('あり（個体'+dupL+'／記録'+dupC+'）'):'なし'));
+ if(dupL){msg('個体IDに重複があるため読み込みません。');return}
  migrateWorld(w);
  if(!save())return;
  try{put(BAK,JSON.stringify(world))}catch(e){msg('バックアップを作れないため中止しました。先にJSONを書き出してください。');return}
  if(w.seed.worldId===world.seed.worldId){
   /* 同じ惑星: 歴史のみ追加し、今の生命・地域の状態は保持する */
-  var n=merge(world,w);if(save())msg(n+'件の記録を追加しました。')
+  var n=merge(world,w);if(save())msg(n+'件の記録を追加しました。（検証：'+rep.join('｜')+'）')
  }else{
   var fresh=!world.legacy&&world.chronicle.every(function(e){return e.type==='world'||e.type==='nature'||e.type==='system'});
   if(!fresh){msg('別の惑星のデータです。今の歴史を守るため読み込みません。');return}
   if(!window.confirm('今の惑星（利用者の記録なし）から、バックアップの惑星へ切り替えます。よろしいですか？'))return;
   try{put(BAK+'_before_restore_'+world.seed.worldId,JSON.stringify(world));put(KEY,JSON.stringify(w))}catch(e){msg('復元を保存できませんでした。');return}
-  world=w;simulate();if(save())msg('惑星を復元しました。');
+  world=w;
+  var pc=backupCounts(world),idOk=pc.total===c.total&&pc.chronicle===c.chronicle&&world.seed.worldId===w.seed.worldId;
+  simulate();if(save())msg('惑星を復元しました。復元直後の照合：'+(idOk?'個体・年代記の件数が一致':'件数に差異あり（要確認）')+'。（検証：'+rep.join('｜')+'）');
  }
  draw();
 }
@@ -4941,8 +5017,13 @@ function init(){
  $('export').onclick=function(){
   var a=document.createElement('a');
   if(!('download' in a)||!window.Blob||!window.URL){$('show').onclick();msg('表示された文章をすべてコピーして保存してください。');return}
-  a.href=URL.createObjectURL(new Blob([json()],{type:'application/json'}));a.download='sora-world-backup.json';
+  var text=makeBackupText();
+  var dt=new Date(),ds=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2)+'-'+('0'+dt.getDate()).slice(-2);
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='SORA_WORLD_BACKUP_'+ds+'.json';
   document.body.appendChild(a);a.click();document.body.removeChild(a);
+  var bts=text.length;try{bts=unescape(encodeURIComponent(text)).length}catch(e){}
+  world.lastBackup={rt:Date.now(),bytes:bts,day:parts(elapsedNow()).day};
+  save();msg('バックアップを作成しました（'+(bts/1024).toFixed(1)+' KB／チェックサム付き）。');
  };
  if(!world.seed)return;
  var visitBaseRt=isNum(world.lastVisitRt)?world.lastVisitRt:0;
