@@ -144,7 +144,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="main" class="active">
 <div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel" id="worldReport" style="display:none"><h2>WORLD REPORT / 観測レポート</h2><div id="wrBody"></div><div class="row" id="wrBtns"><button id="wrClose">確認した</button></div></div>
-<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><span id="pxZoomInfo" class="small"></span></div><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。ドラッグ／ピンチで移動と拡大ができます。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
+<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。ドラッグ／ピンチで移動と拡大ができます。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
@@ -165,7 +165,7 @@ section.active{animation:tabin .12s steps(2)}
 </section>
 <section id="map">
 <div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
-<div class="panel" id="mapPanel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" width="288" height="192"></canvas><div id="mapCamBar"><button id="mapFitBtn">全体表示</button><button id="mapFillBtn">画面いっぱい</button><button id="mapSoraBtn">SORAへ</button><button id="mapFollowBtn">追跡：OFF</button><span id="mapZoomInfo" class="small"></span></div><div id="mapLifePanel"></div><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">ドラッグで移動、ピンチ／ホイールで拡大、ダブルタップで段階拡大。タップで地域の詳細、拡大時は個体の点もタップできます。☾=SORA / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
+<div class="panel" id="mapPanel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" width="288" height="192"></canvas><div id="mapCamBar"><button id="mapFitBtn">全体表示</button><button id="mapFillBtn">画面いっぱい</button><button id="mapSoraBtn">SORAへ</button><button id="mapFollowBtn">追跡：OFF</button><button id="obsFocusBtn">フォーカス：NORMAL</button><span id="mapZoomInfo" class="small"></span></div><div id="mapLifePanel"></div><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">ドラッグで移動、ピンチ／ホイールで拡大、ダブルタップで段階拡大。タップで地域の詳細、拡大時は個体の点もタップできます。☾=SORA / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#365314"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#8a6d3b"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><canvas id="regionPx" class="bigcv" width="288" height="288"></canvas><div class="row"><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORAの地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
 <div class="panel"><h2>PLANET MAP / 地域・探索</h2><div id="mapList"></div></div>
@@ -4036,7 +4036,7 @@ function drawActionIcon(ctx,cr,cx,topY,px){
  for(var gy=0;gy<7;gy++)for(var gx=0;gx<7;gx++)if(G.g[gy].charAt(gx)==='1')ctx.fillRect(cx-3.5*px+gx*px,topY+gy*px,px,px);
 }
 /* SMART LIFE Slice 3：ACTION TARGET（注目個体だけ、実データの目的地・相手を点線で結ぶ。通常時は表示しない） */
-function dottedLine(ctx,x0,y0,x1,y1,col){var dx=x1-x0,dy=y1-y0,len=Math.sqrt(dx*dx+dy*dy);if(len<5)return;var n=Math.floor(len/4);ctx.fillStyle=col;for(var i=1;i<n;i++)ctx.fillRect(Math.round(x0+dx*i/n),Math.round(y0+dy*i/n),1,1)}
+function dottedLine(ctx,x0,y0,x1,y1,col){var dx=x1-x0,dy=y1-y0,len=Math.sqrt(dx*dx+dy*dy);ctx.fillStyle=col;if(len<5){ctx.fillRect(Math.round((x0+x1)/2),Math.round((y0+y1)/2),1,1);return}var n=Math.max(2,Math.floor(len/3));for(var i=1;i<n;i++)ctx.fillRect(Math.round(x0+dx*i/n),Math.round(y0+dy*i/n),1,1)}
 function pxRegionCenter(ri){var r=world.regions[ri];return {x:(r.x+0.5)*10,y:(r.y*1.5+0.75)*10}}
 function focusCreature(){
  if(PX_CAM.follow){var f=findLife(PX_CAM.follow);if(f&&f.alive!==false)return f}
@@ -4052,6 +4052,9 @@ function drawActionTargets(ctx){
  else if(cr.fleeTo!==null&&cr.fleeTo!==undefined&&isNum(cr.fleeTo)&&world.regions[cr.fleeTo]){var fc=pxRegionCenter(cr.fleeTo);dottedLine(ctx,pos.x,sy,fc.x,elevAdjY(fc.x,fc.y),'rgba(248,113,113,0.85)');ctx.fillStyle='#f87171';ctx.fillRect(fc.x-1,elevAdjY(fc.x,fc.y)-1,2,2)}
  if(cr.state==='交流中'){var bb=null,bs=44;for(var oi in cr.relations){var other=findLife(oi);if(!other)continue;var ov=Math.max(cr.relations[oi]||0,(other.relations&&other.relations[cr.id])||0);if(ov>bs){bs=ov;bb=other}}
   if(bb&&bb.alive!==false&&bb.region===cr.region&&pxPos[bb.id])dottedLine(ctx,pos.x,sy,pxPos[bb.id].x,elevAdjY(pxPos[bb.id].x,pxPos[bb.id].y),'rgba(244,114,182,0.8)')}
+ /* SOCIAL フォーカス：交流中の全ペアにも線を引く（最大12組） */
+ if(OBS_FOCUS==='social'){var sn2=0;for(var si2=0;si2<world.life.length&&sn2<12;si2++){var sc2=world.life[si2];if(sc2.alive===false||sc2.state!=='交流中'||sc2.id===cr.id||!pxPos[sc2.id])continue;var bb2=null,bs2=44;for(var oi2 in sc2.relations){var ot2=findLife(oi2);if(!ot2)continue;var ov2=Math.max(sc2.relations[oi2]||0,(ot2.relations&&ot2.relations[sc2.id])||0);if(ov2>bs2){bs2=ov2;bb2=ot2}}
+  if(bb2&&bb2.alive!==false&&bb2.region===sc2.region&&pxPos[bb2.id]){dottedLine(ctx,pxPos[sc2.id].x,elevAdjY(pxPos[sc2.id].x,pxPos[sc2.id].y),pxPos[bb2.id].x,elevAdjY(pxPos[bb2.id].x,pxPos[bb2.id].y),'rgba(244,114,182,0.55)');sn2++}}}
 }
 /* FULLSCREEN FS-1：MAPカメラ（セッション限定・世界データには触れない） */
 var MAP_CAM={cx:144,cy:96,z:1,fill:false,follow:null};
@@ -4102,8 +4105,11 @@ function drawMapPx(){
  if(sora){var sr=world.regions[sora.region];var cx2=sr.x*12+5,cy2=sr.y*20+9;ctx.fillStyle=(pxFrame%2===0)?'#fbbf24':'#fde047';ctx.beginPath();ctx.arc(cx2,cy2,3.4,0,6.3);ctx.fill();ctx.fillStyle='#021207';ctx.beginPath();ctx.arc(cx2+1.6,cy2-1,2.7,0,6.3);ctx.fill()} /* SORAは三日月マーカー（現在の世代） */
  if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*20+0.5,10,17);
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
- if(v.s>=2.2){world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');ctx.fillRect(pos.x-1,pos.y-1,2,2);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr))drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})}
- if(MAP_SEL_LIFE){var mc=findLife(MAP_SEL_LIFE);if(mc&&mc.alive!==false){var mp2=mapLifePos(mc);var dest=(mc.transit&&isNum(mc.transit.to))?mc.transit.to:((mc.fleeTo!==null&&mc.fleeTo!==undefined&&isNum(mc.fleeTo))?mc.fleeTo:-1);
+ if(v.s>=2.2||OBS_FOCUS==='behavior'||OBS_FOCUS==='social'){world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');ctx.fillRect(pos.x-1,pos.y-1,2,2);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr)||OBS_FOCUS==='behavior'||v.s>=4.2)drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})}
+ /* SMART LIFE Slice 5：SOCIAL フォーカス — 同じ地域にいる強いつながり（相互関係60以上）を結ぶ。最大40組まで（密度と負荷の制御） */
+ if(OBS_FOCUS==='social'){var pairN=0;for(var si=0;si<world.life.length&&pairN<40;si++){var sa=world.life[si];if(sa.alive===false)continue;for(var sj=si+1;sj<world.life.length&&pairN<40;sj++){var sb=world.life[sj];if(sb.alive===false||sb.region!==sa.region)continue;var rab=(sa.relations&&sa.relations[sb.id])||0,rba=(sb.relations&&sb.relations[sa.id])||0;if(Math.min(rab,rba)>=60){var pa=mapLifePos(sa),pb=mapLifePos(sb);dottedLine(ctx,pa.x,pa.y,pb.x,pb.y,'rgba(244,114,182,0.5)');pairN++}}}}
+ var effSel=MAP_SEL_LIFE||(OBS_FOCUS==='individual'?(currentSora()?currentSora().id:null):null);
+ if(effSel){var mc=findLife(effSel);if(mc&&mc.alive!==false){var mp2=mapLifePos(mc);var dest=(mc.transit&&isNum(mc.transit.to))?mc.transit.to:((mc.fleeTo!==null&&mc.fleeTo!==undefined&&isNum(mc.fleeTo))?mc.fleeTo:-1);
   if(dest>=0&&world.regions[dest]){var dr2=world.regions[dest];dottedLine(ctx,mp2.x,mp2.y,dr2.x*12+5,dr2.y*20+9,mc.transit?'rgba(125,211,252,0.85)':'rgba(248,113,113,0.85)');ctx.fillStyle=mc.transit?'#7dd3fc':'#f87171';ctx.fillRect(dr2.x*12+4,dr2.y*20+8,2,2)}}
   /* SMART LIFE Slice 4：選択個体の足跡（記録された到着履歴だけを結ぶ。記録がない部分は描かない） */
   if(MAP_TRAIL_MODE!=='off'&&mc&&(mc.trail&&mc.trail.length)){
@@ -4171,6 +4177,7 @@ function initMapCam(){
  cv.addEventListener('wheel',function(e){e.preventDefault();MAP_CAM.follow=null;mapFollowBtnSync();MAP_CAM.z=Math.max(1,Math.min(6,MAP_CAM.z*(e.deltaY<0?1.12:0.89)));mapClampCam();drawMapPx()},{passive:false});
  cv.addEventListener('dblclick',function(){MAP_CAM.z=Math.max(1,Math.min(6,MAP_CAM.z*1.5));mapClampCam();drawMapPx()});
  var fb=$('mapFitBtn');if(fb)fb.onclick=function(){MAP_CAM.z=1;MAP_CAM.fill=false;MAP_CAM.cx=144;MAP_CAM.cy=96;MAP_CAM.follow=null;mapFollowBtnSync();drawMapPx()};
+ var ofb=$('obsFocusBtn');if(ofb)ofb.onclick=obsFocusCycle;
  var fl=$('mapFillBtn');if(fl)fl.onclick=function(){MAP_CAM.fill=!MAP_CAM.fill;mapClampCam();drawMapPx()};
  var sb=$('mapSoraBtn');if(sb)sb.onclick=function(){var s=currentSora();if(!s)return;var pos=mapLifePos(s);MAP_CAM.follow=null;mapFollowBtnSync();MAP_CAM.cx=pos.x;MAP_CAM.cy=pos.y;MAP_CAM.z=Math.max(MAP_CAM.z,2.5);mapClampCam();drawMapPx()};
  var fo=$('mapFollowBtn');if(fo)fo.onclick=function(){if(MAP_CAM.follow){MAP_CAM.follow=null}else{var tgt=MAP_SEL_LIFE?findLife(MAP_SEL_LIFE):currentSora();if(tgt&&tgt.alive!==false)MAP_CAM.follow=tgt.id}mapFollowBtnSync();drawMapPx()};
@@ -4259,6 +4266,7 @@ function initPxCam(cv){
  cv.addEventListener('wheel',function(e){e.preventDefault();PX_CAM.follow=null;pxFollowBtnSync();PX_CAM.z=Math.max(1,Math.min(6,PX_CAM.z*(e.deltaY<0?1.12:0.89)));pxClampCam();drawPxWorld()},{passive:false});
  cv.addEventListener('dblclick',function(){PX_CAM.z=Math.max(1,Math.min(6,PX_CAM.z*1.5));pxClampCam();drawPxWorld()});
  var fb=$('pxFitBtn');if(fb)fb.onclick=function(){PX_CAM.z=1;PX_CAM.cx=120;PX_CAM.cy=75;PX_CAM.follow=null;pxFollowBtnSync();drawPxWorld()};
+ var ofp=$('obsFocusBtnPx');if(ofp)ofp.onclick=obsFocusCycle;
  var sb=$('pxSoraBtn');if(sb)sb.onclick=function(){var s=currentSora();if(!s||!pxPos[s.id])return;PX_CAM.follow=null;pxFollowBtnSync();PX_CAM.cx=pxPos[s.id].x;PX_CAM.cy=pxPos[s.id].y;PX_CAM.z=Math.max(PX_CAM.z,2.5);pxClampCam();drawPxWorld()};
  var fo=$('pxFollowBtn');if(fo)fo.onclick=function(){if(PX_CAM.follow){PX_CAM.follow=null}else{var tgt=selectedLife?findLife(selectedLife):currentSora();if(tgt&&tgt.alive!==false)PX_CAM.follow=tgt.id}pxFollowBtnSync();drawPxWorld()};
  window.addEventListener('resize',function(){sizePxCanvas();pxClampCam();if(secActive('main'))drawPxWorld()});
@@ -4266,6 +4274,13 @@ function initPxCam(cv){
 /* MAP観察モード（VISUAL REVOLUTION PHASE C）：すべて実データの重畳表示。世界のデータは変えない */
 var MAP_MODE='NORMAL';
 var MAP_MODES=['NORMAL','TERRAIN','CLIMATE','ECOLOGY','POPULATION','CIVILIZATION','DISASTER'];
+/* SMART LIFE Slice 5：OBSERVATION FOCUS（セッション限定。シミュレーションには一切影響しない）
+   NORMAL＝通常／BEHAVIOR＝全個体の行動アイコン／SOCIAL＝交流のつながり／INDIVIDUAL＝注目個体（未選択時はSORA）
+   ECOLOGY は既存の MAP 観察モード ECOLOGY が担う */
+var OBS_FOCUS='normal';
+var OBS_FOCUS_LABEL={normal:'NORMAL',behavior:'BEHAVIOR 行動',social:'SOCIAL 交流',individual:'INDIVIDUAL 個体'};
+function obsFocusSync(){var t='フォーカス：'+OBS_FOCUS_LABEL[OBS_FOCUS];var b1=$('obsFocusBtn');if(b1)b1.textContent=t;var b2=$('obsFocusBtnPx');if(b2)b2.textContent=t}
+function obsFocusCycle(){OBS_FOCUS=OBS_FOCUS==='normal'?'behavior':OBS_FOCUS==='behavior'?'social':OBS_FOCUS==='social'?'individual':'normal';obsFocusSync();drawMapPx();drawPxWorld()}
 function mapCellXY(ri){var r=world.regions[ri];return {x:r.x*12,y:r.y*20}}
 function drawMapModeOverlay(ctx){
  var info=$('mapModeInfo');
@@ -5432,8 +5447,10 @@ function pxDrawCreature(ctx,cr){
  }
  /* SMART LIFE：行動アイコン（遠距離では優先個体のみ＝情報密度の制御） */
  var showIcon=true;
- if(PX_CAM.z<1.6){showIcon=sora||(typeof selectedLife!=='undefined'&&selectedLife===cr.id)||(typeof obsId!=='undefined'&&obsId===cr.id)||(cr.fleeTo!==null&&cr.fleeTo!==undefined)||actionIconOf(cr)==='warn'}
+ if(PX_CAM.z<1.6&&OBS_FOCUS!=='behavior'){showIcon=sora||(typeof selectedLife!=='undefined'&&selectedLife===cr.id)||(typeof obsId!=='undefined'&&obsId===cr.id)||(cr.fleeTo!==null&&cr.fleeTo!==undefined)||actionIconOf(cr)==='warn'}
  if(showIcon)drawActionIcon(ctx,cr,x+Math.floor(wpx/2)+3,yy-Math.floor(hpx/2)-6,0.62);
+ /* SMART ZOOM 近距離：注目個体には名前も表示する */
+ if(PX_CAM.z>=3&&!sora&&((typeof selectedLife!=='undefined'&&selectedLife===cr.id)||(typeof obsId!=='undefined'&&obsId===cr.id))){ctx.fillStyle='#e2e8f0';ctx.font='5px monospace';ctx.fillText(cr.name,x-8,yy-Math.floor(hpx/2)-8)}
  return {x:x,y:y};
 }
 var obsIdx=0,obsId=null;
