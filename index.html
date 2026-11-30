@@ -4096,6 +4096,12 @@ function drawCivV14(){
   if(!nPairs)line(ch,'交易路はまだありません。','dim');
   var comps2=civComponents();
   comps2.forEach(function(comp){line(ch,'文化圏：'+sphereName(comp)+' ― '+comp.map(function(st){return st.name}).join('・'),'good')});
+  /* 知識の継承の鎖（Ver.1.7 PHASE F）：発見→共有→継承を、実在の知識記録からそのまま読む */
+  var chainN=0;
+  world.settlements.forEach(function(st){(st.placeKnow||[]).forEach(function(k){if(!k.handed&&!k.gens)return;chainN++;
+   var dnr=findLife(k.byId);
+   line(ch,'知識の鎖：'+st.name+' ― '+k.by+' が世界第'+k.day+'日に見つけた '+world.regions[k.region].name+' の'+KNOW_JP[k.kind]+' → 集落に伝わり、'+(k.gens?k.gens+'世代に継承':'受け継がれた')+(dnr&&dnr.alive===false?'（発見者は故人。それでも名前は知識とともに残る）':'')+(k.via==='移住'?'（移住によって運ばれた知識）':''))})});
+  if(chainN)line(ch,'― 知識の継承の鎖 '+chainN+' 件 ―','good');
  }
  var wu=$('wuList');
  if(wu){wu.innerHTML='';
@@ -4494,6 +4500,10 @@ function deepRegion(body,title,idx){
  else line(body,'発見：記録なし（記録開始前に発見された地域）','dim');
  var p=parts(elapsedNow());
  line(body,'地形：'+r.terrain+' ／ 標高（平均）：'+regionElevAvg(idx,r.terrain).toFixed(1)+' ／ 天気：'+weatherFor(p.day,p.seasonIdx)+' ／ 季節：'+p.season);
+ /* 最近の変化の理由（Ver.1.7 PHASE F）：災害記録と地形変化の実記録から読む。記録がなければ何も言わない */
+ var lastDis=null;(world.disasters||[]).forEach(function(d){if(d.region===idx&&(!lastDis||d.day>lastDis.day))lastDis=d});
+ if(lastDis&&lastDis.envChange)line(body,'最近の変化：世界第'+lastDis.day+'日 '+lastDis.type+' ― 植生 '+(lastDis.envChange.veg>=0?'+':'')+lastDis.envChange.veg+' ／ 水 '+(lastDis.envChange.water>=0?'+':'')+lastDis.envChange.water+' ／ 食料 '+(lastDis.envChange.food>=0?'+':'')+lastDis.envChange.food+(lastDis.recovery&&lastDis.recovery.stage>=2?'（回復した）':lastDis.recovery&&lastDis.recovery.stage===1?'（回復中）':''),'dim');
+ if(r.geoHist&&r.geoHist.length){var gh=r.geoHist[r.geoHist.length-1];line(body,'地形の変化：世界第'+gh.day+'日 '+gh.from+' → '+gh.to,'dim')}
  line(body,'環境 ― 水：'+Math.round(r.waterLevel||0)+' ／ 食料：'+Math.round(r.food||0)+' ／ 植生：'+Math.round(r.vegetation||0)+' ／ 危険：'+Math.round(r.danger||0)); (r.geoHist||[]).forEach(function(g){line(body,'地形の変化：世界第'+g.day+'日、'+g.from+'から'+g.to+'へ','dim')});
  var nbs=neighborsOf(idx);if(nbs.length)line(body,'隣接地域：'+nbs.map(function(nb){var nr=world.regions[nb.idx];return nr.discovered?nr.name+'（'+nr.terrain+'）':'未発見の地域'}).join(' ・ '),'dim');
  (world.disasters||[]).filter(function(d){return d.region===idx}).slice(-3).forEach(function(d){var ec=d.envChange?('（植生'+(d.envChange.veg>0?'+':'')+d.envChange.veg+'・水位'+(d.envChange.water>0?'+':'')+d.envChange.water+'・食料'+(d.envChange.food>0?'+':'')+d.envChange.food+'）'):'';var rc=d.recovery&&d.recovery.stage>=2?' ― 回復が記録されている':d.recovery&&d.recovery.stage===1?' ― 回復の途中':'';line(body,'災害の記録：世界第'+d.day+'日 '+d.type+ec+rc,'dim')});
