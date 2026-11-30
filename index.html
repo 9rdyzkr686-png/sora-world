@@ -2014,7 +2014,7 @@ function draw(){
  if(!hasRu)line(ru,'発見された遺跡はまだありません。');
  drawObserve();drawLife();drawLegacyList();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();if(!heavySkip){drawPxWorld();drawScenePx()}
  var stg=$('soundToggle');if(stg)stg.textContent='効果音: '+(world.soundEnabled?'ON':'OFF');var atg=$('ambientToggle');if(atg)atg.textContent='環境音: '+(world.ambientEnabled?'ON':'OFF');
- var lt=$('liteToggle');if(lt)lt.textContent='軽量表示: '+(world.liteMode?'ON':'OFF');var qtg=$('qualityToggle');if(qtg)qtg.textContent='描画品質: '+((world.visualQuality||'auto').toUpperCase());
+ var lt=$('liteToggle');if(lt)lt.textContent='軽量表示: '+(world.liteMode?'ON':'OFF');var qtg=$('qualityToggle');if(qtg)qtg.textContent='描画品質: '+vqName(world.visualQuality||'auto');
  if(document.body&&document.body.classList)document.body.classList.toggle('lite',!!world.liteMode);
  /* MEMORY */
  var mm=$('memoryList');mm.innerHTML='';var hasM=false;
@@ -3092,6 +3092,12 @@ function descendantsOf(cr){var out=[],seen={},front=[{c:cr,d:0}];seen[cr.id]=1;w
 /* --- HIGH RESOLUTION ENGINE：描画品質と性能計測（表示専用・世界データには触れない） --- */
 var AUTO_TIER='standard',PERF={ms:0,fps:0,frames:0,slow:0,fast:0};
 function vq(){if(!world)return 'standard';if(world.liteMode)return 'lite';var q=world.visualQuality||'auto';if(q==='lite')return 'lite';if(q==='high')return 'high';if(q==='auto')return AUTO_TIER;return 'standard'}
+/* 描画品質の表示名（VISUAL REVOLUTION PHASE B）：内部の段階は変えず、表示だけを仕様の名前に統一する */
+function vqName(q){return q==='lite'?'LOW':q==='high'?'HIGH':q==='auto'?'AUTO':'STANDARD'}
+/* イベント種別のピクセルグリフ（VISUAL REVOLUTION PHASE B）：5x5 の実描画アイコン。色と形は種別から決定的に決まる */
+var GLYPHS={birth:{c:'#4ade80',p:['01110','11111','01110','00100','00100']},death:{c:'#94a3b8',p:['00100','00100','11111','00100','00100']},disaster:{c:'#fb923c',p:['00100','01110','01110','11111','11111']},discovery:{c:'#22d3ee',p:['00100','01110','11111','01110','00100']},culture:{c:'#c084fc',p:['01010','01010','01010','01010','00100']},inheritance:{c:'#facc15',p:['01110','10001','01110','00100','01110']},evolution:{c:'#34d399',p:['00100','01110','10101','00100','00100']},meeting:{c:'#f472b6',p:['01010','11111','11111','01110','00100']},nature:{c:'#65a30d',p:['00100','01110','11111','00100','00100']},legacy:{c:'#fbbf24',p:['01110','10001','10101','10001','01110']},crisis:{c:'#ef4444',p:['00100','00100','00100','00000','00100']},world:{c:'#e2e8f0',p:['01110','10001','10101','10001','01110']}};
+function glyphOf(type){return GLYPHS[type]||{c:'#4ade80',p:['01110','10001','10001','10001','01110']}}
+function drawGlyph(ctx,x,y,type,s){var g=glyphOf(type);ctx.fillStyle=g.c;for(var gy=0;gy<5;gy++)for(var gx=0;gx<5;gx++)if(g.p[gy].charAt(gx)==='1')ctx.fillRect(x+gx*s,y+gy*s,s,s)}
 function tileElev(ri,terr,gx,gy){if(tileWater(ri,terr,gx,gy))return 0;var base={'山脈':2,'火山':2,'雪原':2,'森林':1,'草原':1,'遺跡周辺':1,'砂漠':1,'洞窟':1,'海岸':0,'湿地':0,'湖':0,'河川':0}[terr];if(base===undefined)base=1;var e=base+(idHash(ri+'e'+gx+'x'+gy)%2);return e>3?3:e}
 function regionElevAvg(ri,terr){var sum=0,n=0;for(var gy=0;gy<12;gy++)for(var gx=0;gx<16;gx++){if(!tileWater(ri,terr,gx,gy)){sum+=tileElev(ri,terr,gx,gy);n++}}return n?sum/n:0}
 function elevLabel(ri,terr){var avg=regionElevAvg(ri,terr);return avg<0.5?'低地':(avg<1.2?'なだらかな丘陵':(avg<1.9?'高地':'山岳地帯'))}
@@ -3295,7 +3301,7 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  if(world.lastBackup)line(el,'最終バックアップ：'+new Date(world.lastBackup.rt).toLocaleString()+'（'+(world.lastBackup.bytes/1024).toFixed(1)+' KB／世界第'+world.lastBackup.day+'日）');
  else line(el,'最終バックアップ：記録なし（BACKUPの書き出しで作成できます）','dim');
  line(el,'【PERFORMANCE】');
- line(el,'描画モード：'+vq()+'（設定：'+(world.visualQuality||'auto')+(world.liteMode?'／軽量表示ON':'')+'）','dim');
+ line(el,'描画モード：'+vqName(vq())+'（設定：'+vqName(world.visualQuality||'auto')+(world.liteMode?'／軽量表示ON':'')+'）','dim');
  line(el,'LOD（詳細度の段階）：FAR＝MAIN・惑星ビュー ／ NORMAL＝MAP・地域ビュー ／ NEAR＝地域の詳細観測 ／ SPECIAL＝SORA-01の生活空間 ― 現在の段階は描画モードに連動（'+vq()+'）。どの段階でも世界のデータは同一です','dim');
  line(el,'描画時間：約 '+PERF.ms.toFixed(1)+' ms（全画面描画の実測・移動平均）／アニメーション：約 '+PERF.fps+' FPS（実測）','dim');
  var pmem='取得不可（この環境では測れません）';try{if(window.performance&&performance.memory)pmem='約 '+Math.round(performance.memory.usedJSHeapSize/1048576)+' MB（ブラウザ実測）'}catch(e){}
@@ -5440,7 +5446,7 @@ $('addNote').onclick=function(){
   draw();
  };
  $('soundToggle').onclick=function(){world.soundEnabled=!world.soundEnabled;if(save())msg('効果音を'+(world.soundEnabled?'ON':'OFF')+'にしました。');draw();if(world.soundEnabled)beep(880,0.08,0)};var at=$('ambientToggle');if(at)at.onclick=function(){world.ambientEnabled=!world.ambientEnabled;if(save())msg('環境音を'+(world.ambientEnabled?'ON':'OFF')+'にしました。');if(world.ambientEnabled)ambPlay()};setInterval(function(){ambPlay()},7000);
- $('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg('軽量表示を'+(world.liteMode?'ON':'OFF')+'にしました。');draw()};var qt=$('qualityToggle');if(qt)qt.onclick=function(){var order=['auto','standard','high','lite'],cur=order.indexOf(world.visualQuality||'auto');world.visualQuality=order[(cur+1)%order.length];if(save())msg('描画品質を'+world.visualQuality.toUpperCase()+'にしました。');draw()};
+ $('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg('軽量表示を'+(world.liteMode?'ON':'OFF')+'にしました。');draw()};var qt=$('qualityToggle');if(qt)qt.onclick=function(){var order=['auto','standard','high','lite'],cur=order.indexOf(world.visualQuality||'auto');world.visualQuality=order[(cur+1)%order.length];if(save())msg('描画品質を'+vqName(world.visualQuality)+'にしました。');draw()};
  $('histExport').onclick=function(){exportHistory()};
  $('histKw').oninput=function(){histKeyword=$('histKw').value;limit=50;draw()};
  $('import').onclick=function(){importText($('in').value)};
