@@ -290,8 +290,103 @@ var world=null,readOnly=false,limit=50,selectedLife=null,histFilter='all',histKe
 function $(id){return document.getElementById(id)}
 function msg(t){$('message').textContent=t}
 function warn(t){$('warn').style.display='block';$('warn').textContent='！警告：'+t}
-function get(k){return window.localStorage.getItem(k)}
-function put(k,v){window.localStorage.setItem(k,v)}
+/* --- 保存先（localStorage / IndexedDB） ---
+   既定は従来通り localStorage。起動時に initStore が IndexedDB の健全性を確認し、
+   使える場合はそちらを正とする（cache 経由で get/put は同期のまま）。
+   移行は読み戻し一致まで確認してから。失敗時は localStorage のまま動き続ける。 */
+var STORE={mode:'ls',cache:null,db:null,fail:0,migrated:false};
+function get(k){if(STORE.mode==='idb'&&STORE.cache)return Object.prototype.hasOwnProperty.call(STORE.cache,k)?STORE.cache[k]:null;return window.localStorage.getItem(k)}
+function put(k,v){if(STORE.mode==='idb'&&STORE.cache){STORE.cache[k]=v;idbPut(k,v);return}window.localStorage.setItem(k,v)}
+function removeKey(k){if(STORE.mode==='idb'&&STORE.cache){if(Object.prototype.hasOwnProperty.call(STORE.cache,k))delete STORE.cache[k];idbDel(k)}try{window.localStorage.removeItem(k)}catch(e){}}
+function idbOpen(cb){
+ if(!window.indexedDB){cb(null);return}
+ var done=false,timer=setTimeout(function(){if(!done){done=true;cb(null)}},3000);
+ var req;try{req=window.indexedDB.open('sora-world-store',1)}catch(e){done=true;clearTimeout(timer);cb(null);return}
+ req.onupgradeneeded=function(){try{req.result.createObjectStore('kv')}catch(e){}};
+ req.onsuccess=function(){if(done){try{req.result.close()}catch(e){}return}done=true;clearTimeout(timer);cb(req.result)};
+ req.onerror=function(){if(done)return;done=true;clearTimeout(timer);cb(null)};
+ req.onblocked=function(){if(done)return;done=true;clearTimeout(timer);cb(null)};
+}
+function idbGet(db,k,cb){
+ try{var rq=db.transaction('kv','readonly').objectStore('kv').get(k);
+  rq.onsuccess=function(){cb(typeof rq.result==='string'?rq.result:null)};
+  rq.onerror=function(){cb(null)};
+ }catch(e){cb(null)}
+}
+function idbPutSync(db,k,v,cb){
+ try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);
+  tx.oncomplete=function(){cb(true)};tx.onerror=function(){cb(false)};tx.onabort=function(){cb(false)};
+ }catch(e){cb(false)}
+}
+function idbPut(k,v){
+ if(!STORE.db)return;
+ try{var tx=STORE.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);
+  tx.onerror=function(){STORE.fail++};tx.onabort=function(){STORE.fail++};
+ }catch(e){STORE.fail++}
+}
+function idbDel(k){
+ if(!STORE.db)return;
+ try{var tx=STORE.db.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.onerror=function(){}}catch(e){}
+}
+function storeMainInfo(str){
+ if(typeof str!=='string'||!str)return{ok:false};
+ try{var w=JSON.parse(str);if(!valid(w))return{ok:false};return{ok:true,lastSim:w.lastSim,worldId:w.seed.worldId}}catch(e){return{ok:false}}
+}
+function initStore(done){
+ var lsMain=null,lsBak=null;
+ try{lsMain=window.localStorage.getItem(KEY);lsBak=window.localStorage.getItem(BAK)}catch(e){}
+ var lsInfo=storeMainInfo(lsMain);
+ var lsArcKey=lsInfo.ok?('sora_world_v1_archive_'+lsInfo.worldId):null,lsArc=null;
+ try{if(lsArcKey)lsArc=window.localStorage.getItem(lsArcKey)}catch(e){}
+ idbOpen(function(db){
+  if(!db){done();return}
+  var probe='probe-'+Date.now()+'-'+Math.floor(Math.random()*1e9);
+  idbPutSync(db,'__probe__',probe,function(ok){
+   if(!ok){try{db.close()}catch(e){}done();return}
+   idbGet(db,'__probe__',function(val){
+    if(val!==probe){try{db.close()}catch(e){}done();return}
+    try{var dtx=db.transaction('kv','readwrite');dtx.objectStore('kv').delete('__probe__')}catch(e){}
+    idbGet(db,KEY,function(idbMain){
+     var idbInfo=storeMainInfo(idbMain);
+     var arcName=idbInfo.ok?('sora_world_v1_archive_'+idbInfo.worldId):lsArcKey;
+     idbGet(db,arcName||'__none__',function(idbArc){
+      var flagIdb=false;try{flagIdb=window.localStorage.getItem('sora_store_v2')==='idb'}catch(e){}
+      var useIdb=false,migrate=false;
+      if(idbInfo.ok&&(!lsInfo.ok||idbInfo.lastSim>lsInfo.lastSim||(idbInfo.lastSim===lsInfo.lastSim&&flagIdb)))useIdb=true;
+      else if(lsInfo.ok)migrate=true;
+      else useIdb=true;
+      function adopt(mainStr,arcStr,arcK){
+       STORE.mode='idb';STORE.db=db;STORE.cache={};
+       if(typeof mainStr==='string')STORE.cache[KEY]=mainStr;
+       if(arcK&&typeof arcStr==='string')STORE.cache[arcK]=arcStr;
+       if(lsBak)STORE.cache[BAK]=lsBak;
+       done();
+      }
+      if(useIdb){adopt(idbInfo.ok?idbMain:null,idbArc,arcName);return}
+      if(migrate){
+       idbPutSync(db,KEY,lsMain,function(w1){
+        if(!w1){try{db.close()}catch(e){}done();return}
+        var afterArc=function(){
+         idbGet(db,KEY,function(back){
+          if(back!==lsMain){try{db.close()}catch(e){}done();return}
+          STORE.migrated=true;
+          try{window.localStorage.setItem('sora_store_v2','idb')}catch(e){}
+          adopt(lsMain,lsArc,lsArcKey);
+         });
+        };
+        if(lsArcKey&&typeof lsArc==='string')idbPutSync(db,lsArcKey,lsArc,function(){afterArc()});
+        else afterArc();
+       });
+       return;
+      }
+      try{db.close()}catch(e){}
+      done();
+     });
+    });
+   });
+  });
+ });
+}
 function uid(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
 function copy(o){return JSON.parse(JSON.stringify(o))}
 function isNum(n){return typeof n==='number'&&isFinite(n)}
@@ -326,12 +421,12 @@ var SAVE_RECOVERED=0;
 function putWithRecovery(key,str){
  try{put(key,str);return true}catch(e){}
  /* 段階1：古い移行バックアップを退かす */
- try{if(get(BAK)){localStorage.removeItem(BAK);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+ try{if(get(BAK)){removeKey(BAK);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
  /* 段階2：今の世界ではない古いアーカイブ（到達できない死んだデータ）を退かす */
  try{var pref='sora_world_v1_archive_',cur=arcKey(),dead=[];for(var li=0;li<localStorage.length;li++){var lk=localStorage.key(li);if(lk&&lk.indexOf(pref)===0&&lk!==cur)dead.push(lk)}
-  if(dead.length){dead.forEach(function(dk){localStorage.removeItem(dk)});try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+  if(dead.length){dead.forEach(function(dk){removeKey(dk)});try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
  /* 段階3：アーカイブ自身の古い中身を先に空けてから書く（本体には記録が残るため安全） */
- try{if(key.indexOf('sora_world_v1_archive_')===0){localStorage.removeItem(key);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
+ try{if(key.indexOf('sora_world_v1_archive_')===0){removeKey(key);try{put(key,str);SAVE_RECOVERED++;return true}catch(e){}}}catch(e){}
  return false
 }
 function save(){
@@ -2925,11 +3020,14 @@ function drawSaveInfo(){var el=$('saveInfo');if(!el||!world)return;el.innerHTML=
  var bytes=js.length;try{bytes=unescape(encodeURIComponent(js)).length}catch(e){}
  var logTot=0,arcTot=0;world.life.forEach(function(cr){logTot+=(cr.lifeLog?cr.lifeLog.length:0)+(cr.lifeLogArchive?cr.lifeLogArchive.length:0);arcTot+=(cr.lifeLogArchive?cr.lifeLogArchive.length:0)});
  var expTot=world.soraLife?((world.soraLife.experiences||[]).length+(world.soraLife.expArchive||[]).length):0;if(world.soraLife&&world.soraLife.expArchive)arcTot+=world.soraLife.expArchive.length;
- line(el,'保存データ容量：約 '+(bytes/1024).toFixed(1)+' KB（目安の上限 約5,000 KB に対して約 '+Math.max(1,Math.round(bytes/50000))+' %）');
+ line(el,'保存データ容量：約 '+(bytes/1024).toFixed(1)+' KB'+(STORE.mode==='idb'?'（IndexedDB保存：上限は数百MB級）':'（目安の上限 約5,000 KB に対して約 '+Math.max(1,Math.round(bytes/50000))+' %）'));
  line(el,'歴史の記録：'+world.chronicle.length+' 件 ／ 生命の記録：'+logTot+' 件 ／ SORA-01の経験：'+expTot+' 件');
  line(el,'アーカイブ保管中：'+arcTot+' 件（アーカイブは保管専用で、削除された記録はありません）');
  if(bytes>3500000)line(el,'⚠ 容量が大きくなっています。BACKUPからJSONを書き出して手元に保管してください。');
  else line(el,'保存状態：正常','dim');
+ if(STORE.mode==='idb')line(el,'保存先：IndexedDB（元のlocalStorageは移行時点の保険として保持）','dim');
+ else line(el,'保存先：localStorage','dim');
+ if(STORE.fail)line(el,'⚠ IndexedDBへの書き込み失敗：'+STORE.fail+' 件','dim');
  /* LIFE LEGACY H: DATA OBSERVATORY */
  line(el,'【DATA OBSERVATORY】');
  var kb=function(b){return (b/1024).toFixed(1)+' KB'};
@@ -4830,6 +4928,7 @@ function init(){
   try{create()}catch(e){readOnly=true;world={raw:''};warn('保存領域を使えないため起動できません。')}
  }
  if(world&&world.seed)attachArchive();
+ if(world&&world.seed&&STORE.migrated){try{add('system','保存先をIndexedDBへ移行しました。容量の上限が大きく広がりました。元の保存は保険として残っています。',elapsedNow())}catch(e){}}
  Array.prototype.forEach.call($('nav').children,function(b){b.onclick=function(){
   beep(660,0.06,0);
   Array.prototype.forEach.call($('nav').children,function(x){x.className=''});
@@ -4838,7 +4937,7 @@ function init(){
   if(world&&world.seed&&!readOnly)draw();
  }});
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
- $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{localStorage.removeItem(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
+ $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{removeKey(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
   var a=document.createElement('a');
   if(!('download' in a)||!window.Blob||!window.URL){$('show').onclick();msg('表示された文章をすべてコピーして保存してください。');return}
@@ -4926,7 +5025,7 @@ $('addNote').onclick=function(){
  setInterval(drawClock,1000);
  setInterval(function(){var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
 }
-init();
+initStore(function(){init()});
 })();
 </script>
 </body>
