@@ -3965,7 +3965,13 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(Math.abs(dx)<=spd&&Math.abs(dy)<=spd){tp.x=nxp;tp.y=nyp;tp.tx=np[0];tp.ty=np[1];tp.path.shift();if(!tp.path.length)tp.wait=cr.state==='睡眠中'?40:((cr.personality&&cr.personality.caution>=70)?12:4)}
    else{tp.x+=Math.abs(dx)>spd?(dx>0?spd:-spd):dx;tp.y+=Math.abs(dy)>spd?(dy>0?spd:-spd):dy}}
   if(sora&&tp.path.length){ctx.fillStyle='rgba(250,204,21,0.55)';tp.path.forEach(function(pp2){ctx.fillRect(pp2[0]*TS+8,pp2[1]*TS+8,2,2)})}
-  var cxp=Math.round(tp.x),cyp=Math.round(tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);var sc9=(sora?1.3:(stageOf(cr)==='幼体'?0.7:1))*(sora?1:(genesOf(cr).size/100));var w9=Math.round(9*sc9),h9=Math.round(7*sc9);var sit=sora&&cr.state==='休息中'&&!tp.path.length,yoff=sit?2:0;
+  var cxp=Math.round(tp.x),cyp=Math.round(tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);
+  var emoK9=(cr.emo&&cr.emo.k)||'';
+  if(emoK9==='恐怖')cxp+=((pxFrame%2)?1:-1); /* 恐怖：震える */
+  if(emoK9==='寂しさ'&&cr.state!=='睡眠中')bob+=1; /* 寂しさ：うつむく */
+  if(emoK9==='喜び'&&cr.state!=='睡眠中'&&(pxFrame%8)<2)bob-=1; /* 喜び：小ジャンプ */
+  if(cr.injury&&cr.injury.until>p.day&&(pxFrame%4)>=2)bob+=1; /* 怪我：足を引きずる */
+  if(cr.ill&&(pxFrame%16)<2)cxp+=1; /* 病気：震える */var sc9=(sora?1.3:(stageOf(cr)==='幼体'?0.7:1))*(sora?1:(genesOf(cr).size/100));var w9=Math.round(9*sc9),h9=Math.round(7*sc9);var sit=sora&&cr.state==='休息中'&&!tp.path.length,yoff=sit?2:0;
   var flatR=sit||cr.state==='睡眠中';if(cr.state==='睡眠中')yoff=2; /* SMART LIFE Slice 2：睡眠中は横になる */
   pxShadow(ctx,cxp-1,cyp+Math.round(h9/2)+3,w9+2);
   if(tp.path.length&&cr.state!=='睡眠中'){ctx.fillStyle='#1f2937';var lg=pxFrame%2;ctx.fillRect(cxp+1,cyp+h9-1+(lg?1:0),2,2);ctx.fillRect(cxp+w9-3,cyp+h9-1+(lg?0:1),2,2)}
@@ -4040,7 +4046,7 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   if(TT2.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(282,40,2,24);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(272,40,10,7);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(272,40,10,2)}
   if(TT2.record>=1){ctx.fillStyle='#92400e';ctx.fillRect(3,72,2,14);ctx.fillStyle='#d6a860';ctx.fillRect(0,70,9,6);ctx.fillStyle='#451a03';ctx.fillRect(2,74,2,1);ctx.fillRect(5,74,2,1)}
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===st.region)res.push(cr)});
- res.slice(0,12).forEach(function(cr,i2){var pp2=townLifePos(cr,i2,st),x=pp2.x,y=pp2.y,sora=isSoraCr(cr);pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}if(vq()!=='lite'&&cr.state!=='睡眠中'){ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(x,y+4,7,2);ctx.fillStyle='#111827';ctx.fillRect(x+1,y+2,1,1);ctx.fillRect(x+5,y+2,1,1);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(x+1,y+1,1,1)}drawActionIcon(ctx,cr,x+3,y-8,0.62)});
+ res.slice(0,12).forEach(function(cr,i2){var pp2=townLifePos(cr,i2,st),x=pp2.x,y=pp2.y,sora=isSoraCr(cr);if(cr.emo&&cr.emo.k==='恐怖')x+=((pxFrame%2)?1:-1);if(cr.emo&&cr.emo.k==='寂しさ')y+=1;if(cr.injury&&cr.injury.until>parts(elapsedNow()).day&&(pxFrame%4)>=2)y+=1;pxShadow(ctx,x,y+7,8);ctx.fillStyle=sora?'#fef3c7':PX_COL[speciesIdxOf(cr.species)%PX_COL.length];ctx.fillRect(x,y,7,6);if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(x,y-2,2,2);ctx.fillRect(x+5,y-2,2,2)}if(vq()!=='lite'&&cr.state!=='睡眠中'){ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(x,y+4,7,2);ctx.fillStyle='#111827';ctx.fillRect(x+1,y+2,1,1);ctx.fillRect(x+5,y+2,1,1);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(x+1,y+1,1,1)}drawActionIcon(ctx,cr,x+3,y-8,0.62)});
 }
 function drawTown(){
  var el=$('townBody');if(!el||!world)return;el.innerHTML='';
@@ -5547,6 +5553,14 @@ function pxDrawCreature(ctx,cr){
  if(cr.state==='食事中'&&(pxFrame%6>=3))bob=1; /* 食事中はついばむように頭が下がる */
  if(watery&&(speciesIdxOf(cr.species)%4===2))bob=(pxFrame%4<2)?-1:1; /* ヒレ種は水辺で泳ぐように上下する */
  var yy=y+bob;
+ /* モーションで見せる：感情と状態が姿勢と微動作に表れる（表示のみ・実データ連動） */
+ var emoK=(cr.emo&&cr.emo.k)||'';
+ if(emoK==='喜び'&&cr.state!=='睡眠中'&&(pxFrame%8)<2)yy-=1; /* 喜び：ときどき小ジャンプ */
+ if((emoK==='寂しさ'||emoK==='疲労')&&cr.state!=='睡眠中')yy+=1; /* 寂しさ・疲労：うつむく */
+ if(emoK==='恐怖'||(emoK==='不安'&&(pxFrame%12)<2))x+=((pxFrame%2)?1:-1); /* 恐怖・不安：震える */
+ if(cr.ill&&(pxFrame%16)<2)x+=1; /* 病気：寒けに震える */
+ if(cr.injury&&cr.injury.until>parts(elapsedNow()).day&&(pxFrame%4)>=2)yy+=1; /* 怪我：足を引きずる沈み */
+ if((cr.hunger||0)>=85&&cr.state!=='食事中'&&cr.state!=='睡眠中'&&(pxFrame%10)>=7)yy+=1; /* 空腹：ときどき頭が下がる */
  /* 影 */
  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(x-Math.floor(wpx/2),y+Math.floor(hpx/2)+1,wpx,2);
  /* 足跡（生活痕跡：少し後ろに薄く残る） */
@@ -5583,6 +5597,10 @@ function pxDrawCreature(ctx,cr){
  /* 詳細描画（lite以外）：目の光・耳の内側・腹の淡色・頬の色。個体差はIDハッシュで固定 */
  if(vq()!=='lite'&&!liePx){
   if(!(cr.state==='睡眠中'||blink)){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(x-2+lk,yy-2,1,1);ctx.fillRect(x+1+lk,yy-2,1,1)}
+  if(emoK==='恐怖'){ctx.fillStyle='#f8fafc';ctx.fillRect(x-2+lk,yy-2,2,2);ctx.fillRect(x+1+lk,yy-2,2,2);ctx.fillStyle='#111827';ctx.fillRect(x-1+lk,yy-1,1,1);ctx.fillRect(x+2+lk,yy-1,1,1)} /* 恐怖：見開いた目 */
+  else if(emoK==='疲労'||emoK==='寂しさ'){ctx.fillStyle=col;ctx.fillRect(x-2,yy-2,2,1);ctx.fillRect(x+1,yy-2,2,1);ctx.fillStyle='#111827';ctx.fillRect(x-2,yy-1,2,1);ctx.fillRect(x+1,yy-1,2,1)} /* 疲労・寂しさ：半分閉じた目 */
+  else if(emoK==='喜び'&&cr.state!=='食事中'){ctx.fillStyle='#111827';ctx.fillRect(x-1,yy+1,3,1)} /* 喜び：笑口 */
+  if(cr.injury&&cr.injury.until>parts(elapsedNow()).day){ctx.fillStyle='#f8fafc';ctx.fillRect(x-Math.floor(wpx/2)+1,yy,2,1);ctx.fillStyle='#fda4af';ctx.fillRect(x-Math.floor(wpx/2)+1,yy,1,1)} /* 怪我の包帯 */
   if(sv===0){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x-Math.floor(wpx/2),yy-Math.floor(hpx/2)-2,1,1);ctx.fillRect(x+Math.floor(wpx/2)-1,yy-Math.floor(hpx/2)-2,1,1)}
   ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(x-Math.floor(wpx/2)+1,yy+1,Math.max(2,wpx-3),Math.max(1,Math.floor(hpx/2)-1));
   if(idHash(cr.id+'ck')%3===0){ctx.fillStyle='rgba(244,114,182,0.5)';ctx.fillRect(x-Math.floor(wpx/2),yy,1,1);ctx.fillRect(x+Math.floor(wpx/2)-1,yy,1,1)}
