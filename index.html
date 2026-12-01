@@ -38,15 +38,18 @@ body.lite *{animation:none!important}
 #scenePx{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 .bigcv{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 #mapPx{width:100%;height:58vh;height:62dvh;max-height:620px;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
-#mapCamBar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#mapCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
+#mapCamBar>*{margin:0 6px 2px 0}
 #mapLifePanel:empty{display:none}
 #mapLifePanel{border:1px solid #1d5c2e;background:#021207;padding:6px 8px;margin:6px 0}
 #townStage{width:100%;height:58vh;height:62dvh;max-height:620px;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
-#townCamBar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#townCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
+#townCamBar>*{margin:0 6px 2px 0}
 #townLifePanel:empty{display:none}
 #townLifePanel{border:1px solid #1d5c2e;background:#021207;padding:6px 8px;margin:6px 0}
 .pxPanel #pxWorld{height:58vh;height:62dvh;max-height:620px;touch-action:none}
-#pxCamBar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+#pxCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
+#pxCamBar>*{margin:0 6px 2px 0}
 #pxWorld{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid #3fbf5f;background:#010409}
 #scenePx{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #soraSide{width:100%!important;height:auto!important}
@@ -105,8 +108,8 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 #system .tabhead{border-color:#94a3b8}#system .tabhead .th-t{color:#94a3b8}
 #planetMeters{border-top:1px dotted #1d5c2e;margin-top:6px;padding-top:6px;font-size:13px;color:#c9ffd2}
 .maplegend{margin-top:6px;font-size:11px;color:#42b45a;line-height:1.9}
-#mapModes{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
-.mapModeBtn{background:#031007;color:#42b45a;border:1px solid #14532d;font-size:10px;padding:3px 6px;cursor:pointer}
+#mapModes{margin-top:6px;display:flex;flex-wrap:wrap}
+.mapModeBtn{background:#031007;color:#42b45a;border:1px solid #14532d;font-size:10px;padding:3px 6px;cursor:pointer;margin:0 4px 4px 0}
 .mapModeBtn.on{background:#14532d;color:#bbf7d0;border-color:#4ade80}
 .maplegend .lg{display:inline-block;width:9px;height:9px;margin:0 3px 0 8px;border:1px solid #14532d}
 #newsHeadline{border:1px solid #b45309;background:#140b02;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.6;color:#fde68a}
@@ -235,6 +238,8 @@ section.active{animation:tabin .12s steps(2)}
 <div class="tabhead"><span class="th-t">HISTORY</span> <span class="th-s">WORLD HISTORY ARCHIVE / 惑星歴史博物館</span><div class="th-st" id="thSt-history"></div></div><div id="histSummary"></div>
 <div class="panel"><h2>OBSERVER JOURNAL / 観測日誌</h2><div class="small">年代記の実記録から日ごとに自動で綴る観測メモ。重要な記録を優先して載せ、残りは件数で示します（文章の創作はしません）。</div><div id="journalBody"></div></div>
 <div class="panel"><h2>LEGENDS / 伝説と実史</h2><div class="small">集落に語り継がれる伝説です。もとになった出来事の正確な記録は年代記（実史）に残っています。伝説は「伝わり方」であって、事実そのものではありません。</div><div id="legendBody"></div></div>
+<div class="panel"><h2>WORLD MYSTERY / 世界の謎</h2><div class="small">答えが世界の本当の歴史・地質・生態の中にだけある謎です。記録からたどれる手がかりだけを示し、答えの決めつけはしません。未解決の謎は、未解決のまま残ります。</div><div id="mysteryBody"></div></div>
+<div class="panel"><h2>DISASTER RECORD / 災害と回復の記録</h2><div class="small">実際に起きた災害ごとに、環境の変化と回復、集落への影響を同じ記録でたどれます。記録のない項目は「記録なし」と正直に示し、起きていない影響は表示しません。</div><div id="disasterBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -1345,6 +1350,8 @@ function dailyCivLife(p,wt){
   /* 場所の知識の運命（Ver.1.7 PHASE C）：受け継がれた知識は遺跡の伝承に残り、受け継がれなかった知識は失われる */
   if(st.placeKnow&&st.placeKnow.length){var lostK=0;st.placeKnow.forEach(function(k){if(k.gens>=1)newRuins.lore.push(st.name+'の人々は、'+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'を知っていた（'+k.by+'の発見）');else lostK++});
    if(lostK)world.newsExtra.push({wt:wt,text:'失われた知識：'+st.name+'の放棄で、受け継がれなかった知識が '+lostK+' 件失われた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+  var dref=null;if(world.disasters)for(var dqi=world.disasters.length-1;dqi>=0;dqi--){var dd0=world.disasters[dqi];if(dd0.region===st.region&&p.day-dd0.day>=0&&p.day-dd0.day<=30){dref=dd0.id;break}}
+  if(dref)newRuins.disasterRef=dref; /* 直近の災害との関連の可能性だけを残す（因果は断定しない） */
   r.points.push({kind:'遺跡の入口',name:st.name+'の跡',found:false,ruins:newRuins});
   world.settlements=world.settlements.filter(function(x){return x!==st});
   var ce=[];for(var ci=world.chronicle.length-1;ci>=0;ci--){var ce0=world.chronicle[ci];if(ce0.text&&ce0.text.indexOf(st.name)===0&&ce0.text.indexOf('規模を縮小した')>0){ce.push(ce0.id);break}}
@@ -1472,8 +1479,8 @@ function disasterRecoveryDaily(p,wt){
   if(!d.recovery||d.recovery.stage>=2||p.day-d.day<7)continue;
   var r=world.regions[d.region];if(!r)continue;
   var veg=Math.round(r.vegetation||0);
-  if(d.recovery.stage===0&&veg>=d.recovery.vegAtHit+6){d.recovery.stage=1;d.recovery.stage1Day=p.day}
-  if(d.recovery.stage===1&&(veg>=d.recovery.vegAtHit+14||(d.recovery.stage1Day&&p.day-d.recovery.stage1Day>=45&&veg>d.recovery.vegAtHit))){d.recovery.stage=2;d.recovery.stage2Day=p.day;
+  if(d.recovery.stage===0&&veg>=d.recovery.vegAtHit+6){d.recovery.stage=1;d.recovery.stage1Day=p.day;d.recovery.waterNow=Math.round(r.waterLevel||0);d.recovery.foodNow=Math.round(r.food||0)}
+  if(d.recovery.stage===1&&(veg>=d.recovery.vegAtHit+14||(d.recovery.stage1Day&&p.day-d.recovery.stage1Day>=45&&veg>d.recovery.vegAtHit))){d.recovery.stage=2;d.recovery.stage2Day=p.day;d.recovery.waterNow=Math.round(r.waterLevel||0);d.recovery.foodNow=Math.round(r.food||0);
    add('nature',r.name+'の'+d.type+'の跡に、緑が戻りつつある（世界第'+d.day+'日の災害から回復）',wt,null,null,{description:'災害で傷ついた土地の自然回復',targetIds:[]})}
  }
 }
@@ -1805,11 +1812,11 @@ function dailyEcosystem(p,wt){
    if(dc.id==='sora-01'&&dc.lastFleeMemDay!==p.day){dc.lastFleeMemDay=p.day;addMemory(dc,'危険から逃れた：'+reg.name+'の'+dtype,wt)}
   });
   if(!world.disasters)world.disasters=[];
-  world.disasters.push({id:disId,type:dtype,day:p.day,region:ri2,terrain:reg.terrain,cause:'惑星の自然変動（地形：'+reg.terrain+'）',intensity:Math.round(inten*100)/100,affected:affected,envChange:envChange,recovery:{stage:0,vegAtHit:Math.round(reg.vegetation)}});
+  world.disasters.push({id:disId,type:dtype,day:p.day,region:ri2,terrain:reg.terrain,cause:'惑星の自然変動（地形：'+reg.terrain+'）',intensity:Math.round(inten*100)/100,affected:affected,envChange:envChange,envBefore:{veg:envB.veg,water:envB.water,food:envB.food},envAfter:{veg:Math.round(reg.vegetation),water:Math.round(reg.waterLevel),food:Math.round(reg.food||0)},recovery:{stage:0,vegAtHit:Math.round(reg.vegetation)}});
   /* 集落への被害（6-C）：その地域の集落は備蓄を失う。放棄に至るかは既存の食料不足の仕組みが決める */
   var hitSts=world.settlements.filter(function(s){return s.region===ri2});
   if(hitSts.length){var drec2=world.disasters[world.disasters.length-1];drec2.settlements=[];
-   hitSts.forEach(function(s){civEnsure(s);var loss=Math.min(Math.round(s.foodStock||0),Math.round(10*inten));if(loss>0){s.foodStock-=loss;drec2.settlements.push({name:s.name,foodLoss:loss});world.newsExtra.push({wt:wt,text:'災害の被害：'+s.name+'の備蓄食料が失われた（−'+loss+'）'});while(world.newsExtra.length>20)world.newsExtra.shift()}})}
+   hitSts.forEach(function(s){civEnsure(s);var loss=Math.min(Math.round(s.foodStock||0),Math.round(10*inten));if(loss>0){s.foodStock-=loss;drec2.settlements.push({name:s.name,region:s.region,foodLoss:loss});world.newsExtra.push({wt:wt,text:'災害の被害：'+s.name+'の備蓄食料が失われた（−'+loss+'）'});while(world.newsExtra.length>20)world.newsExtra.shift()}})}
   var dsum=resList.length?('（その場にいた'+resList.length+'体：無傷'+nSafe+'・軽傷'+nLight+'・重傷'+nHeavy+(nDead?('・死亡'+nDead):'')+'）'):'';
   add('disaster',reg.name+'で'+dtype+'が発生した'+dsum,wt,null,null,{description:'惑星の自然変動（地形：'+reg.terrain+'）',targetIds:affected.map(function(a){return a.id})});
  }
@@ -2049,8 +2056,9 @@ function line(parent,text,cls){var d=document.createElement('div');d.textContent
 function drawClock(){
  PERF.fps=PERF.frames;PERF.frames=0;
  if(world&&world.seed&&(world.visualQuality||'auto')==='auto'&&!world.liteMode){
-  if(PERF.ms>24){PERF.slow++;PERF.fast=0;if(PERF.slow>=5&&AUTO_TIER!=='lite'){AUTO_TIER='lite';PERF.slow=0}}
-  else if(PERF.ms<9&&PERF.ms>0){PERF.fast++;PERF.slow=0;if(PERF.fast>=20&&AUTO_TIER==='lite'){AUTO_TIER='standard';PERF.fast=0}}
+  var _load=Math.max(PERF.ms,PERF.cvms); /* DOM再構築とキャンバス描画の重い方で判断する（旧Safariではキャンバス側が重い場合がある） */
+  if(_load>24){PERF.slow++;PERF.fast=0;if(PERF.slow>=5&&AUTO_TIER!=='lite'){AUTO_TIER='lite';PERF.slow=0}}
+  else if(_load<9&&_load>0){PERF.fast++;PERF.slow=0;if(PERF.fast>=20&&AUTO_TIER==='lite'){AUTO_TIER='standard';PERF.fast=0}}
   else{PERF.slow=0;PERF.fast=0}
  }
  var p=parts(elapsedNow()),h=p.h/world.seed.calendar.hours;
@@ -2607,7 +2615,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2621,6 +2629,82 @@ var TH_LAST={};
 function thSet(id,txt){var el=$('thSt-'+id);if(el&&TH_LAST[id]!==txt){TH_LAST[id]=txt;el.textContent=txt}}
 /* OBSERVER JOURNAL：年代記の実記録を日ごとに束ね、重要度（impTier）の高い順に最大3件＋残件数で示す。文章は作らない */
 var JOURNAL_SIG='';
+/* WORLD MYSTERY：答えを先に決めない。世界の実記録（絶滅・発見・遺跡調査・地形記録）からたどれる謎と手がかりだけを、その場で組み立てる（保存データは増やさない） */
+function mysteriesOf(){
+ var out=[];
+ (world.evolution&&world.evolution.extinct||[]).forEach(function(x){
+  var dead=world.life.filter(function(c){return c.species===x.species&&c.alive===false});
+  var lastD=0;dead.forEach(function(c){if(isNum(c.deathDay)&&c.deathDay>lastD)lastD=c.deathDay});
+  var nearDis=(world.disasters||[]).filter(function(d){return Math.abs(d.day-x.day)<=30}).length;
+  var legN=0;(world.settlements||[]).forEach(function(st){(st.legends||[]).forEach(function(L){if(L.srcText&&L.srcText.indexOf(x.species)>=0)legN++})});
+  var clues=[];
+  if(dead.length)clues.push('記録のある個体 '+dead.length+'体'+(lastD?'（最後の記録は世界第'+lastD+'日）':''));
+  if(nearDis)clues.push('絶滅と同じ頃（前後30日）の災害 '+nearDis+'件 ― 重なりであって、原因と決まったわけではない');
+  if(legN)clues.push('この種を伝える伝説 '+legN+'件');
+  out.push({title:x.species+' はなぜ姿を消したのか',day:x.day,clues:clues,note:'記録にあるのは「生存する個体がいなくなった」ことだけ。なぜ減ったのかは、まだ誰にも分からない。'})});
+ var und=world.regions.filter(function(r){return !r.discovered});
+ if(und.length){var clues2=['発見済みの土地 '+(world.regions.length-und.length)+' / 全 '+world.regions.length+' 地域'];
+  var foundRec=world.regions.filter(function(r){return r.discovered&&r.foundBy});
+  if(foundRec.length){var lastF=foundRec[foundRec.length-1];var fc=findLife(lastF.foundBy);clues2.push('最近の発見：'+lastF.name+'（'+(fc?fc.name:'記録なし')+'／世界第'+(lastF.foundDay||0)+'日）')}
+  out.push({title:'まだ誰も足を踏み入れたことのない土地がある',day:null,clues:clues2,note:'未発見の土地が '+und.length+' か所あることだけが分かる。名前も地形も、世界の中では誰も知らない。'})}
+ var ruinN=0;
+ world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(!pt.ruins||!pt.found||ruinN>=3)return;ruinN++;
+  var ru=pt.ruins,clues3=[];
+  if(isNum(ru.study))clues3.push('調査の進み具合 '+Math.round(ru.study)+'%');
+  if(ru.lore&&ru.lore.length)clues3.push('読み解かれた記録 '+ru.lore.length+'件');
+  if(ru.deciphered&&ru.deciphered.length)clues3.push('解読された文字 '+ru.deciphered.length+'件');
+  if(ru.artifacts&&ru.artifacts.length)clues3.push('見つかった遺物 '+ru.artifacts.length+'件');
+  if(ru.fromSettlement)out.push({title:ru.name+' はなぜ放棄されたのか',day:ru.abandonedDay||null,clues:clues3,note:'集落があった場所。残された記録から読み取れる分だけが手がかりで、理由の決めつけはしない。'});
+  else out.push({title:ru.name+' を作ったのは誰か',day:null,clues:clues3,note:'作った者の記録は、世界のどこにも残っていない。'})})});
+ var th=world.terrainHistory||[],gapN=0;
+ for(var ti=1;ti<th.length&&gapN<2;ti++){var a=th[ti-1],b=th[ti];if(!a.regs||!b.regs)continue;
+  for(var ri2=0;ri2<b.regs.length&&gapN<2;ri2++){var ra=a.regs[ri2],rb=b.regs[ri2];if(!ra||!rb)continue;
+   if(Math.abs((rb[0]||0)-(ra[0]||0))<20&&Math.abs((rb[2]||0)-(ra[2]||0))<25)continue;
+   if((world.disasters||[]).some(function(d){return d.region===ri2&&d.day>=a.day&&d.day<=b.day}))continue;
+   if(!world.regions[ri2]||!world.regions[ri2].discovered)continue;
+   out.push({title:world.regions[ri2].name+' の環境が大きく変わった記録がある',day:b.day,clues:['世界第'+a.day+'日 → 第'+b.day+'日の記録で 植生 '+(ra[0]||0)+' → '+(rb[0]||0)+' ／ 食料 '+(ra[2]||0)+' → '+(rb[2]||0),'その間の災害記録はない'],note:'変化そのものは記録されている。けれど原因は記録されておらず、今の記録からは分からない。'});
+   gapN++}}
+ return out}
+var MYSTERY_SIG='';
+function drawMysteries(){
+ var el=$('mysteryBody');if(!el)return;
+ var ms=mysteriesOf();
+ var sig=ms.map(function(m){return m.title+'|'+m.clues.length}).join(';');
+ if(sig===MYSTERY_SIG&&el.innerHTML)return;MYSTERY_SIG=sig;
+ el.innerHTML='';
+ if(!ms.length){line(el,'いま記録から読み取れる謎はありません。世界に出来事が積み重なると、ここに残ります。','dim');return}
+ ms.forEach(function(m){
+  var marks='',n=Math.min(5,m.clues.length);for(var i=0;i<5;i++)marks+=(i<n?'■':'□');
+  line(el,'？ '+m.title+(m.day?'（世界第'+m.day+'日の記録）':''));
+  line(el,'手がかり '+marks+' '+m.clues.length+'件','dim');
+  m.clues.forEach(function(c){line(el,'・'+c,'dim')});
+  line(el,m.note,'dim')});
+}
+/* DISASTER RECORD：災害ごとの環境変化・回復段階・集落への影響を、既存の災害記録から同じ画面でたどる（無い項目は記録なし。起きていない影響は作らない） */
+var DISASTER_SIG='';
+function drawDisasterRecords(){
+ var el=$('disasterBody');if(!el)return;
+ var ds=(world.disasters||[]).slice(-8).reverse();
+ var sig=ds.map(function(d){return d.id+':'+(d.recovery?d.recovery.stage:0)+':'+(d.buildings?d.buildings.length:0)}).join(';');
+ if(sig===DISASTER_SIG&&el.innerHTML)return;DISASTER_SIG=sig;
+ el.innerHTML='';
+ if(!ds.length){line(el,'構造化された災害記録はまだありません。','dim');
+  if(isNum(world.lastDisasterDay)&&world.lastDisasterDay>=0)line(el,'記録の形式が整う前の災害：世界第'+world.lastDisasterDay+'日'+(world.lastDisasterType?' '+world.lastDisasterType:'')+'（詳細は記録なし）','dim');
+  return}
+ ds.forEach(function(d){
+  var r=world.regions[d.region];
+  line(el,'世界第'+d.day+'日 '+d.type+' ― '+(r?r.name:'地域'+d.region)+'（強さ '+d.intensity+'）');
+  if(d.envChange)line(el,'環境の変化：植生 '+(d.envChange.veg>=0?'+':'')+d.envChange.veg+' ／ 水 '+(d.envChange.water>=0?'+':'')+d.envChange.water+' ／ 食料 '+(d.envChange.food>=0?'+':'')+d.envChange.food,'dim');
+  else line(el,'環境の変化：記録なし','dim');
+  if(d.envBefore&&d.envAfter)line(el,'被災前 → 被災後：植生 '+d.envBefore.veg+' → '+d.envAfter.veg+' ／ 水 '+d.envBefore.water+' → '+d.envAfter.water+' ／ 食料 '+d.envBefore.food+' → '+d.envAfter.food,'dim');
+  if(d.recovery){var rs=d.recovery.stage>=2?'回復した（世界第'+(d.recovery.stage2Day||'?')+'日に記録）':d.recovery.stage===1?'回復の途中（世界第'+(d.recovery.stage1Day||'?')+'日に一段階進んだ）':'傷ついたまま';
+   line(el,'回復：'+rs+(isNum(d.recovery.foodNow)?' ／ 回復時点の食料 '+d.recovery.foodNow:''),'dim')}
+  if(d.affected&&d.affected.length){var sevC={};d.affected.forEach(function(a){sevC[a.sev]=(sevC[a.sev]||0)+1});line(el,'被災した生命：'+d.affected.length+'体（'+Object.keys(sevC).map(function(k){return k+' '+sevC[k]}).join('・')+'）','dim')}
+  if(d.settlements&&d.settlements.length)d.settlements.forEach(function(s){if(s.foodLoss)line(el,'集落への影響：'+s.name+' の備蓄食料 −'+s.foodLoss,'warn')});
+  if(d.buildings&&d.buildings.length)d.buildings.forEach(function(b){line(el,'建物：'+b.settlement+'の'+b.building+' ― '+b.result+(b.repairedDay?'（世界第'+b.repairedDay+'日に復興）':''),'dim')});
+  world.regions.forEach(function(r2){(r2.points||[]).forEach(function(pt){if(pt.ruins&&pt.ruins.disasterRef===d.id)line(el,'この災害のあと、'+pt.ruins.name+' が残された（関連の可能性として記録。原因と決まったわけではない）','warn')})});
+ });
+}
 function drawJournal(){
  var el=$('journalBody');if(!el||!world||!world.chronicle||!world.seed||!world.seed.calendar)return;
  var p=parts(elapsedNow()),sig=world.chronicle.length+':'+p.day;
@@ -2723,6 +2807,14 @@ function drawLife(){
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
  line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
  var ct0=climateText(cr);if(ct0)line(d,ct0);
+ /* OI-C：つながり（実データのみ。巣が無ければ「まだない」と正直に書く） */
+ line(d,'― つながり ―');
+ var hbT=world.living&&world.living.habitats&&world.living.habitats[cr.id];
+ if(hbT&&isNum(hbT.nest)&&hbT.nest>=0&&world.regions[hbT.nest])line(d,'巣：'+world.regions[hbT.nest].name+'（生活痕跡 '+hbT.traces+'）');else line(d,'巣：まだない','dim');
+ var stT=settlementOf(cr);
+ if(stT){line(d,'住みか：'+stT.name+'（'+world.regions[stT.region].name+'）');
+  if(stT.placeKnow&&stT.placeKnow.length){var pkT=stT.placeKnow.filter(function(k){return k.kind==='water'||k.kind==='food'});
+   if(pkT.length)line(d,'集落の知る場所：'+pkT.slice(0,6).map(function(k){return world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'（'+k.by+'の発見／世界第'+k.day+'日'+(k.gens?'／'+k.gens+'世代に継承':'')+'）'}).join(' ／ '),'dim')}}
  line(d,geneText(cr),'dim');
  var ij0=injuryText(cr);if(ij0)line(d,ij0,'warn');
  var av0=avoidText(cr);if(av0)line(d,av0,'dim');
@@ -3423,7 +3515,7 @@ function driftTrait(cr,key,amt){
 function stageLabel4(cr){if(cr.ageDays<100)return '幼少期';if(cr.ageDays<400)return '成長期';if(cr.ageDays<900)return '成熟期';return '老年期'}
 function descendantsOf(cr){var out=[],seen={},front=[{c:cr,d:0}];seen[cr.id]=1;while(front.length){var cur=front.shift();if(cur.d>=6)continue;for(var i=0;i<world.life.length;i++){var k=world.life[i];if(seen[k.id])continue;if(k.parents&&k.parents.indexOf(cur.c.id)>=0){seen[k.id]=1;out.push({c:k,d:cur.d+1});front.push({c:k,d:cur.d+1})}}}return out}
 /* --- HIGH RESOLUTION ENGINE：描画品質と性能計測（表示専用・世界データには触れない） --- */
-var AUTO_TIER='standard',PERF={ms:0,fps:0,frames:0,slow:0,fast:0};
+var AUTO_TIER='standard',PERF={ms:0,cvms:0,fps:0,frames:0,slow:0,fast:0};
 function vq(){if(!world)return 'standard';if(world.liteMode)return 'lite';var q=world.visualQuality||'auto';if(q==='lite')return 'lite';if(q==='high')return 'high';if(q==='auto')return AUTO_TIER;return 'standard'}
 /* 描画品質の表示名（VISUAL REVOLUTION PHASE B）：内部の段階は変えず、表示だけを仕様の名前に統一する */
 function vqName(q){return q==='lite'?'LOW':q==='high'?'HIGH':q==='auto'?'AUTO':'STANDARD'}
@@ -4187,6 +4279,35 @@ function drawActionTargets(ctx){
  if(OBS_FOCUS==='social'){var sn2=0;for(var si2=0;si2<world.life.length&&sn2<12;si2++){var sc2=world.life[si2];if(sc2.alive===false||sc2.state!=='交流中'||sc2.id===cr.id||!pxPos[sc2.id])continue;var bb2=null,bs2=44;for(var oi2 in sc2.relations){var ot2=findLife(oi2);if(!ot2)continue;var ov2=Math.max(sc2.relations[oi2]||0,(ot2.relations&&ot2.relations[sc2.id])||0);if(ov2>bs2){bs2=ov2;bb2=ot2}}
   if(bb2&&bb2.alive!==false&&bb2.region===sc2.region&&pxPos[bb2.id]){dottedLine(ctx,pxPos[sc2.id].x,elevAdjY(pxPos[sc2.id].x,pxPos[sc2.id].y),pxPos[bb2.id].x,elevAdjY(pxPos[bb2.id].x,pxPos[bb2.id].y),'rgba(244,114,182,0.55)');sn2++}}}
 }
+/* OBJECT INTERACTION OI-A/B：選択個体と「生活の拠点」の結びつき（巣・住居・集落の知る水場と実りの土地）。実データがある分だけ、地域単位で結ぶ。個別の木や水飲み場は存在しないので作らない */
+function placeLinksOf(cr){
+ var out=[];
+ if(!cr||cr.alive===false)return out;
+ var hb=world.living&&world.living.habitats&&world.living.habitats[cr.id];
+ if(hb&&isNum(hb.nest)&&hb.nest>=0&&world.regions[hb.nest])out.push({ri:hb.nest,kind:'nest'});
+ var st=settlementOf(cr);
+ if(st&&world.regions[st.region])out.push({ri:st.region,kind:'home'});
+ if(st&&st.placeKnow){var wn=0,fn=0;
+  for(var i=0;i<st.placeKnow.length;i++){var k=st.placeKnow[i];if(!world.regions[k.region]||!world.regions[k.region].discovered)continue;
+   if(k.kind==='water'&&wn<3){out.push({ri:k.region,kind:'water'});wn++}
+   else if(k.kind==='food'&&fn<3){out.push({ri:k.region,kind:'food'});fn++}}}
+ return out}
+var PLACE_COL={nest:'rgba(251,191,36,0.7)',home:'rgba(248,250,252,0.5)',water:'rgba(56,189,248,0.7)',food:'rgba(163,230,53,0.7)'};
+function placeMark(ctx,x,y,kind){
+ if(kind==='nest'){ctx.fillStyle='#fbbf24';ctx.fillRect(x,y-1,1,1);ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y+1,1,1)}
+ else if(kind==='home'){ctx.strokeStyle='#f8fafc';ctx.strokeRect(x-2.5,y-2.5,5,5)}
+ else if(kind==='water'){ctx.fillStyle='#38bdf8';ctx.fillRect(x,y-2,1,2);ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y+1,1,1)}
+ else{ctx.fillStyle='#a3e635';ctx.fillRect(x-1,y-1,3,3)}}
+function drawPlaceLinks(ctx){
+ var cr=focusCreature();if(!cr)return;var pos=pxPos[cr.id];if(!pos)return;var sy=elevAdjY(pos.x,pos.y);
+ placeLinksOf(cr).forEach(function(L){var dc=pxRegionCenter(L.ri),dy2=elevAdjY(dc.x,dc.y);
+  if(L.ri!==cr.region)dottedLine(ctx,pos.x,sy,dc.x,dy2,PLACE_COL[L.kind]);
+  placeMark(ctx,dc.x,dy2,L.kind)})}
+function drawPlaceLinksMap(ctx,cr){
+ var mp=mapLifePos(cr);
+ placeLinksOf(cr).forEach(function(L){var r=world.regions[L.ri];var tx=r.x*12+5,ty=r.y*20+9;
+  if(L.ri!==cr.region)dottedLine(ctx,mp.x,mp.y,tx,ty,PLACE_COL[L.kind]);
+  placeMark(ctx,tx,ty,L.kind)})}
 /* FULLSCREEN FS-1：MAPカメラ（セッション限定・世界データには触れない） */
 var MAP_CAM={cx:144,cy:96,z:1,fill:false,follow:null};
 var MAP_VIEW=null,MAP_SEL_LIFE=null,MAP_TRAIL_MODE='today';
@@ -4266,6 +4387,7 @@ function drawMapPx(){
    for(var ti=1;ti<seq.length;ti++)dottedLine(ctx,seq[ti-1].x,seq[ti-1].y,seq[ti].x,seq[ti].y,'rgba(45,212,191,0.55)');
    ctx.fillStyle='rgba(45,212,191,0.9)';seq.forEach(function(p){ctx.fillRect(p.x-1,p.y-1,2,2)});
   }}
+ if(effSel){var mc9=findLife(effSel);if(mc9&&mc9.alive!==false)drawPlaceLinksMap(ctx,mc9)} /* OI-A/B：選択個体の拠点リンク（MAP） */
  drawMapModeOverlay(ctx);
  ctx.setTransform(1,0,0,1,0,0);
  ctx.strokeStyle='rgba(45,212,191,0.35)';ctx.strokeRect(0.5,0.5,v.W-1,v.H-1);
@@ -4733,7 +4855,7 @@ function civDailyV14(p,wt){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
    if(vic.status==='ok'&&vic.adapt&&world.lastDisasterType&&vic.adapt===ADAPT_JP[world.lastDisasterType]){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は'+vic.adapt+'の備えで被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();
     var drecA=null;if(world.disasters)for(var dqA=world.disasters.length-1;dqA>=0;dqA--){if(world.disasters[dqA].day===p.day&&world.disasters[dqA].region===st.region){drecA=world.disasters[dqA];break}}if(drecA){if(!drecA.buildings)drecA.buildings=[];drecA.buildings.push({settlement:st.name,building:vic.name,result:'備えで無事'})}}
-   else if(vic.status==='ok'){vic.status='damaged';st.techPoints=Math.max(0,st.techPoints-5);
+   else if(vic.status==='ok'){vic.status='damaged';vic.damagedDay=p.day;vic.damagedByDis='dis-'+p.day+'-'+st.region;st.techPoints=Math.max(0,st.techPoints-5);
     var dev=null;for(var q9=world.chronicle.length-1;q9>=0;q9--){var ce9=world.chronicle[q9];if(ce9.type==='disaster'&&isNum(ce9.wt)&&parts(ce9.wt).day===p.day){dev=ce9.id;break}}
      add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt,null,null,{description:(world.lastDisasterType||'災害')+'による被害',causeEventIds:dev?[dev]:[]});
      var drecB=null;if(world.disasters)for(var dqB=world.disasters.length-1;dqB>=0;dqB--){if(world.disasters[dqB].day===p.day&&world.disasters[dqB].region===st.region){drecB=world.disasters[dqB];break}}if(drecB){if(!drecB.buildings)drecB.buildings=[];drecB.buildings.push({settlement:st.name,building:vic.name,result:'被害'})}}
@@ -4747,6 +4869,7 @@ function civDailyV14(p,wt){
   var dmg=null;for(j=0;j<st.buildings.length;j++)if(st.buildings[j].status==='damaged')dmg=st.buildings[j];
   if(dmg&&st.materials>=8&&st.foodStock>20&&Math.random()<0.4){
    st.materials-=8;dmg.status='ok';dmg.repairedDay=p.day;st.recoveries++;
+   if(dmg.damagedByDis&&world.disasters)for(var dqR=world.disasters.length-1;dqR>=0;dqR--){if(world.disasters[dqR].id===dmg.damagedByDis){var dbl=world.disasters[dqR].buildings||[];for(var dbi=0;dbi<dbl.length;dbi++)if(dbl[dbi].building===dmg.name&&dbl[dbi].result==='被害')dbl[dbi].repairedDay=p.day;break}}
    st.culture.song=st.culture.song+'・復興の歌';
    add('culture',st.name+'の'+dmg.name+'が復興した。新しい文化「復興の歌」が生まれた',wt);
   }
@@ -5714,6 +5837,13 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   if(vq()!=='lite'&&fh>=4){var segW=(h%2===0)?5:3,segX=0,segI=0;while(segX<10){var swd=Math.min(segW,10-segX),sadj=((idHash(tx+'sg'+segI+'_'+ty)%3)-1);if(segI%2===1){ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(tx*10+segX,fy,swd,fh)}if(sadj!==0){ctx.fillStyle=pxSideColor(terr,df>=1.4?2:1);if(sadj>0)ctx.fillRect(tx*10+segX,fy+fh,swd,1);else{ctx.fillStyle='#020617';ctx.fillRect(tx*10+segX,fy+fh-1,swd,1)}}segX+=segW;segI++}}
   ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx*10,fy,10,1);if(fh>=4){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx*10,fy+Math.floor(fh/2),10,Math.ceil(fh/2))}if(df>=1.4){ctx.fillStyle='rgba(0,0,0,0.30)';for(var sf=2;sf<fh-1;sf+=3)ctx.fillRect(tx*10,fy+sf,10,1);if(vq()!=='lite'&&fh>=6&&h%3===0){ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(tx*10-1,fy+Math.floor(fh/2)-1,12,1);ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(tx*10-1,fy+Math.floor(fh/2),12,1)}if(vq()!=='lite'&&fh>=5){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(tx*10+2+(h%5),fy+1,1,fh-2);ctx.fillRect(tx*10+6-(h%3),fy+2,1,Math.max(1,fh-4))}}else if(vq()!=='lite'&&fh>=3){ctx.fillStyle='rgba(255,255,255,0.10)';for(var dr=1;dr<fh-1;dr+=2)ctx.fillRect(tx*10+((dr*3+(h%4))%7),fy+dr,3,1);ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(tx*10+2+(h%4),fy+1,1,fh-2);if(fh>=5)ctx.fillRect(tx*10+6-(h%3),fy+1,1,fh-2)}
   if((terr==='草原'||terr==='森林')&&df>=0.8){ctx.fillStyle=pal[1];ctx.fillRect(tx*10,fy-1,10,2);ctx.fillStyle=pal[0];ctx.fillRect(tx*10+((h%3)),fy-1,3,1)}}
+  if(TERRTEST_ON&&fh>=3){ /* テスト場専用：崖の南面の光と影・地層を強める（本番の惑星には未適用 ― 並べた画像で判断するまで触らない） */
+   var rockF=(terr==='山脈'||terr==='雪原'||terr==='火山'||terr==='洞窟');
+   var bands=rockF?['#8a8178','#6b6259','#4c453f','#332e2a']:['#7c4a16','#5f380f','#472a0b'];
+   for(var byy=0;byy<fh;byy+=3){var bi=Math.floor((fy+byy)/3)+(h%2);ctx.fillStyle=bands[Math.abs(bi)%bands.length];ctx.fillRect(tx*10,fy+byy,10,Math.min(3,fh-byy));ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(tx*10,fy+byy,10,1)}
+   ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(tx*10,fy,10,1);
+   ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(tx*10,fy+fh-Math.ceil(fh/3),10,Math.ceil(fh/3));
+   ctx.fillStyle='rgba(0,0,0,0.40)';ctx.fillRect(tx*10,fy+1,1,fh-1);ctx.fillRect(tx*10+9,fy+1,1,fh-1)}
   if(eE<e-0.22){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(tx*10+9,ty*10-e*PX_HSTEP,1,10)}
   ctx.save();ctx.translate(0,-e*PX_HSTEP);
   ctx.fillStyle=(h%5===0)?pal[1]:pal[0];ctx.fillRect(tx*10,ty*10,10,10);
@@ -5803,6 +5933,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  else if(wx==='霧'){ctx.fillStyle='rgba(226,232,240,0.14)';ctx.fillRect(0,(pxFrame*2)%150,240,18);ctx.fillRect(0,(pxFrame*2+70)%150,240,14)}
  else if(wx==='強風'){ctx.fillStyle='rgba(255,255,255,0.35)';for(i=0;i<10;i++)ctx.fillRect((i*53+pxFrame*21)%240,(i*31)%150,7,1)} /* 草木・風の流れ */
  drawActionTargets(ctx); /* SMART LIFE Slice 3：注目個体の行動対象（最前面の観測オーバーレイ） */
+ drawPlaceLinks(ctx); /* OI-A/B：巣・住居・集落の知る場所 */
 }
 function drawPxInfo(p,wx,phase){
  var ev=$('pxEvent');
@@ -6224,8 +6355,8 @@ var tsv=$('townStage');if(tsv)initTownCam();
   world.life.forEach(function(cr){if(cr.alive===false)return;var pos=pxPos[cr.id];if(!pos)return;var dx=pos.x-mx,dy=(pos.y-heightAt(Math.max(0,Math.min(23,Math.floor(pos.x/10))),Math.max(0,Math.min(14,Math.floor(pos.y/10))))*PX_HSTEP)-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=cr}});
   if(best&&bd<900){selectedLife=best.id;drawPxWorld();drawLife();msg(best.name+'を選択しました')}
  };
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)})}},800);
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx()},400);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){var _ct1=performance.now();drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)});var _cd1=performance.now()-_ct1;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd1*0.3):_cd1}},800);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var _ct0=performance.now();var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx();var _cd=performance.now()-_ct0;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd*0.3):_cd},400);
  
  var dbk=$('deepBack');if(dbk)dbk.onclick=function(){deepBack()};
  var dcl=$('deepClose');if(dcl)dcl.onclick=function(){closeDeep()};
