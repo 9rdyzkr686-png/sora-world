@@ -2986,6 +2986,14 @@ function repayDaily(p,wt){world.life.forEach(function(c){if(c.alive===false||!c.
 function homecomingDaily(p,wt){world.life.forEach(function(c){if(c.alive===false||c.homecoming||c.transit||isSoraCr(c))return;if(stageOf(c)!=='老体')return;if(!isNum(c.bornRegion)||c.bornRegion===c.region)return;if(Math.random()>=0.25)return;var br=world.regions[c.bornRegion];if(!br||!br.discovered)return;c.homecoming=true;var td=Math.max(2,Math.round(3+Math.abs(br.x-world.regions[c.region].x)*0.4));c.transit={to:c.bornRegion,from:c.region,daysLeft:td,total:td,kind:'homecoming'};lifeEvent(c,'journey',3,'最後の帰郷：生まれた'+br.name+'へ',p.day,[]);logLife(c,'生まれた場所へ帰る旅に出た',wt);add('journey',c.name+'は年老いて、生まれた'+br.name+'へ帰る旅に出た',wt,c.id)})}
 /* 第2期B-3 記念日：集落が災いを生き延びた日は、毎年（360日周期）住民が広場に集まる */
 function memorialDaily(p,wt){(world.settlements||[]).forEach(function(st){if(!st.buildings||!st.buildings.length)return;var ds=world.disasters||[];for(var i=0;i<ds.length;i++){var d=ds[i];if(d.region!==st.region)continue;if(p.day>d.day&&(p.day-d.day)%360===0){var yrs=(p.day-d.day)/360;var n=0;world.life.forEach(function(c){if(c.alive!==false&&c.region===st.region){c.memorialDay=p.day;n++}});st.lastMemorialDay=p.day;st.lastMemorial={text:d.type+'から'+yrs+'年'};if(n>=2)add('culture',st.name+'では、'+d.type+'から'+yrs+'年を生き延びた記念の日。住民が広場に集まった',wt,st.region,null,null);break}}})}
+/* EMERGENT INVENTION：生活上の問題（記録された停滞・被害）から、名のある工夫が生まれ、集落に残り、実メカニクスに効く */
+function hasInvention(st,kind){return !!(st.inventions&&st.inventions.some(function(iv){return iv.kind===kind}))}
+function pickInventor(st,field){var best=null,bv=25;world.life.forEach(function(c){if(c.alive===false||c.region!==st.region||stageOf(c)==='幼体')return;var v=skillOf(c,field)+(((c.personality&&c.personality.creativity)||0)/4);if(v>bv){bv=v;best=c}});return best}
+function addInvention(st,p,wt,inv,kind,name,why){if(!st.inventions)st.inventions=[];st.inventions.push({kind:kind,name:name,by:inv.name,byId:inv.id,day:p.day,problem:why});grantSkill(inv,kind==='materials'?'tool':'arch',6);lifeEvent(inv,'discovery',3,'発明：'+name,p.day,[]);add('culture',st.name+'で'+inv.name+'が「'+name+'」を考案した（'+why+'）',wt,inv.id,null,{description:'因果：'+why+'。必要に迫られた工夫が、集落の知識になった',kind:'invention'});if(world.knowledge&&world.knowledge.length<60)world.knowledge.push({title:'発明：'+name+' ― '+st.name,source:inv.name,day:p.day})}
+function inventionDaily(st,p,wt){if(!st.inventions)st.inventions=[];
+ if(!hasInvention(st,'materials')&&st.plan&&st.plan.stallLogged){var inv1=pickInventor(st,'tool');if(inv1&&Math.random()<0.3)addInvention(st,p,wt,inv1,'materials','資材の工夫','建築が資材不足で止まった経験から')}
+ if(!hasInvention(st,'takayuka')){var ds=world.disasters||[];for(var di=ds.length-1;di>=0;di--){var d=ds[di];if(d.region===st.region&&d.type==='洪水'&&d.buildings&&d.buildings.some(function(x){return x.result==='被害'})){var inv2=pickInventor(st,'arch');if(inv2&&Math.random()<0.25)addInvention(st,p,wt,inv2,'takayuka','高床と水はけの工夫','洪水で建物が被害を受けた経験から');break}}}
+}
 function customDaily(p,wt){
  (world.settlements||[]).forEach(function(st){civEnsure(st);
   if(!st.customs)st.customs=[];if(!st.customsGone)st.customsGone=[];
@@ -5291,7 +5299,7 @@ function civDailyV14(p,wt){
   st.foodStock=clamp(Math.round((st.foodStock+prod-pop*0.9)*10)/10,0,300);
   var gather=1+(r.danger<40?1:0); /* 土地からの採取 */
   if(isNum(r.vegetation)&&r.vegetation<20)gather=0;else if(isNum(r.vegetation)&&r.vegetation<40)gather=Math.max(0,gather-1); /* CAUSAL：植生が乏しい土地からは木材が集まらない（発展→植生減→資材不足→停滞/交易、の連鎖を実データでつなぐ） */
-  st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0),0,300);
+  st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0)+(hasInvention(st,'materials')?1:0),0,300); /* 発明「資材の工夫」がある集落は採取が増える */
   st.knowledge=Math.round((st.knowledge+(civHas(st,'学習施設')?1.2:civHas(st,'研究所')?1.6:0.2)+(world.knowledge?world.knowledge.length*0.02:0))*10)/10;
   st.energy=civHas(st,'発電施設')?50+pop*2:0;
   /* SORA-01の影響：発見の共有（管理者ではなく、暮らしの中の偶然の影響） */
@@ -5304,11 +5312,13 @@ function civDailyV14(p,wt){
   farmDaily(st,p,wt,pop);
   teachDaily(st,p,wt);
   restoreDaily(st,p,wt);
+  inventionDaily(st,p,wt);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
    if(vic.status==='ok'&&vic.adapt&&world.lastDisasterType&&vic.adapt===ADAPT_JP[world.lastDisasterType]){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は'+vic.adapt+'の備えで被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();
     var drecA=null;if(world.disasters)for(var dqA=world.disasters.length-1;dqA>=0;dqA--){if(world.disasters[dqA].day===p.day&&world.disasters[dqA].region===st.region){drecA=world.disasters[dqA];break}}if(drecA){if(!drecA.buildings)drecA.buildings=[];drecA.buildings.push({settlement:st.name,building:vic.name,result:'備えで無事'})}}
+   else if(vic.status==='ok'&&world.lastDisasterType==='洪水'&&hasInvention(st,'takayuka')&&Math.random()<0.5){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は、高床と水はけの工夫で洪水の被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();var drecI=null;if(world.disasters)for(var dqI=world.disasters.length-1;dqI>=0;dqI--){if(world.disasters[dqI].day===p.day&&world.disasters[dqI].region===st.region){drecI=world.disasters[dqI];break}}if(drecI){if(!drecI.buildings)drecI.buildings=[];drecI.buildings.push({settlement:st.name,building:vic.name,result:'工夫で被害なし'})}}
    else if(vic.status==='ok'){vic.status='damaged';vic.damagedDay=p.day;vic.damagedByDis='dis-'+p.day+'-'+st.region;st.techPoints=Math.max(0,st.techPoints-5);
     var dev=null;for(var q9=world.chronicle.length-1;q9>=0;q9--){var ce9=world.chronicle[q9];if(ce9.type==='disaster'&&isNum(ce9.wt)&&parts(ce9.wt).day===p.day){dev=ce9.id;break}}
      add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt,null,null,{description:(world.lastDisasterType||'災害')+'による被害',causeEventIds:dev?[dev]:[]});
