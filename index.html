@@ -35,6 +35,16 @@ body:after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;pointer-event
 .spr.dead{color:#2f6b3c;opacity:.6}
 body.lite:after{display:none}
 body.lite *{animation:none!important}
+/* OBSERVER MODE（CLEAN WORLD PHASE B）：MAINでは世界だけを見る。ヘッダーを畳み、時計を細いHUDにし、文章パネルを隠して惑星キャンバスを広げる。データ・機能は一切変えず、見せ方だけ（body.observer クラス） */
+body.observer header{display:none}
+body.observer #clockPanel{padding:4px 9px}
+body.observer #clockPanel .big{display:inline;font-size:15px;margin-right:10px}
+body.observer #clockPanel .small{display:inline}
+body.observer #clockPanel .row{display:inline}
+body.observer #main .tabhead{display:none}
+body.observer #main .panel{display:none}
+body.observer #main .panel.pxPanel{display:block;margin-top:6px}
+body.observer .pxPanel #pxWorld{height:80vh;height:80dvh;max-height:none}
 #scenePx{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 .bigcv{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 #mapPx{width:100%;height:58vh;height:62dvh;max-height:620px;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
@@ -141,11 +151,11 @@ section.active{animation:tabin .12s steps(2)}
 <div class="small">A WORLD THAT LIVES ON.</div>
 </header>
 <div class="panel" id="warn" role="alert"></div>
-<div class="panel">
+<div class="panel" id="clockPanel">
 <div class="small">PLANET No.001 / 惑星時間</div>
 <div class="big" id="date">----</div>
 <div class="big" id="clock">--:--</div>
-<div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span></div>
+<div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button></div>
 </div>
 <div id="areaNav">
 <button data-area="world" class="on">WORLD</button><button data-area="map">MAP</button><button data-area="town">TOWN</button><button data-area="life">LIFE</button><button data-area="sora">SORA</button><button data-area="history">HISTORY</button><button data-area="system" id="gearBtn" title="SYSTEM / 設定">⚙</button>
@@ -6523,6 +6533,10 @@ function init(){
   if(world&&world.seed&&!readOnly)draw();
  }});
  /* NAV2：入口の再構成（6エリア＋歯車）。内部の data-s ボタンとセクションは不変で、エリア/チップは元のボタンの click を呼ぶだけの互換レイヤー。保存データには一切触れない */
+ /* OBSERVER MODE：観測モードの切替（設定は端末のUI設定 sora_ui_v1 にだけ保存し、世界データには触れない） */
+ var obsBtn=$('obsModeBtn');
+ function obsApply(on){if(on)document.body.classList.add('observer');else document.body.classList.remove('observer');if(obsBtn)obsBtn.textContent='観測モード：'+(on?'ON':'OFF');try{localStorage.setItem('sora_ui_v1',JSON.stringify({observer:on?1:0}))}catch(oe){}}
+ if(obsBtn){obsBtn.onclick=function(){obsApply(!document.body.classList.contains('observer'))};var uiPref={};try{uiPref=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue){}if(uiPref.observer)obsApply(true)}
  var AREAS=[{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[]},{id:'town',def:'town',subs:[]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
  var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
