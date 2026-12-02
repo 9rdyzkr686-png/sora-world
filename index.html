@@ -2553,7 +2553,7 @@ function teachDaily(st,p,wt){
  if(kids.length){kids.sort(function(a,b){return (a.ageDays||0)-(b.ageDays||0)});student=kids[0];isChild=true}
  else if(pool.length){pool.sort(function(a,b){var ga=(a.goal&&a.goal.kind==='learn'&&a.goal.field===tField)?0:1,gb=(b.goal&&b.goal.kind==='learn'&&b.goal.field===tField)?0:1;return (ga-gb)||(skillOf(a,tField)-skillOf(b,tField))});student=pool[0]}
  if(!student)return;
- st.lastTeachDay=p.day;
+ st.lastTeachDay=p.day;st.lastTeach={day:p.day,by:teacher.name,to:student.name,field:(TECH_JP[tField]||tField)};
  var before=skillOf(student,tField);
  var gain=5+Math.round(tSkill/20)+((student.personality&&student.personality.curiosity>=70)?2:0)+((student.goal&&student.goal.kind==='learn'&&student.goal.field===tField)?2:0);
  var after=grantSkill(student,tField,gain);
@@ -2967,7 +2967,7 @@ function graveDaily(p,wt){
    var kin=(c.parents||[]).indexOf(g.lifeId)>=0||(dead&&(dead.parents||[]).indexOf(c.id)>=0);
    if(rel<50&&!kin)return;
    if(!c._graveVisit)c._graveVisit={};if(c._graveVisit[g.lifeId]===p.day)return;c._graveVisit[g.lifeId]=p.day;
-   g.visits=(g.visits||0)+1;logLife(c,g.name+'の墓参りをした',wt);lifeEvent(c,'family',2,'墓参り：'+g.name,p.day,[g.lifeId])});
+   g.visits=(g.visits||0)+1;g.lastVisitDay=p.day;g.lastVisitor=c.name;logLife(c,g.name+'の墓参りをした',wt);lifeEvent(c,'family',2,'墓参り：'+g.name,p.day,[g.lifeId])});
  });
 }
 /* CUSTOMS：集落の慣習は、実際に起きた災害の積み重ねからだけ生まれる。親が子に教え、根拠になる出来事が長く途絶えると少しずつ忘れられる */
@@ -4964,9 +4964,11 @@ var MAP_MODE='NORMAL';
 function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
  (world.settlements||[]).forEach(function(st){if(st.plan){var pl=st.plan;var b=findLife(pl.builderId);var ph=['資材集め','基礎工事','柱と壁','屋根の仕上げ'][planPhaseOf(pl)]||'';out.push({r:st.region,t:'建築中：'+st.name+'で'+pl.fac+'（'+ph+'／'+Math.floor(pl.progress||0)+'%）'+(b?' ― 大工 '+b.name:''),pri:1})}
   if(st.lastStoryDay===today)out.push({r:st.region,t:'語り部：'+st.name+'の広場 ― 今日は伝説の語られる日',pri:3})});
- var farmN=0,fishN=0;
+ (world.settlements||[]).forEach(function(st){if(st.lastTeach&&st.lastTeach.day===today)out.push({r:st.region,t:'学習：'+st.lastTeach.by+'が'+st.lastTeach.to+'に'+st.lastTeach.field+'を教えた',pri:3})});
+ var gvN=0;(world.graves||[]).forEach(function(g){if(g.lastVisitDay===today&&gvN<2){out.push({r:g.region,t:'墓参り：'+g.lastVisitor+'が'+g.name+'の墓へ',pri:3});gvN++}});
+ var farmN=0,fishN=0,trN=0;
  world.life.forEach(function(c){if(c.alive===false)return;
-  if(c.transit&&isNum(c.transit.to))out.push({r:c.region,t:'遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）',pri:2});
+  if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:'遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）',pri:2});trN++}
   else if(c.state==='農作業中'&&farmN<3){out.push({r:c.region,t:'農作業中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});farmN++}
   else if(c.state==='釣り中'&&fishN<3){out.push({r:c.region,t:'釣り中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});fishN++}});
  var ds=world.disasters||[];for(var di=Math.max(0,ds.length-3);di<ds.length;di++){var d=ds[di];if(d.recovery&&d.recovery.stage<3&&today-d.day<=120)out.push({r:d.region,t:'復旧中：'+world.regions[d.region].name+'（'+d.type+'から立ち直る途中）',pri:5})}
