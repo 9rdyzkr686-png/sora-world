@@ -1733,7 +1733,7 @@ function dailyCivilization(p,wt){
  if(p.day%7===0)civCoordCheck(p,wt);
  if(p.day%7===0)knowledgeWeekly(p,wt);
  civDailyV14(p,wt);
- customDaily(p,wt);gapDaily(p,wt);memorialDaily(p,wt);
+ customDaily(p,wt);gapDaily(p,wt);memorialDaily(p,wt);ruleDaily(p,wt);
 }
 /* 場所の知識（Ver.1.7 PHASE C）：発見した場所の知識が集落に伝わり、世代を超えて残り、時に失われる */
 var KNOW_JP={water:'水場',food:'実りの土地',safe:'安全な土地'};
@@ -1823,6 +1823,7 @@ function dailyEcosystem(p,wt){
   var vDelta=r.vegetation*(1-r.vegetation/100)*vGrow*10;
   if(r.waterLevel<20)vDelta=Math.min(vDelta,0)-0.2;
   else if(r.waterLevel<40)vDelta*=0.5;
+  var ruleProt=false;(world.settlements||[]).forEach(function(s2){if(s2.region===i&&hasRule(s2,'harvest'))ruleProt=true});if(ruleProt)vDelta+=0.12; /* 採取を控える決まりのある土地では、植生が守られる */
   r.vegetation=clamp(r.vegetation+vDelta,0,100);
   var eraT=eraOf(p.day);var eDrift=(eraT.wet>0?0.008:eraT.wet<0?-0.008:0)+(eraT.temp>=3?0.004:eraT.temp<=-3?-0.004:0);
   if(eDrift)r.vegetation=clamp(r.vegetation+eDrift,0,100);
@@ -3032,6 +3033,17 @@ function inventionSpreadLoss(st,p,wt){
  var anyRes=false;world.life.forEach(function(c){if(c.alive!==false&&c.region===st.region)anyRes=true});
  if(!anyRes&&st.inventions&&st.inventions.length){st.noResDays=(st.noResDays||0)+1;if(st.noResDays>=14){st.lostInventions=(st.lostInventions||[]).concat(st.inventions);add('culture',st.name+'の工夫（'+st.inventions.map(function(x){return x.name}).join('、')+'）は、担い手がいなくなり失われた',wt);st.inventions=[];st.noResDays=0}}else if(anyRes)st.noResDays=0;
 }
+/* GOVERNANCE：集落の決まりは、記録された問題から生まれ、実効果を持ち、問題が遠のくと忘れられる */
+function hasRule(st,kind){return !!(st.rules&&st.rules.some(function(r){return r.kind===kind}))}
+function ruleDaily(p,wt){if(p.day%7!==0)return;(world.settlements||[]).forEach(function(st){if(!st.rules)st.rules=[];if(!st.buildings||!st.buildings.length)return;var coord=st.coordinator?findLife(st.coordinator.id):null;
+ var problems=[];
+ if(isNum(st.lastShortageDay)&&p.day-st.lastShortageDay<=30)problems.push({kind:'reserve',text:'食料を備蓄する',why:'食料不足を経験したため'});
+ var ds=world.disasters||[];for(var i=0;i<ds.length;i++){if(ds[i].region===st.region&&p.day-ds[i].day<=60){problems.push({kind:'evac',text:'災いに備えて避難の手順を決めておく',why:'災害を経験したため'});break}}
+ var rg=world.regions[st.region];if(rg&&isNum(rg.vegetation)&&rg.vegetation<25)problems.push({kind:'harvest',text:'森の採取を控えめにする',why:'森の植生が乏しくなったため'});
+ problems.forEach(function(pr){var ex=null;st.rules.forEach(function(r){if(r.kind===pr.kind)ex=r});if(ex)ex.lastSeen=p.day;
+  else if(coord&&coord.alive!==false&&st.rules.length<3){st.rules.push({kind:pr.kind,text:pr.text,day:p.day,by:coord.name,lastSeen:p.day});add('civilization',st.name+'で、まとめ役の'+coord.name+'のもと「'+pr.text+'」という決まりが生まれた',wt,null,null,{description:'因果：'+pr.why, kind:'rule'})}});
+ for(var ri=st.rules.length-1;ri>=0;ri--){if(p.day-(st.rules[ri].lastSeen||st.rules[ri].day)>200){add('culture',st.name+'の決まり「'+st.rules[ri].text+'」は、長い平穏のうちに忘れられていった',wt);st.rules.splice(ri,1)}}
+})}
 function customDaily(p,wt){
  (world.settlements||[]).forEach(function(st){civEnsure(st);
   if(!st.customs)st.customs=[];if(!st.customsGone)st.customsGone=[];
@@ -5337,6 +5349,7 @@ function civDailyV14(p,wt){
   st.foodStock=clamp(Math.round((st.foodStock+prod-pop*0.9)*10)/10,0,300);
   var gather=1+(r.danger<40?1:0); /* 土地からの採取 */
   if(isNum(r.vegetation)&&r.vegetation<20)gather=0;else if(isNum(r.vegetation)&&r.vegetation<40)gather=Math.max(0,gather-1); /* CAUSAL：植生が乏しい土地からは木材が集まらない（発展→植生減→資材不足→停滞/交易、の連鎖を実データでつなぐ） */
+  if(hasRule(st,'harvest'))gather=Math.ceil(gather/2); /* 決まり「採取を控えめにする」：採取は減るが森は守られる */
   st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0)+(hasInvention(st,'materials')?1:0),0,300); /* 発明「資材の工夫」がある集落は採取が増える */
   st.knowledge=Math.round((st.knowledge+(civHas(st,'学習施設')?1.2:civHas(st,'研究所')?1.6:0.2)+(world.knowledge?world.knowledge.length*0.02:0))*10)/10;
   st.energy=civHas(st,'発電施設')?50+pop*2:0;
@@ -5357,6 +5370,7 @@ function civDailyV14(p,wt){
    if(vic.status==='ok'&&vic.adapt&&world.lastDisasterType&&vic.adapt===ADAPT_JP[world.lastDisasterType]){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は'+vic.adapt+'の備えで被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();
     var drecA=null;if(world.disasters)for(var dqA=world.disasters.length-1;dqA>=0;dqA--){if(world.disasters[dqA].day===p.day&&world.disasters[dqA].region===st.region){drecA=world.disasters[dqA];break}}if(drecA){if(!drecA.buildings)drecA.buildings=[];drecA.buildings.push({settlement:st.name,building:vic.name,result:'備えで無事'})}}
    else if(vic.status==='ok'&&world.lastDisasterType==='洪水'&&hasInvention(st,'takayuka')&&Math.random()<0.5){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は、高床と水はけの工夫で洪水の被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();var drecI=null;if(world.disasters)for(var dqI=world.disasters.length-1;dqI>=0;dqI--){if(world.disasters[dqI].day===p.day&&world.disasters[dqI].region===st.region){drecI=world.disasters[dqI];break}}if(drecI){if(!drecI.buildings)drecI.buildings=[];drecI.buildings.push({settlement:st.name,building:vic.name,result:'工夫で被害なし'})}}
+   else if(vic.status==='ok'&&hasRule(st,'evac')&&Math.random()<0.3){world.newsExtra.push({wt:wt,text:st.name+'の'+vic.name+'は、避難の決まりのおかげで被害を免れた'});while(world.newsExtra.length>20)world.newsExtra.shift();var drecR=null;if(world.disasters)for(var dqR=world.disasters.length-1;dqR>=0;dqR--){if(world.disasters[dqR].day===p.day&&world.disasters[dqR].region===st.region){drecR=world.disasters[dqR];break}}if(drecR){if(!drecR.buildings)drecR.buildings=[];drecR.buildings.push({settlement:st.name,building:vic.name,result:'決まりで被害なし'})}}
    else if(vic.status==='ok'){vic.status='damaged';vic.damagedDay=p.day;vic.damagedByDis='dis-'+p.day+'-'+st.region;st.techPoints=Math.max(0,st.techPoints-5);
     var dev=null;for(var q9=world.chronicle.length-1;q9>=0;q9--){var ce9=world.chronicle[q9];if(ce9.type==='disaster'&&isNum(ce9.wt)&&parts(ce9.wt).day===p.day){dev=ce9.id;break}}
      add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt,null,null,{description:(world.lastDisasterType||'災害')+'による被害',causeEventIds:dev?[dev]:[]});
@@ -5367,6 +5381,7 @@ function civDailyV14(p,wt){
     var drecE=null;if(world.disasters)for(var dqE=world.disasters.length-1;dqE>=0;dqE--){if(world.disasters[dqE].day===p.day&&world.disasters[dqE].region===st.region){drecE=world.disasters[dqE];break}}if(drecE){if(!drecE.buildings)drecE.buildings=[];drecE.buildings.push({settlement:st.name,building:vic2.name,result:'被害'})}}} /* 6-B：地震は建物への被害が広がりやすい */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-(world.lastDisasterType==='地震'?60:30));add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
   var wrg=world.regions[st.region];if(wrg&&isNum(wrg.waterLevel)){if(wrg.waterLevel<20&&!st.dryLogged){st.dryLogged=1;add('crisis',st.name+'の水が乏しくなり、畑の実りが細っている',wt,null,null,{description:'因果：地域の水分量の低下が農業の成長を鈍らせている'})}else if(wrg.waterLevel>=40)st.dryLogged=0}
+  if(st.foodStock<=0&&hasRule(st,'reserve')&&(!isNum(st.reserveUsedDay)||p.day-st.reserveUsedDay>=10)){st.reserveUsedDay=p.day;st.foodStock+=5;add('civilization',st.name+'では、備蓄の決まりが役に立ち、蓄えておいた食料が分けられた',wt)}
   if(st.foodStock<=0&&(!isNum(st.lastShortageDay)||p.day-st.lastShortageDay>=10)){
    st.lastShortageDay=p.day;st.techPoints=Math.max(0,st.techPoints-3);
    add('culture',st.name+'が食料不足に陥った（文明の試練）',wt);
@@ -5391,6 +5406,8 @@ function drawCivV14(){
    var bl=st.buildings.map(function(b){return b.name+(b.status==='damaged'?'［被害］':'')});
    line(el,'施設：'+(bl.length?bl.join('、'):'まだなし'));
    line(el,'食料備蓄：'+Math.floor(st.foodStock)+' / 資源：'+Math.floor(st.materials)+' / 知識：'+Math.floor(st.knowledge)+' / エネルギー：'+st.energy+' / 復興：'+st.recoveries+'回');
+   if(st.rules&&st.rules.length)line(el,'集落の決まり：'+st.rules.map(function(r2){return r2.text}).join('、'));
+   if(st.inventions&&st.inventions.length)line(el,'集落の工夫：'+st.inventions.map(function(r3){return r3.name}).join('、'));
    line(el,'文化： あいさつ「'+st.culture.greeting+'」'+(st.culture.greetingAlt?' ／ 伝わったあいさつ「'+st.culture.greetingAlt+'」（'+(st.culture.greetingFrom||'')+'から）':'')+' シンボル '+st.culture.symbol+' 儀式 '+st.culture.ritual+' 歌 '+st.culture.song);
   });
   var kn=(world.knowledge||[]).length;
