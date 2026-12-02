@@ -2936,7 +2936,7 @@ function figureOf(cr){var pts=0,tags=[];
  return {cr:cr,pts:pts,tags:tags}}
 function drawFigures(){var el=$('figureBody');if(!el)return;el.innerHTML='';var fs=world.life.map(figureOf).filter(function(f){return f.pts>=40});fs.sort(function(a,b){return b.pts-a.pts});fs=fs.slice(0,10);
  if(!fs.length){line(el,'まだ歴史に残るほどの実績を持つ者はいません。日々の営みが、いつか歴史になります','dim');return}
- fs.forEach(function(f){line(el,(f.cr.alive===false?'† ':'')+f.cr.name+'（'+f.cr.species+'） ― '+f.tags.join('、'),'')})}
+ fs.forEach(function(f){var b=document.createElement('button');b.textContent=(f.cr.alive===false?'† ':'')+f.cr.name+'（'+f.cr.species+'） ― '+f.tags.join('、');b.onclick=(function(id){return function(){selectedLife=id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()}})(f.cr.id);el.appendChild(b);el.appendChild(document.createElement('br'))})}
 function drawCustoms(){var el=$('customBody');if(!el)return;el.innerHTML='';
  var any=false;
  (world.settlements||[]).forEach(function(st){
@@ -5059,6 +5059,7 @@ function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
   if(st.lastMemorialDay===today)out.push({r:st.region,t:'記念日：'+st.name+'の広場に住民が集まる（'+(st.lastMemorial?st.lastMemorial.text:'')+'）',pri:3})});
  (world.settlements||[]).forEach(function(st){if(st.lastTeach&&st.lastTeach.day===today)out.push({r:st.region,t:'学習：'+st.lastTeach.by+'が'+st.lastTeach.to+'に'+st.lastTeach.field+'を教えた',pri:3})});
  var gvN=0;(world.graves||[]).forEach(function(g){if(g.lastVisitDay===today&&gvN<2){out.push({r:g.region,t:'墓参り：'+g.lastVisitor+'が'+g.name+'の墓へ',pri:3});gvN++}});
+ var ivN=0;(world.settlements||[]).forEach(function(st){(st.inventions||[]).forEach(function(iv){if(iv.day===today&&ivN<2){out.push({r:st.region,t:'発明：'+iv.name+'（'+st.name+'・'+iv.by+(iv.from?'／'+iv.from+'から伝わった':'')+'）',pri:2});ivN++}})});
  var farmN=0,fishN=0,trN=0;
  world.life.forEach(function(c){if(c.alive===false)return;
   if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:(c.transit.kind==='trade'&&c.cargo)?('交易の旅：'+c.name+'（'+c.cargo.fromName+' → '+c.cargo.toName+'へ資材'+c.cargo.amt+'）'):('遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）'),pri:2});trN++}
