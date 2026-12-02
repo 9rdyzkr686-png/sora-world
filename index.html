@@ -1036,6 +1036,8 @@ function arriveRegion(cr,wt){
   if(dst){dst.materials=clamp(dst.materials+cg.amt,0,300);add('civilization',cr.name+'が、'+cg.fromName+'から'+dst.name+'へ資材'+cg.amt+'を届けた',wt,cr.id);lifeEvent(cr,'journey',2,'交易の到着：'+dst.name+'へ資材を届けた',parts(wt).day,[])}
   else logLife(cr,'届け先の集落はもうなかった。荷は失われた',wt);
   var homeSt=settlementOf(cr);if(homeSt&&homeSt.region!==cr.region&&!cr.transit){var td2=Math.max(1,Math.round(regionDist(cr.region,homeSt.region)/6));cr.transit={to:homeSt.region,from:cr.region,daysLeft:td2,total:td2,kind:'trade-return'}}}
+ var dstSt=null;world.settlements.forEach(function(s){if(s.region===cr.region)dstSt=s});
+ if(dstSt&&dstSt.dishes&&dstSt.dishes.length&&Math.random()<0.3){if(!cr.dishesKnown)cr.dishesKnown=[];var dl=dstSt.dishes[Math.floor(Math.random()*dstSt.dishes.length)];if(cr.dishesKnown.indexOf(dl.name)<0){cr.dishesKnown.push(dl.name);logLife(cr,dstSt.name+'の料理「'+dl.name+'」を覚えた',wt)}}
  /* GRAVES：この土地に眠る、知らない誰かの古い墓を見つけることがある（自分の生まれる前に亡くなった者の墓だけ） */
  if(world.graves){for(var gi9=0;gi9<world.graves.length;gi9++){var gv9=world.graves[gi9];if(gv9.region!==cr.region||gv9.lifeId===cr.id)continue;if(cr.bornDay&&gv9.day>cr.bornDay)continue;if(cr.relations&&cr.relations[gv9.lifeId])continue;if(gv9.foundBy&&gv9.foundBy[cr.id])continue;if(Math.random()<0.3){if(!gv9.foundBy)gv9.foundBy={};gv9.foundBy[cr.id]=parts(wt).day;lifeEvent(cr,'discovery',2,'古い墓を見つけた：'+gv9.name,parts(wt).day,[gv9.lifeId]);logLife(cr,reg.name+'で、知らない誰かの古い墓を見つけた（'+gv9.name+'）',wt)}break}}
  var pdT=parts(wt).day,ltT=cr.trail[cr.trail.length-1];
@@ -2581,7 +2583,7 @@ function teachDaily(st,p,wt){
  if(!student.mentor||student.mentor.id!==teacher.id||student.mentor.field!==tField)student.mentor={id:teacher.id,field:tField,count:1};
  else student.mentor.count++;
  if(isChild&&before===0)add('inheritance',teacher.name+'が子'+student.name+'に'+TECH_JP[tField]+'を教え始めた',wt,teacher.id);
- if(isChild&&(!student.callTeachDay||p.day-student.callTeachDay>=10)){student.callTeachDay=p.day;for(var ci2=0;ci2<CALL_SLOTS.length;ci2++)learnCall(student,st,CALL_SLOTS[ci2][0]);callRecord(st,{day:p.day,kind:'teach',slot:'all',w:'',by:teacher.name,byId:teacher.id,heard:[student.name]});if(st.customs&&st.customs.length)student.customsKnown=st.customs.map(function(cu9){return cu9.text});if(teacher.callVar){for(var vk2 in teacher.callVar){if(student.callKnow&&student.callKnow[vk2]){student.callKnow[vk2]={w:teacher.callVar[vk2],ver:student.callKnow[vk2].ver};if(!student.callVar)student.callVar={};student.callVar[vk2]=teacher.callVar[vk2]}}}} /* 方言は親から子へ受け継がれる */ /* LANG＋CUSTOMS：親は子に、呼びかけと集落の慣習を受け継ぐ */
+ if(isChild&&(!student.callTeachDay||p.day-student.callTeachDay>=10)){student.callTeachDay=p.day;for(var ci2=0;ci2<CALL_SLOTS.length;ci2++)learnCall(student,st,CALL_SLOTS[ci2][0]);callRecord(st,{day:p.day,kind:'teach',slot:'all',w:'',by:teacher.name,byId:teacher.id,heard:[student.name]});if(st.customs&&st.customs.length)student.customsKnown=st.customs.map(function(cu9){return cu9.text});if(teacher.callVar){for(var vk2 in teacher.callVar){if(student.callKnow&&student.callKnow[vk2]){student.callKnow[vk2]={w:teacher.callVar[vk2],ver:student.callKnow[vk2].ver};if(!student.callVar)student.callVar={};student.callVar[vk2]=teacher.callVar[vk2]}}}if(st.dishes&&st.dishes.length){if(!student.dishesKnown)student.dishesKnown=[];st.dishes.forEach(function(d2){if(student.dishesKnown.indexOf(d2.name)<0)student.dishesKnown.push(d2.name)})}} /* 方言は親から子へ受け継がれる */ /* LANG＋CUSTOMS：親は子に、呼びかけと集落の慣習を受け継ぐ */
  if(student.mentor.count===3){add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);lifeEvent(student,'teach',3,teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',p.day,[teacher.id]);lifeEvent(teacher,'teach',3,'弟子を取った：'+student.name+'（'+TECH_JP[tField]+'）',p.day,[student.id])}
  if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt);lifeEvent(student,'skill',3,TECH_JP[tField]+'を受け継ぎ、一人前となった',p.day,[teacher.id])}
  if(st.lostTech&&st.lostTech[tField]&&after>=40){delete st.lostTech[tField];add('inheritance','途絶えていた'+TECH_JP[tField]+'が、'+student.name+'によって'+st.name+'に受け継がれ直した',wt,student.id)}
@@ -3044,6 +3046,15 @@ function ruleDaily(p,wt){if(p.day%7!==0)return;(world.settlements||[]).forEach(f
   else if(coord&&coord.alive!==false&&st.rules.length<3){st.rules.push({kind:pr.kind,text:pr.text,day:p.day,by:coord.name,lastSeen:p.day});add('civilization',st.name+'で、まとめ役の'+coord.name+'のもと「'+pr.text+'」という決まりが生まれた',wt,null,null,{description:'因果：'+pr.why, kind:'rule'})}});
  for(var ri=st.rules.length-1;ri>=0;ri--){if(p.day-(st.rules[ri].lastSeen||st.rules[ri].day)>200){add('culture',st.name+'の決まり「'+st.rules[ri].text+'」は、長い平穏のうちに忘れられていった',wt);st.rules.splice(ri,1)}}
 })}
+/* FOOD CULTURE：料理は、その土地で手に入るものと、作る人の営みから生まれる。旅人と子どもを通じて伝わる */
+function dishDaily(st,p,wt){if(!st.dishes)st.dishes=[];if(st.dishes.length>=3||st.foodStock<30)return;
+ var r=world.regions[st.region];var base=null,suffix='';
+ if(civHas(st,'農園')){base='畑の実り';suffix='の実り焼き'}else if(r&&(r.terrain in FISH_TER)){base='水辺の幸';suffix='の魚煮'}else if(civHas(st,'食堂')){base='集落の恵み';suffix='の盛り合わせ'}
+ if(!base||Math.random()>=0.08)return;
+ var cook=null,bv=-1;world.life.forEach(function(c){if(c.alive===false||c.region!==st.region||stageOf(c)==='幼体')return;var v=((c.personality&&c.personality.kindness)||0)+skillOf(c,'art');if(v>bv){bv=v;cook=c}});
+ if(!cook)return;
+ var nm=callWord()+suffix;st.dishes.push({name:nm,base:base,by:cook.name,byId:cook.id,day:p.day});
+ add('culture',st.name+'で、'+cook.name+'が'+base+'から新しい料理「'+nm+'」を生み出した',wt,cook.id);lifeEvent(cook,'culture',2,'料理の誕生：'+nm,p.day,[])}
 function customDaily(p,wt){
  (world.settlements||[]).forEach(function(st){civEnsure(st);
   if(!st.customs)st.customs=[];if(!st.customsGone)st.customsGone=[];
@@ -3094,6 +3105,7 @@ function storyTell(p,wt){
   st.lastStoryDay=p.day;
   teller.storyTellDay=p.day;logLife(teller,'夕方、広場の焚き火のそばで子どもたちに伝説「'+lg.form+'」を語った',wt);
   kids.forEach(function(kd){kd.storyTellDay=p.day;if(!kd.heardLegends)kd.heardLegends=[];if(kd.heardLegends.indexOf(lg.srcId)<0){kd.heardLegends.push(lg.srcId);if(kd.heardLegends.length>12)kd.heardLegends.shift()}logLife(kd,teller.name+'から伝説「'+lg.form+'」を聞いた',wt)});
+  var stT=settlementOf(teller);if(stT&&stT.dishes&&stT.dishes.length){var dsh=stT.dishes[p.day%stT.dishes.length];[teller].concat(kids).forEach(function(e){e.fatigue=Math.max(0,(e.fatigue||0)-8)});logLife(teller,'語りの前に、皆で「'+dsh.name+'」を囲んだ',wt)}
   add('culture',st.name+'の広場で、'+teller.name+'が子どもたちに伝説「'+lg.form+'」を語った',wt,teller.id);
   /* 歌の継承：作った本人がもういない歌が、語りの場で歌われ続ける */
   var deadSongs=[];(st.works||[]).forEach(function(wk){if(wk.kind!=='歌'||!wk.byId)return;var au=findLife(wk.byId);if(au&&au.alive===false)deadSongs.push(wk)});
@@ -5363,7 +5375,7 @@ function civDailyV14(p,wt){
   farmDaily(st,p,wt,pop);
   teachDaily(st,p,wt);
   restoreDaily(st,p,wt);
-  inventionDaily(st,p,wt);inventionSpreadLoss(st,p,wt);
+  inventionDaily(st,p,wt);inventionSpreadLoss(st,p,wt);dishDaily(st,p,wt);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
@@ -5408,6 +5420,7 @@ function drawCivV14(){
    line(el,'食料備蓄：'+Math.floor(st.foodStock)+' / 資源：'+Math.floor(st.materials)+' / 知識：'+Math.floor(st.knowledge)+' / エネルギー：'+st.energy+' / 復興：'+st.recoveries+'回');
    if(st.rules&&st.rules.length)line(el,'集落の決まり：'+st.rules.map(function(r2){return r2.text}).join('、'));
    if(st.inventions&&st.inventions.length)line(el,'集落の工夫：'+st.inventions.map(function(r3){return r3.name}).join('、'));
+   if(st.dishes&&st.dishes.length)line(el,'食文化：'+st.dishes.map(function(r4){return r4.name}).join('、'));
    line(el,'文化： あいさつ「'+st.culture.greeting+'」'+(st.culture.greetingAlt?' ／ 伝わったあいさつ「'+st.culture.greetingAlt+'」（'+(st.culture.greetingFrom||'')+'から）':'')+' シンボル '+st.culture.symbol+' 儀式 '+st.culture.ritual+' 歌 '+st.culture.song);
   });
   var kn=(world.knowledge||[]).length;
