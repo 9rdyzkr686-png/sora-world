@@ -2764,6 +2764,17 @@ function drawHouseShape(ctx,bx,by,st,b,night,tday,bi){
  ctx.fillStyle='#78716c';ctx.fillRect(bx+14,wy+wh,8,1); /* 入口の段 */
  if(dmg){ctx.fillStyle='#111827';ctx.fillRect(bx+12,wy+2,1,8)} /* ひび */
  if(!dmg&&tday-(b.builtDay||0)<=2&&tday>=(b.builtDay||0)){ctx.fillStyle='#a16207';ctx.fillRect(bx-2,by-2,2,28);ctx.fillRect(bx+36,by-2,2,28);ctx.fillRect(bx-2,by-2,40,2);ctx.fillRect(bx+6,by+4,2,2);ctx.fillRect(bx+12,by+9,2,2);ctx.fillRect(bx+18,by+14,2,2)} /* 建設中の足場 */
+ if(det&&!dmg){ /* STEP 5：施設の種別は形で判別できる（実在する建物の種別表示であり、建物の追加ではない） */
+  if(b.name==='工房'){ctx.fillStyle='#78716c';ctx.fillRect(bx+27,by-8,5,9);ctx.fillStyle='#57534e';ctx.fillRect(bx+26,by-9,7,2)}
+  else if(b.name==='学習施設'){ctx.fillStyle='#78350f';ctx.fillRect(bx+2,by-10,2,12);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(bx+4,by-10,8,5)}
+  else if(b.name==='交易施設'){ctx.fillStyle='#92400e';ctx.fillRect(bx+29,by+17,7,6);ctx.fillRect(bx+30,by+12,6,5);ctx.fillStyle='#b45309';ctx.fillRect(bx+29,by+17,7,1)}
+  else if(b.name==='倉庫'){ctx.fillStyle='rgba(0,0,0,0.28)';ctx.fillRect(bx-3,by+3,42,3)}
+  else if(b.name==='研究所'){ctx.fillStyle='#9ca3af';ctx.fillRect(bx+17,by-9,1,9);ctx.fillStyle='#f87171';ctx.fillRect(bx+16,by-11,3,3)}
+  else if(b.name==='観測所'){ctx.fillStyle='#e5e7eb';ctx.fillRect(bx+13,by-5,10,5);ctx.fillStyle='#9ca3af';ctx.fillRect(bx+16,by-7,4,2)}
+  else if(b.name==='食堂'){ctx.fillStyle='#78350f';ctx.fillRect(bx+27,by+6,2,8);ctx.fillStyle='#fef3c7';ctx.fillRect(bx+23,by+3,10,5)}
+  else if(b.name==='文化施設'){ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(bx+7,by+5,4,9);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(bx+8,by+7,2,2)}
+  else if(b.name==='発電施設'){ctx.fillStyle='#78350f';ctx.fillRect(bx+31,by-6,2,12);ctx.fillRect(bx+27,by-6,10,2)}
+ }
 }
 function materialOf(st){var t=(st.techTier&&st.techTier.arch)||0;return t>=3?'石材と装飾':t>=2?'石と木':t>=1?'石材':'木と草'}
 function flairOf(cr){var ps=cr.personality||{};if((ps.creativity||0)>=70&&(ps.playfulness||0)>=60)return '装飾を好む';if((ps.adventurous||0)>=70)return '独創的な構造';if((ps.patience||0)>=70)return '堅実で機能的';if((ps.kindness||0)>=70)return '住む人に優しい';return '標準的'}
@@ -4835,7 +4846,7 @@ function drawMapPx(){
   (r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){ctx.fillStyle='#f5f5f4';ctx.fillRect(tx+8,ty+2,2,10)}});
  });
  mapFaces.forEach(function(f){ctx.fillStyle=pxSideColor(f.t,f.sh>=2?2:1);ctx.fillRect(f.x,f.y+17,11,f.sh);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(f.x,f.y+17,11,1)});
- world.settlements.forEach(function(st){var r=world.regions[st.region];ctx.fillStyle='#fbbf24';ctx.fillRect(r.x*12+3,r.y*20+8,6,6);ctx.fillStyle='#b45309';ctx.fillRect(r.x*12+2,r.y*20+5,8,3)});
+ world.settlements.forEach(function(st){var r=world.regions[st.region];var nb=0;(st.buildings||[]).forEach(function(b){if(b.status!=='damaged')nb++});var wdt=nb>=5?10:(nb>=2?8:6),hgt=nb>=5?9:(nb>=2?7:6),ox=r.x*12+Math.round((12-wdt)/2),oy=r.y*20+14-hgt;ctx.fillStyle='#fbbf24';ctx.fillRect(ox,oy,wdt,hgt);ctx.fillStyle='#b45309';ctx.fillRect(ox-1,oy-3,wdt+2,3);if(nb>=5){ctx.fillStyle='#78716c';ctx.fillRect(ox+wdt-3,oy-6,2,3)}}); /* STEP 5：通常マップの集落マーカーも規模で変わる */
  if(world.graves){var gcnt={};world.graves.forEach(function(g){var r=world.regions[g.region];if(!r||!r.discovered)return;var n2=gcnt[g.region]=(gcnt[g.region]||0)+1;if(n2>3)return;ctx.fillStyle='#a8a29e';ctx.fillRect(r.x*12+1+(n2-1)*4,r.y*20+15,3,4);ctx.fillStyle='#78716c';ctx.fillRect(r.x*12+2+(n2-1)*4,r.y*20+14,1,1)})} /* GRAVES：発見済み地域に墓標の石 */
  world.groups.forEach(function(g){var r=world.regions[g.homeRegion];if(!r||!r.discovered)return;ctx.fillStyle='#f0abfc';ctx.fillRect(r.x*12+1,r.y*20+2,2,2);ctx.fillRect(r.x*12+8,r.y*20+14,2,2)});
  var sora=currentSora();
@@ -5105,7 +5116,7 @@ function drawMapModeOverlay(ctx){
   if(info)info.textContent='観察モード：POPULATION ― 個体の分布。濃いほど多くの生命が暮らしています';
  }else if(MAP_MODE==='CIVILIZATION'){
   var stByReg={};world.settlements.forEach(function(st){stByReg[st.region]=st});
-  world.settlements.forEach(function(st){var c=mapCellXY(st.region);ctx.fillStyle='#fbbf24';ctx.fillRect(c.x+1,c.y+6,9,8);ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y+3,11,3);ctx.fillStyle='#fef3c7';ctx.fillRect(c.x+4,c.y+9,3,5)});
+  world.settlements.forEach(function(st){var c=mapCellXY(st.region);var nb=0;(st.buildings||[]).forEach(function(b){if(b.status!=='damaged')nb++});var wdt=nb>=5?11:(nb>=2?9:7),hgt=nb>=5?10:(nb>=2?8:6),ox=c.x+Math.round((11-wdt)/2),oy=c.y+14-hgt;ctx.fillStyle='#fbbf24';ctx.fillRect(ox,oy,wdt,hgt);ctx.fillStyle='#b45309';ctx.fillRect(ox-1,oy-3,wdt+2,3);ctx.fillStyle='#fef3c7';ctx.fillRect(ox+Math.floor(wdt/2)-1,oy+hgt-4,3,4);if(nb>=5){ctx.fillStyle='#78716c';ctx.fillRect(ox+wdt-3,oy-6,2,3)}}) /* STEP 5：集落マーカーは規模（建物数）で姿が変わる */;
   for(var ck in (world.civRel||{})){var rel=world.civRel[ck];if(!rel.trades)continue;var cp=ck.split('|'),sa=null,sb=null;world.settlements.forEach(function(st){if(st.id===cp[0])sa=st;if(st.id===cp[1])sb=st});if(!sa||!sb)continue;
    var a=mapCellXY(sa.region),b=mapCellXY(sb.region),x1=a.x+5,y1=a.y+9,x2=b.x+5,y2=b.y+9,steps=Math.max(6,Math.round(Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1))/5));
    ctx.fillStyle=rel.trades>=20?'#f59e0b':rel.trades>=8?'#fbbf24':'rgba(251,191,36,0.6)';
