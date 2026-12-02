@@ -1783,11 +1783,12 @@ function dailyEcosystem(p,wt){
  if(drng()<disasterChance(p)&&p.day-world.lastDisasterDay>=10){
   var ri2=Math.floor(drng()*world.regions.length),reg=world.regions[ri2];
   var dtype=reg.terrain==='火山'?'火山活動':(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地'||reg.terrain==='地下湖')?'洪水':reg.terrain==='砂漠'?'干ばつ':reg.terrain==='山脈'?'土砂崩れ':reg.terrain==='雪原'?'猛吹雪':reg.terrain==='森林'?'山火事':(reg.terrain==='洞窟'||reg.terrain==='鉱脈洞')?'落盤':reg.terrain==='草原'?'落雷':'嵐';
+  if((reg.terrain==='山脈'||reg.terrain==='洞窟'||reg.terrain==='鉱脈洞')&&((world.seed.terrainSeed+p.day)%4===0))dtype='地震'; /* 6-B：岩盤の地形では、決定的な周期で地震が起きる（乱数消費は変えない＝既存の発生レシピは不変） */
   var envB={veg:Math.round(reg.vegetation),water:Math.round(reg.waterLevel),food:Math.round(reg.food||0)};
-  var EFF={'火山活動':[-30,-10],'洪水':[-15,30],'干ばつ':[-25,-30],'嵐':[-12,0],'土砂崩れ':[-20,0],'猛吹雪':[-8,5],'山火事':[-35,0],'落雷':[-10,0],'落盤':[-5,0]}[dtype]||[-15,0];
+  var EFF={'火山活動':[-30,-10,-25],'洪水':[-15,30,-25],'干ばつ':[-25,-30,-30],'嵐':[-12,0,-10],'土砂崩れ':[-20,-5,-15],'猛吹雪':[-8,5,-5],'山火事':[-35,0,-20],'落雷':[-10,0,-5],'落盤':[-5,0,0],'地震':[-10,0,-10]}[dtype]||[-15,0,-8]; /* 6-B：[植生, 水, 食料] を災害タイプごとに変える（食料は植生連動の一律計算をやめ、焼失・流失・不作など種類らしく） */
   reg.vegetation=clamp(reg.vegetation+EFF[0],0,100);
   reg.waterLevel=clamp(reg.waterLevel+EFF[1],0,100);
-  reg.food=clamp((reg.food||0)+Math.round(EFF[0]*0.5),0,100);
+  reg.food=clamp((reg.food||0)+EFF[2],0,100);
   var envChange={veg:Math.round(reg.vegetation)-envB.veg,water:Math.round(reg.waterLevel)-envB.water,food:Math.round(reg.food||0)-envB.food};
   world.lastDisasterDay=p.day;world.lastDisasterRegion=ri2;world.lastDisasterType=dtype;if(!reg.disHist)reg.disHist={};reg.disHist[dtype]=(reg.disHist[dtype]||0)+1;
   var inten=0.7+drng()*0.6,disId='dis-'+p.day+'-'+ri2;
@@ -2340,7 +2341,7 @@ function ruinsDiscoveryCheck(cr,pt,p,wt){
  add('legacy',cr.name+'が、忘れられていた過去の文明の遺跡「'+rn.name+'」を発見した。発見者はSORA-01の子孫ではない。時を超えて、過去の営みが再び光に触れた',wt,cr.id,null,{description:'集落の放棄から'+(p.day-(rn.abandonedDay||0))+'日後の発見',targetIds:[cr.id]});
  addMemory(cr,'過去の文明の遺跡を発見した：'+rn.name,wt);
 }
-var ADAPT_JP={'洪水':'高床式','嵐':'防風','火山活動':'防火','干ばつ':'貯水','山火事':'防火帯','猛吹雪':'防雪','土砂崩れ':'斜面補強','落雷':'避雷','落盤':'支保工'};
+var ADAPT_JP={'洪水':'高床式','嵐':'防風','火山活動':'防火','干ばつ':'貯水','山火事':'防火帯','猛吹雪':'防雪','土砂崩れ':'斜面補強','落雷':'避雷','落盤':'支保工','地震':'耐震'};
 function adaptFor(st){var r=world.regions[st.region];if(!r||!r.disHist)return null;var best=null,bv=1;for(var k in r.disHist)if(r.disHist[k]>bv){bv=r.disHist[k];best=k}return best?ADAPT_JP[best]:null}
 function fieldOfFac(n){if(n==='農園')return 'farm';if(n==='工房'||n==='発電施設')return 'tool';if(n==='文化施設')return 'art';if(n==='学習施設'||n==='研究所'||n==='観測所'||n==='記念碑')return 'record';return 'arch'}
 function skillOf(cr,f){return (cr.skills&&cr.skills[f])||0}
@@ -4860,7 +4861,10 @@ function civDailyV14(p,wt){
      add('disaster',st.name+'の'+vic.name+'が災害で被害を受けた',wt,null,null,{description:(world.lastDisasterType||'災害')+'による被害',causeEventIds:dev?[dev]:[]});
      var drecB=null;if(world.disasters)for(var dqB=world.disasters.length-1;dqB>=0;dqB--){if(world.disasters[dqB].day===p.day&&world.disasters[dqB].region===st.region){drecB=world.disasters[dqB];break}}if(drecB){if(!drecB.buildings)drecB.buildings=[];drecB.buildings.push({settlement:st.name,building:vic.name,result:'被害'})}}
   }
-  if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-30);add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
+  if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&world.lastDisasterType==='地震'&&st.buildings.length>1&&Math.random()<0.6){var vic2=null;for(var vq2=0;vq2<st.buildings.length;vq2++){var bq=st.buildings[vq2];if(bq.status==='ok'&&!(bq.adapt&&bq.adapt===ADAPT_JP['地震'])){vic2=bq;break}}
+   if(vic2){vic2.status='damaged';vic2.damagedDay=p.day;vic2.damagedByDis='dis-'+p.day+'-'+st.region;add('disaster',st.name+'の'+vic2.name+'も地震で被害を受けた',wt);
+    var drecE=null;if(world.disasters)for(var dqE=world.disasters.length-1;dqE>=0;dqE--){if(world.disasters[dqE].day===p.day&&world.disasters[dqE].region===st.region){drecE=world.disasters[dqE];break}}if(drecE){if(!drecE.buildings)drecE.buildings=[];drecE.buildings.push({settlement:st.name,building:vic2.name,result:'被害'})}}} /* 6-B：地震は建物への被害が広がりやすい */
+  if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-(world.lastDisasterType==='地震'?60:30));add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
   if(st.foodStock<=0&&(!isNum(st.lastShortageDay)||p.day-st.lastShortageDay>=10)){
    st.lastShortageDay=p.day;st.techPoints=Math.max(0,st.techPoints-3);
    add('culture',st.name+'が食料不足に陥った（文明の試練）',wt);
