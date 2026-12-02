@@ -173,8 +173,10 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
 <div class="panel" style="text-align:center"><canvas id="planetFaceCv" width="72" height="54" style="width:144px;height:auto;image-rendering:pixelated"></canvas><div class="small" id="planetFaceCap">惑星No.001の顔</div></div>
 <div class="panel"><h2>LIVING PLANET SCENE / 生きている惑星の風景</h2><canvas id="scenePx" width="288" height="192"></canvas><div class="small" id="sceneInfo"></div></div>
+<button id="mainDetailBtn">世界の詳細データを開く</button><div id="mainDetail" style="display:none">
 <div class="panel"><h2>PLANET DATA / 惑星情報</h2><div id="data"></div></div>
 <div class="panel"><h2>前回からの変化 / SINCE LAST VISIT</h2><div id="visitSummary"></div></div>
+</div>
 <div class="panel"><h2>観測メモ / OBSERVER MEMO</h2><textarea id="memoText" placeholder="観測メモ（自由に書けます）"></textarea><button id="memoSave">メモを保存</button><button id="memoLog">観測を歴史に記録</button></div>
 </section>
 <section id="planetsec">
@@ -6929,8 +6931,11 @@ function init(){
  /* NAV2：入口の再構成（6エリア＋歯車）。内部の data-s ボタンとセクションは不変で、エリア/チップは元のボタンの click を呼ぶだけの互換レイヤー。保存データには一切触れない */
  /* OBSERVER MODE：観測モードの切替（設定は端末のUI設定 sora_ui_v1 にだけ保存し、世界データには触れない） */
  var obsBtn=$('obsModeBtn');
- function obsApply(on){if(on)document.body.classList.add('observer');else document.body.classList.remove('observer');if(obsBtn)obsBtn.textContent='観測モード：'+(on?'ON':'OFF');try{localStorage.setItem('sora_ui_v1',JSON.stringify({observer:on?1:0}))}catch(oe){}}
+ function obsApply(on){if(on)document.body.classList.add('observer');else document.body.classList.remove('observer');if(obsBtn)obsBtn.textContent='観測モード：'+(on?'ON':'OFF');try{var upO={};try{upO=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(oe0){}upO.observer=on?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upO))}catch(oe){}}
  if(obsBtn){obsBtn.onclick=function(){obsApply(!document.body.classList.contains('observer'))};var uiPref={};try{uiPref=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue){}if(uiPref.observer)obsApply(true)}
+ var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail');
+ function mdApply(open){if(mdBox)mdBox.style.display=open?'block':'none';if(mdBtn)mdBtn.textContent=open?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=open?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}}
+ if(mdBtn){mdBtn.onclick=function(){mdApply(!(mdBox&&mdBox.style.display!=='none'))};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
  var AREAS=[{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[]},{id:'town',def:'town',subs:[]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
  var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
