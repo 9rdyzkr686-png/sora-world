@@ -158,7 +158,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button></div>
 </div>
 <div id="areaNav">
-<button data-area="world" class="on">WORLD</button><button data-area="map">MAP</button><button data-area="life">LIFE</button><button data-area="sora">SORA</button><button data-area="history">HISTORY</button><button data-area="system" id="gearBtn" title="SYSTEM / 設定">⚙</button>
+<button data-area="scene">地域観測</button><button data-area="world" class="on">WORLD</button><button data-area="map">MAP</button><button data-area="life">LIFE</button><button data-area="sora">SORA</button><button data-area="history">HISTORY</button><button data-area="system" id="gearBtn" title="SYSTEM / 設定">⚙</button>
 </div>
 <div id="subNav"></div>
 <div id="nav" style="display:none">
@@ -7038,9 +7038,10 @@ function init(){
  var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
  function navBtnOf(s){var bs=$('nav').children;for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-s')===s)return bs[i];return null}
- function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
+ function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var scb=document.querySelector('#areaNav button[data-area="scene"]');if(scb&&REGION_SCENE&&s==='map'){scb.className='on';var mpb=document.querySelector('#areaNav button[data-area="map"]');if(mpb)mpb.className=''}var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
  Array.prototype.forEach.call(document.querySelectorAll('#areaNav button'),function(b){b.onclick=function(){var a=null;for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===b.getAttribute('data-area'))a=AREAS[i];if(!a)return;var t=navBtnOf(AREA_CUR[a.id]||a.def);if(t)t.click()}});
  $('nav').addEventListener('click',function(ev){var s=ev.target&&ev.target.getAttribute?ev.target.getAttribute('data-s'):null;if(s)syncArea(s)},false);
+ var scn=document.querySelector('#areaNav button[data-area="scene"]');if(scn)scn.onclick=function(){REGION_SCENE=true;var rsc=$('regionScene');if(rsc)rsc.textContent='一枚絵：ON';var t=navBtnOf('map');if(t)t.click();drawRegionView()};
  syncArea('main');
  /* HOME：一番見やすい位置に、生きている一枚絵を。起動直後は SORA のいる地域の一枚絵から始める（惑星全体は WORLD エリアからいつでも開ける） */
  REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('map');if(mb0)mb0.click();
