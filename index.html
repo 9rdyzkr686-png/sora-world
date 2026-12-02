@@ -4343,7 +4343,7 @@ var mapSelRegion=-1;
 var CAM_STORE_KEY='sora_cameras_v1',camSig='';
 function loadCameras(){try{var j=localStorage.getItem(CAM_STORE_KEY);var a=j?JSON.parse(j):[];return Array.isArray(a)?a.filter(function(c){return c&&isNum(c.region)}):[]}catch(e){return[]}}
 function saveCameras(a){try{localStorage.setItem(CAM_STORE_KEY,JSON.stringify(a.slice(0,12)))}catch(e){}}
-function goCamera(ri){if(!world||!world.regions[ri])return;REGION_VIEW=ri;RZ_TARGET=2;centerCamOnSora();var r=world.regions[ri];MAP_CAM.cx=r.x*12+5;MAP_CAM.cy=r.y*20+9;MAP_CAM.z=Math.max(MAP_CAM.z,2);drawRegionView();drawMapPx();var el=$('regionPx');if(el&&el.scrollIntoView)try{el.scrollIntoView()}catch(e){}} /* MS：WORLDから地域へはズームしながら入る */
+function goCamera(ri){if(!world||!world.regions[ri])return;REGION_VIEW=ri;var nb9=document.querySelectorAll('#nav button');for(var i9=0;i9<nb9.length;i9++)if(nb9[i9].getAttribute('data-s')==='scene')nb9[i9].click();RZ_TARGET=2;centerCamOnSora();var r=world.regions[ri];MAP_CAM.cx=r.x*12+5;MAP_CAM.cy=r.y*20+9;MAP_CAM.z=Math.max(MAP_CAM.z,2);drawRegionView();drawMapPx();var el=$('regionPx');if(el&&el.scrollIntoView)try{el.scrollIntoView()}catch(e){}} /* MS：WORLDから地域へはズームしながら入る */
 function drawCamBar(){var el=$('camBar');if(!el||!world)return;var cams=loadCameras();var sora=currentSora();var st0=(world.settlements&&world.settlements.length)?world.settlements[0]:null;
  var sig=JSON.stringify(cams)+'|'+(sora?sora.home:'-')+'|'+(st0?st0.region+st0.name:'-')+'|'+mapSelRegion;
  if(sig===camSig)return;camSig=sig;el.innerHTML='';
@@ -4668,7 +4668,7 @@ function drawTown(){
   line(el,'町の歩み： 作品・行事 '+(st.works||[]).length+' 件 / 祭り '+festN+' 回 / 復興 '+(st.recoveries||0)+' 回','dim');
   var sora=findLife('sora-01');
   if(sora&&sora.region===st.region)line(el,'☾ SORA-01は今この町にいます');
-  var btn=document.createElement('button');btn.textContent='この町を観測する';btn.onclick=function(){REGION_VIEW=st.region;REGION_FOLLOW=false;var nb=document.querySelectorAll('#nav button');for(var i=0;i<nb.length;i++){if(nb[i].getAttribute('data-s')==='map')nb[i].click()}drawRegionView()};el.appendChild(btn);
+  var btn=document.createElement('button');btn.textContent='この町を観測する';btn.onclick=function(){REGION_VIEW=st.region;REGION_FOLLOW=false;var nb=document.querySelectorAll('#nav button');for(var i=0;i<nb.length;i++){if(nb[i].getAttribute('data-s')==='scene')nb[i].click()}drawRegionView()};el.appendChild(btn);
  });
 }
 var INTERIOR_VIEW=null;
@@ -6005,7 +6005,7 @@ function deepRegion(body,title,idx){
  (r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins){ruinFound=true;var ru=pt.ruins;line(body,'遺跡：'+(ru.name||pt.name)+' ／ 研究 '+(ru.study||0)+'%'+(ru.flagship?' ／ ★歴史的発見':''));
   if(ru.foundBy){var fb=findLife(ru.foundBy);if(fb)deepBtn(body,'▶ 発見者：'+fb.name,'life',ru.foundBy)}}});
  if(!ruinFound)line(body,'遺跡：発見された遺跡はありません','dim');
- var mb=document.createElement('button');mb.textContent='▶ MAP／地域ビューでこの地域を見る';mb.onclick=function(){REGION_VIEW=idx;REGION_FOLLOW=false;closeDeep();var nb2=document.querySelectorAll('#nav button');for(var i3=0;i3<nb2.length;i3++){if(nb2[i3].getAttribute('data-s')==='map')nb2[i3].click()}drawRegionView()};body.appendChild(mb);
+ var mb=document.createElement('button');mb.textContent='▶ 地域観測でこの地域を見る';mb.onclick=function(){REGION_VIEW=idx;REGION_FOLLOW=false;closeDeep();var nb2=document.querySelectorAll('#nav button');for(var i3=0;i3<nb2.length;i3++){if(nb2[i3].getAttribute('data-s')==='scene')nb2[i3].click()}drawRegionView()};body.appendChild(mb);
  if(r.disHist){var dk=[];for(var k2 in r.disHist)if(r.disHist[k2]>0)dk.push(k2+'×'+r.disHist[k2]);if(dk.length)line(body,'災害履歴：'+dk.join('、'))}
 }
 function deepTown(body,title,si){
@@ -7017,6 +7017,11 @@ function init(){
  if(world&&world.seed)attachArchive();
  if(world&&world.seed){try{soraGenOf()}catch(e){}} /* 世代管理の状態を起動時に導出しておく（現存SORAからの導出のみ。新規作成はしない） */
  if(world&&world.seed&&STORE.migrated){try{add('system','保存先をIndexedDBへ移行しました。容量の上限が大きく広がりました。元の保存は保険として残っています。',elapsedNow())}catch(e){}}
+ /* SCENE SCREEN：地域観測だけの専用画面。REGION VIEW パネルと建物内部パネルを MAP から独立 section へ移す（中身・ID・機能は不変、置き場所だけ。他は MAP に残る） */
+ var sceneSec=document.createElement('section');sceneSec.id='scene';var mapSec0=$('map');mapSec0.parentNode.insertBefore(sceneSec,mapSec0.nextSibling);
+ var rp0=null,ip0=$('interiorPanel');var mp0=mapSec0.querySelectorAll('.panel');for(var pi0=0;pi0<mp0.length;pi0++)if(mp0[pi0].querySelector&&mp0[pi0].querySelector('#regionPx'))rp0=mp0[pi0];
+ if(rp0)sceneSec.appendChild(rp0);if(ip0)sceneSec.appendChild(ip0);
+ var snb=document.createElement('button');snb.setAttribute('data-s','scene');snb.textContent='地域観測';$('nav').appendChild(snb);
  Array.prototype.forEach.call($('nav').children,function(b){b.onclick=function(){
   beep(660,0.06,0);
   Array.prototype.forEach.call($('nav').children,function(x){x.className=''});
@@ -7032,17 +7037,17 @@ function init(){
  var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail');
  function mdApply(open){if(mdBox)mdBox.style.display=open?'block':'none';if(mdBtn)mdBtn.textContent=open?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=open?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}}
  if(mdBtn){mdBtn.onclick=function(){mdApply(!(mdBox&&mdBox.style.display!=='none'))};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
- var AREAS=[{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[['map','地図'],['town','集落']]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
+ var AREAS=[{id:'scene',def:'scene',subs:[]},{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[['map','地図'],['town','集落']]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
  var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
  function navBtnOf(s){var bs=$('nav').children;for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-s')===s)return bs[i];return null}
- function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var scb=document.querySelector('#areaNav button[data-area="scene"]');if(scb&&REGION_SCENE&&s==='map'){scb.className='on';var mpb=document.querySelector('#areaNav button[data-area="map"]');if(mpb)mpb.className=''}var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
+ function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
  Array.prototype.forEach.call(document.querySelectorAll('#areaNav button'),function(b){b.onclick=function(){var a=null;for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===b.getAttribute('data-area'))a=AREAS[i];if(!a)return;var t=navBtnOf(AREA_CUR[a.id]||a.def);if(t)t.click()}});
  $('nav').addEventListener('click',function(ev){var s=ev.target&&ev.target.getAttribute?ev.target.getAttribute('data-s'):null;if(s)syncArea(s)},false);
- var scn=document.querySelector('#areaNav button[data-area="scene"]');if(scn)scn.onclick=function(){REGION_SCENE=true;var rsc=$('regionScene');if(rsc)rsc.textContent='一枚絵：ON';var t=navBtnOf('map');if(t)t.click();drawRegionView()};
+ var scn=document.querySelector('#areaNav button[data-area="scene"]');if(scn)scn.onclick=function(){REGION_SCENE=true;var rsc=$('regionScene');if(rsc)rsc.textContent='一枚絵：ON';var t=navBtnOf('scene');if(t)t.click();drawRegionView()};
  syncArea('main');
  /* HOME：一番見やすい位置に、生きている一枚絵を。起動直後は SORA のいる地域の一枚絵から始める（惑星全体は WORLD エリアからいつでも開ける） */
- REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('map');if(mb0)mb0.click();
+ REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('scene');if(mb0)mb0.click();
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
  $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{removeKey(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
@@ -7099,7 +7104,7 @@ var tsv=$('townStage');if(tsv)initTownCam();
   if(best&&bd<900){selectedLife=best.id;drawPxWorld();drawLife();msg(best.name+'を選択しました')}
  };
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){var _ct1=performance.now();drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)});var _cd1=performance.now()-_ct1;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd1*0.3):_cd1}},800);
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var _ct0=performance.now();var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map');if(mp2&&mp2.className==='active'){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx();var _cd=performance.now()-_ct0;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd*0.3):_cd},400);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var _ct0=performance.now();var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map'),scn9=$('scene');if((mp2&&mp2.className==='active')||(scn9&&scn9.className==='active')){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx();var _cd=performance.now()-_ct0;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd*0.3):_cd},400);
  
  var dbk=$('deepBack');if(dbk)dbk.onclick=function(){deepBack()};
  var dcl=$('deepClose');if(dcl)dcl.onclick=function(){closeDeep()};
