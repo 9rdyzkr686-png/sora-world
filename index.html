@@ -6053,6 +6053,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
    else if(terr==='草原'&&h%4===1){var swx=(pxFrame>>2)%2;ctx.fillStyle=pal[2];ctx.fillRect(tx*10+6+swx,ty*10+5,1,3);ctx.fillRect(tx*10+7+swx,ty*10+6,1,2)} /* 風に揺れる草 */
   }
   if(hasS&&h%4===0){ctx.fillStyle='#92400e';ctx.fillRect(tx*10+3,ty*10+5,4,3);ctx.fillStyle='#fbbf24';ctx.fillRect(tx*10+2,ty*10+3,6,2);ctx.fillStyle='#fef3c7';ctx.fillRect(tx*10+4,ty*10+6,1,1)} /* 集落の家 */
+  if(hasS&&h%4===0&&vq()!=='lite'&&phase0!=='夜'){var smk=(pxFrame>>2)%3;ctx.fillStyle='rgba(226,232,240,0.5)';ctx.fillRect(tx*10+5+smk,ty*10+1-smk,1,1);ctx.fillStyle='rgba(226,232,240,0.30)';ctx.fillRect(tx*10+6+smk,ty*10-1-smk,2,1)} /* VIS：集落の家から煙がのぼる（暮らしのサイン。実在の集落の家だけ） */
   if(soraCrV&&soraCrV.visited&&soraCrV.visited.indexOf(ri2)>=0&&h%6===0){ctx.fillStyle='#fde047';ctx.fillRect(tx*10+8,ty*10+1,1,1)} /* SORA-01の訪問の印 */
   if(ty>0&&EL[ty-1][tx]-e>0.22){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(tx*10,ty*10,10,2)}
   if(e>=2.6&&(ty===0||EL[ty-1][tx]<=e+0.01)&&(tx===0||EL[ty][tx-1]<=e+0.01)&&(tx>=23||EL[ty][tx+1]<=e+0.01)&&(ty>=14||EL[ty+1][tx]<=e+0.01)){ctx.fillStyle=(terr==='雪原'||terr==='山脈')?'rgba(255,255,255,0.5)':'rgba(255,255,255,0.22)';ctx.fillRect(tx*10+2,ty*10+2,6,5)}
@@ -6086,8 +6087,10 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  if(vq()!=='lite'&&PERF.cvms<34&&(phase==='昼'||phase==='朝')){ctx.fillStyle='rgba(2,20,10,0.10)';for(var ci=0;ci<4;ci++){var ccx=((pxFrame+ci*97)%320)-40,ccy=14+ci*34+((ci%2)?6:0);ctx.beginPath();ctx.arc(ccx,ccy,16,0,6.3);ctx.arc(ccx+13,ccy+3,11,0,6.3);ctx.arc(ccx-13,ccy+3,10,0,6.3);ctx.fill()}}
  if(phase==='夜'||phase==='夕方'){for(var si2=0;si2<world.settlements.length;si2++){var sr3=world.regions[world.settlements[si2].region];if(!sr3||!sr3.discovered)continue;for(var li2=0;li2<3;li2++){if((idHash(si2+'lt'+li2)+pxFrame)%3===0)continue;ctx.fillStyle=((pxFrame+li2)%5===0)?'#fde68a':'#f59e0b';ctx.fillRect(sr3.x*10+2+li2*3,sr3.y*15+11,1,1)}}}
  /* 天候 */
- if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.7)';for(i=0;i<26;i++)ctx.fillRect((i*37+pxFrame*13)%240,(i*29+pxFrame*17)%150,1,4);if(wx==='雷雨'&&pxFrame%31===0){ctx.fillStyle='rgba(254,240,138,0.35)';ctx.fillRect(0,0,240,150)}}
- else if(wx==='雪'||p.seasonIdx===3&&wx==='曇り'){ctx.fillStyle='rgba(255,255,255,0.85)';for(i=0;i<22;i++)ctx.fillRect((i*41+pxFrame*3)%240,(i*23+pxFrame*5)%150,2,2)}
+ if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.7)';for(i=0;i<26;i++)ctx.fillRect((i*37+pxFrame*13)%240,(i*29+pxFrame*17)%150,1,4);if(wx==='雷雨'&&pxFrame%31===0){ctx.fillStyle='rgba(254,240,138,0.35)';ctx.fillRect(0,0,240,150)}
+  if(vq()!=='lite'){ctx.fillStyle='rgba(30,58,95,0.10)';ctx.fillRect(0,0,240,150);ctx.fillStyle='rgba(186,230,253,0.5)';for(i=0;i<10;i++){var pdx=(idHash('pd'+i)%230)+4,pdy=(idHash('pe'+i)%140)+6;ctx.fillRect(pdx,pdy,3+((i*7)%3),1);if((pxFrame+i)%7===0)ctx.fillRect(pdx+1,pdy-1,1,1)}}} /* VIS：雨の日は地面が濡れ、水たまりが光る */
+ else if(wx==='雪'||p.seasonIdx===3&&wx==='曇り'){ctx.fillStyle='rgba(255,255,255,0.85)';for(i=0;i<22;i++)ctx.fillRect((i*41+pxFrame*3)%240,(i*23+pxFrame*5)%150,2,2);if(vq()!=='lite'){ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(0,0,240,150);ctx.fillStyle='rgba(255,255,255,0.5)';for(i=0;i<8;i++)ctx.fillRect((idHash('sd'+i)%230)+4,(idHash('se'+i)%140)+8,3,1)}} /* VIS：雪の日はうっすら積もる */
+ else if(wx==='曇り'){ctx.fillStyle='rgba(71,85,105,0.13)';ctx.fillRect(0,0,240,150)} /* VIS：曇りの日は光が落ちる */
  else if(wx==='霧'){ctx.fillStyle='rgba(226,232,240,0.14)';ctx.fillRect(0,(pxFrame*2)%150,240,18);ctx.fillRect(0,(pxFrame*2+70)%150,240,14)}
  else if(wx==='強風'){ctx.fillStyle='rgba(255,255,255,0.35)';for(i=0;i<10;i++)ctx.fillRect((i*53+pxFrame*21)%240,(i*31)%150,7,1)} /* 草木・風の流れ */
  drawActionTargets(ctx); /* SMART LIFE Slice 3：注目個体の行動対象（最前面の観測オーバーレイ） */
