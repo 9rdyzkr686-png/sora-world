@@ -47,17 +47,17 @@ body.observer #main .panel.pxPanel{display:block;margin-top:6px}
 body.observer .pxPanel #pxWorld{height:80vh;height:80dvh;max-height:none}
 #scenePx{width:100%;height:auto;display:block;background:#021207;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
 .bigcv{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges}
-#mapPx{width:100%;height:58vh;height:62dvh;max-height:620px;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#mapPx{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none} /* FIT：地図の縦横比（288×192）に寄せ、上下の帯をなくす */
 #mapCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
 #mapCamBar>*{margin:0 6px 2px 0}
 #mapLifePanel:empty{display:none}
 #mapLifePanel{border:1px solid #1d5c2e;background:#021207;padding:6px 8px;margin:6px 0}
-#townStage{width:100%;height:58vh;height:62dvh;max-height:620px;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#townStage{width:100%;height:auto;display:block;background:#010409;border:1px solid #3fbf5f;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none} /* FIT：町の縦横比（288×168）に寄せる */
 #townCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
 #townCamBar>*{margin:0 6px 2px 0}
 #townLifePanel:empty{display:none}
 #townLifePanel{border:1px solid #1d5c2e;background:#021207;padding:6px 8px;margin:6px 0}
-.pxPanel #pxWorld{height:58vh;height:62dvh;max-height:620px;touch-action:none}
+.pxPanel #pxWorld{height:auto;touch-action:none} /* FIT：キャンバスは世界の縦横比（240×150）に寄せ、上下の余白を作らない */
 #pxCamBar{display:flex;flex-wrap:wrap;align-items:center;margin:6px 0}
 #pxCamBar>*{margin:0 6px 2px 0}
 #pxWorld{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges;border:1px solid #3fbf5f;background:#010409}
