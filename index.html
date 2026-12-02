@@ -1004,6 +1004,12 @@ function arriveRegion(cr,wt){
  if(world.graves){for(var gi9=0;gi9<world.graves.length;gi9++){var gv9=world.graves[gi9];if(gv9.region!==cr.region||gv9.lifeId===cr.id)continue;if(cr.bornDay&&gv9.day>cr.bornDay)continue;if(cr.relations&&cr.relations[gv9.lifeId])continue;if(gv9.foundBy&&gv9.foundBy[cr.id])continue;if(Math.random()<0.3){if(!gv9.foundBy)gv9.foundBy={};gv9.foundBy[cr.id]=parts(wt).day;lifeEvent(cr,'discovery',2,'古い墓を見つけた：'+gv9.name,parts(wt).day,[gv9.lifeId]);logLife(cr,reg.name+'で、知らない誰かの古い墓を見つけた（'+gv9.name+'）',wt)}break}}
  var pdT=parts(wt).day,ltT=cr.trail[cr.trail.length-1];
  if(!ltT||ltT.r!==cr.region){cr.trail.push({d:pdT,r:cr.region});if(cr.trail.length>90)cr.trail.splice(0,cr.trail.length-90)}
+ /* 旅人のもてなし：よその集落に着いた旅人は、集落の本物の備蓄から食事と休息を受ける（住民でない・逃避中でない・備蓄に余裕があるときだけ） */
+ if(cr.alive!==false&&!cr.fleeTo&&cr.home!==cr.region&&(!cr.hospDay||pdT-cr.hospDay>=10)){var hst8=null;(world.settlements||[]).forEach(function(s){if(s.region===cr.region)hst8=s});
+  if(hst8&&(hst8.foodStock||0)>=5){var host8=null;world.life.forEach(function(h){if(h.alive!==false&&h.region===cr.region&&h.home===hst8.region&&h.id!==cr.id&&(!host8||(h.relations[cr.id]||0)>(host8.relations[cr.id]||0)))host8=h});
+   if(host8){hst8.foodStock-=2;cr.hunger=clamp(cr.hunger-35,0,100);cr.fatigue=clamp(cr.fatigue-15,0,100);cr.hospDay=pdT;
+    cr.relations[host8.id]=Math.min(100,(cr.relations[host8.id]||0)+4);host8.relations[cr.id]=Math.min(100,(host8.relations[cr.id]||0)+4);
+    lifeEvent(cr,'journey',2,hst8.name+'でもてなしを受けた',pdT,[host8.id]);logLife(cr,hst8.name+'で'+host8.name+'にもてなされた',wt);logLife(host8,'旅人'+cr.name+'をもてなした',wt)}}}
  if(isSoraCr(cr)&&world.soraLife){
   var sl2=world.soraLife;sl2.visits[cr.region]=(sl2.visits[cr.region]||0)+1;
   if(sl2.visits[cr.region]>=3&&sl2.favorites.indexOf(cr.region)<0){
@@ -1476,6 +1482,7 @@ function accidentDaily(p,wt){
   var ch=0.004+((cr.fatigue||0)-40)*0.00004-((cr.personality&&cr.personality.caution)||0)*0.00002;
   var famN=0;if(cr.trail)for(var ti9=0;ti9<cr.trail.length;ti9++)if(cr.trail[ti9].r===cr.region)famN++;
   ch-=Math.min(0.0025,famN*0.0003+((cr.learned&&cr.learned.acc)||0)*0.0004); /* 場所を覚えた個体と事故の経験者は、同じ地形で事故を起こしにくい */
+  if(stageOf(cr)==='幼体'){var watched9=false;for(var wi9=0;wi9<world.life.length;wi9++){var w9c=world.life[wi9];if(w9c.alive!==false&&w9c.id!==cr.id&&w9c.region===cr.region&&(w9c.ageDays||0)>=500){watched9=true;break}}if(watched9)ch*=0.5} /* 見守り：年長者がそばで見ている子は、事故を起こしにくい */
   if(Math.random()>Math.max(0.001,ch))return;
   var heavy=Math.random()<0.3;
   cr.hp=clamp(cr.hp-(heavy?22:10),5,100);
@@ -1875,8 +1882,11 @@ function dailyEcosystem(p,wt){
    child.relations[a.id]=80;child.relations[b.id]=80;a.relations[child.id]=80;b.relations[child.id]=80;
    fillPersonality(child,world.life);
    world.life.push(child);
+   /* 名前の継承：集落で長く生きて敬われた長老の墓があるとき、まれにその名が新生児に受け継がれる（生きている同名がいる場合は継がない） */
+   if(world.graves&&Math.random()<0.25){var hst9=null;(world.settlements||[]).forEach(function(s){if(s.region===child.home)hst9=s});
+    if(hst9){for(var ng9=world.graves.length-1;ng9>=0;ng9--){var gv9b=world.graves[ng9];if(gv9b.region!==hst9.region||p.day-gv9b.day>150)continue;var orig9=findLife(gv9b.lifeId);if(!orig9||(orig9.ageDays||0)<300)continue;var nameUsed=false;world.life.forEach(function(o){if(o.alive!==false&&o.name===gv9b.name)nameUsed=true});if(nameUsed)continue;child.name=gv9b.name;cname=gv9b.name;child.nameFrom=gv9b.lifeId;break}}}
    langBirth(child,p,wt);
-   child.bornDay=p.day;lifeEvent(child,'birth',3,'誕生：'+world.regions[a.region].name,p.day,[a.id,b.id]);lifeEvent(a,'family',3,'子が生まれた：'+cname,p.day,[child.id]);lifeEvent(b,'family',3,'子が生まれた：'+cname,p.day,[child.id]);
+   child.bornDay=p.day;lifeEvent(child,'birth',3,'誕生：'+world.regions[a.region].name,p.day,[a.id,b.id]);if(child.nameFrom)lifeEvent(child,'family',2,'名前の継承：'+((findLife(child.nameFrom)||{}).name||'')+'の名を受け継いだ',p.day,[child.nameFrom]);lifeEvent(a,'family',3,'子が生まれた：'+cname,p.day,[child.id]);lifeEvent(b,'family',3,'子が生まれた：'+cname,p.day,[child.id]);
    a.partner=b.id;b.partner=a.id;a.partnerDay=p.day;b.partnerDay=p.day;
    a.lastBirthDay=p.day;b.lastBirthDay=p.day;
    addMemory(a,'子が生まれた：'+cname,wt);addMemory(b,'子が生まれた：'+cname,wt);
@@ -1898,6 +1908,9 @@ function dailyEcosystem(p,wt){
    while(world.graves.length>120){var gi0=-1;for(var gj0=0;gj0<world.graves.length;gj0++)if(world.graves[gj0].lifeId.indexOf('sora')!==0){gi0=gj0;break}if(gi0<0)break;world.graves.splice(gi0,1)}}
   onDeathMourn(dc,p,wt);
   buildLegacy(dc,p,causeDesc);
+  /* 長老の記憶の継承：集落でいちばん長く生きた者の死に際し、その生涯の大きな出来事が集落の知識として残る */
+  var est0=settlementOf(dc);if(est0&&(dc.ageDays||0)>=300&&world.knowledge&&world.knowledge.length<60){var olderAlive=false;world.life.forEach(function(o){if(o.alive!==false&&o.id!==dc.id&&o.home===est0.region&&(o.ageDays||0)>(dc.ageDays||0))olderAlive=true});
+   if(!olderAlive&&dc.lifeEvents){var evs9=dc.lifeEvents.filter(function(e){return e.level>=3}).slice(0,2);evs9.forEach(function(e){world.knowledge.push({title:'長老の記憶：'+dc.name+' ― '+e.text,source:est0.name,day:p.day,elderId:dc.id})});if(evs9.length)add('legacy',est0.name+'の長老 '+dc.name+' の記憶が、集落の記録に残された',wt,dc.id)}}
   if(isSoraCr(dc)){var sg=soraGenOf();sg.lastDeathDay=p.day;sg.nextBirthAfter=p.day+30+Math.floor(Math.random()*121)}
   for(var j=0;j<world.life.length;j++){var fr=world.life[j];
    if(fr.alive!==false&&fr.id!==dc.id&&Math.max(fr.relations[dc.id]||0,dc.relations[fr.id]||0)>=45)addMemory(fr,'仲間との別れ：'+dc.name,wt);
@@ -2977,6 +2990,9 @@ function storyTell(p,wt){
   teller.storyTellDay=p.day;logLife(teller,'夕方、広場の焚き火のそばで子どもたちに伝説「'+lg.form+'」を語った',wt);
   kids.forEach(function(kd){kd.storyTellDay=p.day;if(!kd.heardLegends)kd.heardLegends=[];if(kd.heardLegends.indexOf(lg.srcId)<0){kd.heardLegends.push(lg.srcId);if(kd.heardLegends.length>12)kd.heardLegends.shift()}logLife(kd,teller.name+'から伝説「'+lg.form+'」を聞いた',wt)});
   add('culture',st.name+'の広場で、'+teller.name+'が子どもたちに伝説「'+lg.form+'」を語った',wt,teller.id);
+  /* 歌の継承：作った本人がもういない歌が、語りの場で歌われ続ける */
+  var deadSongs=[];(st.works||[]).forEach(function(wk){if(wk.kind!=='歌'||!wk.byId)return;var au=findLife(wk.byId);if(au&&au.alive===false)deadSongs.push(wk)});
+  if(deadSongs.length&&Math.random()<0.5){var sg9=deadSongs[p.day%deadSongs.length];sg9.sungCount=(sg9.sungCount||0)+1;sg9.lastSungDay=p.day;add('culture',st.name+'の広場で、亡き'+sg9.by+'の歌「'+sg9.name+'」が歌われた',wt,teller.id)}
  });
 }
 var LEGEND_SIG='';
