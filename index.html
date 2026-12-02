@@ -167,7 +167,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="main" class="active">
 <div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel" id="worldReport" style="display:none"><h2>WORLD REPORT / 観測レポート</h2><div id="wrBody"></div><div class="row" id="wrBtns"><button id="wrClose">確認した</button></div></div>
-<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div id="pxLegend" class="maplegend"></div><div class="small">ドラッグ／ピンチで移動・拡大。タップで一番近い生命を選択。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
+<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="pxTourBtn">ツアー ▶</button><span id="pxTourInfo" class="small"></span><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div id="pxLegend" class="maplegend"></div><div class="small">ドラッグ／ピンチで移動・拡大。タップで一番近い生命を選択。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
@@ -4734,9 +4734,28 @@ function initTownCam(){
 }
 /* FULLSCREEN FS-3：MAINカメラ操作 */
 function pxFollowBtnSync(){var b=$('pxFollowBtn');if(!b)return;if(PX_CAM.follow){var fc=findLife(PX_CAM.follow);b.textContent='追跡中：'+(fc?fc.name:'')+'（タップで解除）'}else b.textContent='追跡：OFF'}
+/* TOUR：眺めるオートツアー — 実在の場所だけをゆっくり巡回する。カメラはセッション限定・世界データ無変更。タップ／ドラッグで即停止 */
+var PX_TOUR=null;
+function tourStops(){var stops=[],seen={};
+ function add(x,y,z,name,key){if(seen[key])return;seen[key]=1;stops.push({x:x,y:y,z:z,name:name})}
+ var s=currentSora();if(s&&pxPos[s.id])add(pxPos[s.id].x,pxPos[s.id].y,2.5,'SORA-01 ― '+world.regions[s.region].name,'sora');
+ (world.settlements||[]).forEach(function(st){var r=world.regions[st.region];if(r)add((r.x+0.5)*10,(r.y*1.5+0.75)*10,2.2,st.name,'st'+st.region)});
+ var ld=world.visual2&&world.visual2.lastDiscovery;if(ld&&world.regions[ld.region]){var r2=world.regions[ld.region];add((r2.x+0.5)*10,(r2.y*1.5+0.75)*10,2.2,'発見：'+ld.text+'（'+r2.name+'）','ld'+ld.region)}
+ world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)add((r.x+0.5)*10,(r.y*1.5+0.75)*10,2.2,'遺跡：'+pt.ruins.name+'（'+r.name+'）','ru'+pt.ruins.name)})});
+ return stops}
+function tourSync(){var b=$('pxTourBtn');if(b)b.textContent=PX_TOUR?'ツアー ■':'ツアー ▶';var ti=$('pxTourInfo');if(ti)ti.textContent=PX_TOUR?('巡回中：'+PX_TOUR.stops[PX_TOUR.idx].name):''}
+function tourStart(){var stops=tourStops();if(!stops.length){msg('巡回できる場所がまだありません');return}PX_TOUR={stops:stops,idx:0,phase:'move',until:0};PX_CAM.follow=null;pxFollowBtnSync();tourSync();drawPxWorld()}
+function tourStop(back){if(!PX_TOUR)return;PX_TOUR=null;tourSync();if(back){PX_CAM.cx=120;PX_CAM.cy=75;PX_CAM.z=1;pxClampCam()}drawPxWorld()}
+function tourCancel(){if(!PX_TOUR)return;PX_TOUR=null;tourSync()}
+function tourTick(){if(!PX_TOUR)return;var st=PX_TOUR.stops[PX_TOUR.idx],now=Date.now();
+ if(PX_TOUR.phase==='move'){var dx=st.x-PX_CAM.cx,dy=st.y-PX_CAM.cy,dz=st.z-PX_CAM.z;PX_CAM.cx+=dx*0.07;PX_CAM.cy+=dy*0.07;PX_CAM.z+=dz*0.07;if(Math.abs(dx)<1.2&&Math.abs(dy)<1.2&&Math.abs(dz)<0.08){PX_CAM.cx=st.x;PX_CAM.cy=st.y;PX_CAM.z=st.z;PX_TOUR.phase='dwell';PX_TOUR.until=now+25000;tourSync()}}
+ else if(now>=PX_TOUR.until){PX_TOUR.idx++;if(PX_TOUR.idx>=PX_TOUR.stops.length){tourStop(true);return}PX_TOUR.phase='move';tourSync()}}
 function initPxCam(cv){
  if(!cv||cv._camInit)return;cv._camInit=1;
  var sx=0,sy=0,lx=0,ly=0,moved=0,downT=0,pinchD=0,active=0;
+ cv.addEventListener('touchstart',function(){tourCancel()},{passive:true});
+ cv.addEventListener('mousedown',function(){tourCancel()});
+ cv.addEventListener('wheel',function(){tourCancel()},{passive:true});
  function panBy(dxCss,dyCss){var v=PX_VIEW;if(!v)return;PX_CAM.cx-=dxCss*v.k/v.s;PX_CAM.cy-=dyCss*v.k/v.s;pxClampCam();drawPxWorld()}
  cv.addEventListener('touchstart',function(e){active=e.touches.length;downT=Date.now();moved=0;
   if(e.touches.length===1){sx=lx=e.touches[0].clientX;sy=ly=e.touches[0].clientY}
@@ -4751,10 +4770,11 @@ function initPxCam(cv){
  cv.addEventListener('mouseleave',function(){active=0});
  cv.addEventListener('wheel',function(e){e.preventDefault();PX_CAM.follow=null;pxFollowBtnSync();PX_CAM.z=Math.max(1,Math.min(6,PX_CAM.z*(e.deltaY<0?1.12:0.89)));pxClampCam();drawPxWorld()},{passive:false});
  cv.addEventListener('dblclick',function(){PX_CAM.z=Math.max(1,Math.min(6,PX_CAM.z*1.5));pxClampCam();drawPxWorld()});
- var fb=$('pxFitBtn');if(fb)fb.onclick=function(){PX_CAM.z=1;PX_CAM.cx=120;PX_CAM.cy=75;PX_CAM.follow=null;pxFollowBtnSync();drawPxWorld()};
+ var fb=$('pxFitBtn');if(fb)fb.onclick=function(){tourCancel();PX_CAM.z=1;PX_CAM.cx=120;PX_CAM.cy=75;PX_CAM.follow=null;pxFollowBtnSync();drawPxWorld()};
  var ofp=$('obsFocusBtnPx');if(ofp)ofp.onclick=obsFocusCycle;
- var sb=$('pxSoraBtn');if(sb)sb.onclick=function(){var s=currentSora();if(!s||!pxPos[s.id])return;PX_CAM.follow=null;pxFollowBtnSync();PX_CAM.cx=pxPos[s.id].x;PX_CAM.cy=pxPos[s.id].y;PX_CAM.z=Math.max(PX_CAM.z,2.5);pxClampCam();drawPxWorld()};
- var fo=$('pxFollowBtn');if(fo)fo.onclick=function(){if(PX_CAM.follow){PX_CAM.follow=null}else{var tgt=selectedLife?findLife(selectedLife):currentSora();if(tgt&&tgt.alive!==false)PX_CAM.follow=tgt.id}pxFollowBtnSync();drawPxWorld()};
+ var sb=$('pxSoraBtn');if(sb)sb.onclick=function(){tourCancel();var s=currentSora();if(!s||!pxPos[s.id])return;PX_CAM.follow=null;pxFollowBtnSync();PX_CAM.cx=pxPos[s.id].x;PX_CAM.cy=pxPos[s.id].y;PX_CAM.z=Math.max(PX_CAM.z,2.5);pxClampCam();drawPxWorld()};
+ var fo=$('pxFollowBtn');if(fo)fo.onclick=function(){tourCancel();if(PX_CAM.follow){PX_CAM.follow=null}else{var tgt=selectedLife?findLife(selectedLife):currentSora();if(tgt&&tgt.alive!==false)PX_CAM.follow=tgt.id}pxFollowBtnSync();drawPxWorld()};
+ var tb=$('pxTourBtn');if(tb)tb.onclick=function(){if(PX_TOUR)tourStop(false);else tourStart()};
  window.addEventListener('resize',function(){sizePxCanvas();pxClampCam();if(secActive('main'))drawPxWorld()});
 }
 /* MAP観察モード（VISUAL REVOLUTION PHASE C）：すべて実データの重畳表示。世界のデータは変えない */
@@ -6027,7 +6047,7 @@ function terrTestRegions(){var defs=[['山脈',7,3],['雪原',21,1],['森林',12
 function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=5){e=6.5-d*1.1;if(y>5)e=Math.max(0,e-(y-5)*0.7)}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x>=10&&x<=14&&y>=8&&y<=12)e=Math.max(e,Math.max(0,2-(y-8)*0.5));if(y>=1&&y<=6){if(x===11)e=Math.max(e,3.4-y*0.08);else if(x===10||x===12)e=Math.max(e,2.1);if(x===9)e=Math.min(e,0.9)}if(x===15||x===16)e=(y<=5)?1.6:0;else if(x===14||x===17)e=(y<=5)?2.0:Math.min(e,1);r.push(e)}E.push(r)}return E}
 /* FULLSCREEN FS-3：MAINカメラ（惑星全体ビューのまま、拡大して生活を観る。カメラはセッション限定） */
 var PX_CAM={cx:120,cy:75,z:1,follow:null};
-var PX_INIT=false; /* LVE：初回だけSORAの近くから観測を始める（セッション内のみ・データ無関係） */
+var PX_INIT=false; /* WORLDの既定は全体表示（ユーザー指定 2026-12-02）。SORAのそばへは「SORAへ」ボタンで */
 var PX_VIEW=null;
 function pxViewOf(cv){var W=cv.width,H=cv.height;var s0=Math.min(W/240,H/150);var s=s0*PX_CAM.z;return {s:s,ox:W/2-PX_CAM.cx*s,oy:H/2-PX_CAM.cy*s,W:W,H:H,k:cv.clientWidth?cv.width/cv.clientWidth:1}}
 function pxClampCam(){var cv=$('pxWorld');if(!cv)return;var v=pxViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
@@ -6042,6 +6062,7 @@ function drawPxWorld(){
  if(!cv.getContext)return;
  var ctx=cv.getContext('2d');if(!ctx)return;
  sizePxCanvas();
+ tourTick();
  if(PX_CAM.follow){var fcr2=findLife(PX_CAM.follow);if(fcr2&&fcr2.alive!==false&&pxPos[fcr2.id]){PX_CAM.cx=pxPos[fcr2.id].x;PX_CAM.cy=pxPos[fcr2.id].y}else PX_CAM.follow=null}
  pxClampCam();
  var pv=pxViewOf(cv);PX_VIEW=pv;
@@ -6050,7 +6071,7 @@ function drawPxWorld(){
  pxFrame++;
  if(TERRTEST_ON){var svR=world.regions,svS=world.settlements;world.regions=terrTestRegions();world.settlements=[];PX_EL_OVERRIDE=terrTestElev();drawPxWorldCore(ctx,p,wx,phase0);world.regions=svR;world.settlements=svS;PX_EL_OVERRIDE=null;ctx.setTransform(1,0,0,1,0,0);return}
  drawPxWorldCore(ctx,p,wx,phase0);
- if(!PX_INIT){PX_INIT=true;var isc0=currentSora();if(isc0&&pxPos[isc0.id]){PX_CAM.cx=pxPos[isc0.id].x;PX_CAM.cy=pxPos[isc0.id].y;PX_CAM.z=1.6;pxClampCam()}} /* LVE A：開いた瞬間、生命のそばから */
+ if(!PX_INIT)PX_INIT=true; /* 既定は全体表示：カメラは初期値（全体・ズーム100%）のまま */
  ctx.setTransform(1,0,0,1,0,0);
  var pzi=$('pxZoomInfo');if(pzi)pzi.textContent='ズーム '+Math.round(PX_CAM.z*100)+'%'+(PX_CAM.follow?' ／ 追跡中':'');
 }
