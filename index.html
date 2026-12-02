@@ -252,6 +252,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="news">
 <div class="tabhead"><span class="th-t">NEWS</span> <span class="th-s">PLANETARY NEWS CENTER / 惑星ニュース速報室</span><div class="th-st" id="thSt-news"></div></div>
 <div class="panel"><h2>WORLD NEWS / 惑星ニュース</h2><div id="newsHeadline"></div><div class="small" id="newsSummary"></div><div id="newsList"></div></div>
+<div class="panel"><h2>RUMORS / 噂の広がり</h2><div class="small">大きな出来事は、その場にいた住民から住民へ伝わっていきます。伝わるほど少しずつ曖昧になり、やがて人々の話題から消えていきます（年代記の記録自体は残ります）。</div><div id="rumorBody"></div></div>
 <div class="panel"><h2>AI NEWS / AIによる惑星解説</h2><button id="aiNewsBtn">AIに惑星の今を解説してもらう</button><div id="aiNewsOut"></div></div>
 </section>
 <section id="history">
@@ -551,6 +552,34 @@ function add(type,text,wt,id,ref,cause){
  if(ref)e.ref=ref;
  if(cause){if(typeof cause==='object'){e.cause=cause.description||'';e.causeObj=cause}else e.cause=cause}
  world.chronicle.push(e);
+ if(world&&world.life)newsCapture(e,type,id,cause);
+}
+/* RUMOR：大きな出来事は、目撃した住民から住民へ伝わる。伝わるたびに少しずつ曖昧になる（本文は変えず、確かさの段階だけが変わる） */
+var NEWS_TYPES={discovery:1,disaster:1,world:1,extinction:1,evolution:1,milestone:1,rare:1,crisis:1,journey:1,legacy:1};
+function newsCapture(e,type,id,cause){
+ if(!NEWS_TYPES[type]||impTier(e)<2)return;
+ if(!world.newsNet)world.newsNet=[];
+ var ri9=-1,ref9=id?findLife(id):null;
+ if(ref9)ri9=ref9.region;else if(cause&&typeof cause==='object'&&cause.targetIds&&cause.targetIds.length){var t9=findLife(cause.targetIds[0]);if(t9)ri9=t9.region}
+ var item={eid:e.id,text:e.text,day:parts(e.wt).day,region:ri9,tier:impTier(e),knowers:{}};
+ var kn=0;world.life.forEach(function(c){if(kn>=40)return;if(c.alive!==false&&((ri9>=0&&c.region===ri9)||(ref9&&c.id===ref9.id))){item.knowers[c.id]={h:0,d:item.day};kn++}});
+ world.newsNet.push(item);
+ while(world.newsNet.length>10){var ix=-1;for(var ni2=0;ni2<world.newsNet.length;ni2++){if(world.newsNet[ni2].tier<3){ix=ni2;break}}if(ix<0)ix=0;world.newsNet.splice(ix,1)}
+}
+function newsTierLabel(h){return h<=0?'直接知っている':h===1?'人づてに聞いた':h===2?'人づての人づて':'噂で聞いた（細部は曖昧）'}
+function newsKnownBy(cr){var out=[];if(!world.newsNet||!cr)return out;world.newsNet.forEach(function(it){var k=it.knowers[cr.id];if(k)out.push({text:it.text,day:it.day,tier:newsTierLabel(k.h)})});out.sort(function(a,b){return b.day-a.day});return out}
+function newsDaily(p,wt){
+ if(!world.newsNet)return;
+ for(var ii=world.newsNet.length-1;ii>=0;ii--){var it0=world.newsNet[ii];if(p.day-it0.day>(it0.tier>=3?400:150))world.newsNet.splice(ii,1)}
+ world.newsNet.forEach(function(it){
+  var knN=0;for(var kk in it.knowers)knN++;if(knN>=60)return;
+  var byRegion={};for(var kid in it.knowers){var kc=findLife(kid);if(kc&&kc.alive!==false&&(byRegion[kc.region]===undefined||it.knowers[kid].h<byRegion[kc.region]))byRegion[kc.region]=it.knowers[kid].h}
+  var added=0;
+  world.life.forEach(function(c){if(added>=4||knN>=60)return;if(c.alive===false||it.knowers[c.id])return;var bh=byRegion[c.region];if(bh===undefined)return;
+   var close=false;for(var kid2 in it.knowers){var ko=findLife(kid2);if(Math.max(c.relations[kid2]||0,(ko&&ko.relations[c.id])||0)>=10){close=true;break}}
+   if(!close&&Math.random()<0.6)return;
+   it.knowers[c.id]={h:bh+1,d:p.day};added++;knN++});
+ });
 }
 /* --- seeded RNG (LCG, ES5) --- */
 function makeRng(seed){
@@ -1010,6 +1039,8 @@ function arriveRegion(cr,wt){
    if(host8){hst8.foodStock-=2;cr.hunger=clamp(cr.hunger-35,0,100);cr.fatigue=clamp(cr.fatigue-15,0,100);cr.hospDay=pdT;
     cr.relations[host8.id]=Math.min(100,(cr.relations[host8.id]||0)+4);host8.relations[cr.id]=Math.min(100,(host8.relations[cr.id]||0)+4);
     lifeEvent(cr,'journey',2,hst8.name+'でもてなしを受けた',pdT,[host8.id]);logLife(cr,hst8.name+'で'+host8.name+'にもてなされた',wt);logLife(host8,'旅人'+cr.name+'をもてなした',wt)}}}
+ /* 噂の持ち運び：旅人は、知っている大きな出来事を新しい土地の住民へ伝える */
+ if(world.newsNet&&cr.alive!==false){world.newsNet.forEach(function(it){var mine=it.knowers[cr.id];if(!mine)return;var told=0;world.life.forEach(function(h){if(told>=2)return;if(h.alive!==false&&h.region===cr.region&&h.id!==cr.id&&!it.knowers[h.id]){it.knowers[h.id]={h:mine.h+1,d:pdT};told++}})})}
  if(isSoraCr(cr)&&world.soraLife){
   var sl2=world.soraLife;sl2.visits[cr.region]=(sl2.visits[cr.region]||0)+1;
   if(sl2.visits[cr.region]>=3&&sl2.favorites.indexOf(cr.region)<0){
@@ -1963,7 +1994,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);newsDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   if(p.h===17)storyTell(p,wt);
@@ -2251,7 +2282,7 @@ function draw(){
  }
  if(!hasR)line(rl,'まだ関係は形成されていません。');
  /* NEWS */
- var nl=$('newsList');nl.innerHTML='';var cnt=0;
+ var nl=$('newsList');nl.innerHTML='';var cnt=0;drawRumors();
  var t3=0,t2=0;world.chronicle.forEach(function(ce){var tt=impTier(ce);if(tt===3)t3++;else if(tt===2)t2++});
  line(nl,'イベント重要度：★★★ 歴史級 通算'+t3+'件 ／ ★★ 重要 通算'+t2+'件','dim');
  for(var n2=world.chronicle.length-1;n2>=0&&cnt<50;n2--){var e2=world.chronicle[n2];if(IMPORTANT[e2.type]){var tt2=impTier(e2);
@@ -2867,6 +2898,11 @@ function drawCustoms(){var el=$('customBody');if(!el)return;el.innerHTML='';
   (st.customsGone||[]).forEach(function(g){line(el,st.name+'：忘れられた慣習「'+g.text+'」（'+g.goneDay+'日に忘れられた）','dim')})});
  if(!any)line(el,'まだ慣習は生まれていません。災害の積み重ねが、集落の決まりを作ります','dim');
 }
+/* RUMOR：噂の広がりパネル — いま人々の間で伝わっている出来事と、知っている住民の数 */
+function drawRumors(){var el=$('rumorBody');if(!el)return;el.innerHTML='';
+ if(!world.newsNet||!world.newsNet.length){line(el,'まだ広まっている出来事はありません','dim');return}
+ world.newsNet.slice().reverse().forEach(function(it){var n=0;for(var k in it.knowers)n++;line(el,'【'+it.day+'日】'+it.text+' ― 知っている住民 '+n+' 人','dim')});
+}
 function drawDisasterRecords(){
  var el=$('disasterBody');if(!el)return;
  var ds=(world.disasters||[]).slice(-8).reverse();
@@ -3083,6 +3119,7 @@ function drawLife(){
  line(d,geneText(cr),'dim');
  var ij0=injuryText(cr);if(ij0)line(d,ij0,'warn');
  var av0=avoidText(cr);if(av0)line(d,av0,'dim');
+ var nk9=newsKnownBy(cr);if(nk9.length){line(d,'― 知っている世界の出来事 ―');nk9.slice(0,3).forEach(function(nw){line(d,'・'+nw.text+'（'+nw.tier+'）','dim')})}
  skillText(cr).forEach(function(t){line(d,t)});
  goalText(cr).forEach(function(t){line(d,t)});var tt1=transitText(cr);if(tt1)line(d,tt1);lifeEventText(cr).forEach(function(t){line(d,t)});legacyText(cr).forEach(function(t){line(d,t)});
  griefText(cr).forEach(function(t){line(d,t)});
