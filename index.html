@@ -167,7 +167,7 @@ section.active{animation:tabin .12s steps(2)}
 <section id="main" class="active">
 <div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel" id="worldReport" style="display:none"><h2>WORLD REPORT / 観測レポート</h2><div id="wrBody"></div><div class="row" id="wrBtns"><button id="wrClose">確認した</button></div></div>
-<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="pxTourBtn">ツアー ▶</button><span id="pxTourInfo" class="small"></span><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div id="pxLegend" class="maplegend"></div><div class="small">ドラッグ／ピンチで移動・拡大。タップで一番近い生命を選択。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
+<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="pxTourBtn">ツアー ▶</button><span id="pxTourInfo" class="small"></span><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div id="pxLegend" class="maplegend"></div><div class="small">ドラッグ／ピンチで移動・拡大。タップで一番近い生命を選択。</div><div id="pxEvent"></div><div id="lrBar" class="small"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
@@ -263,6 +263,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>WORLD CAUSALITY / 世界の因果</h2><div class="small">出来事が別の出来事を生んだ記録です。原因と結果をたどることで「なぜ世界が今の姿になったか」が分かります。</div><div id="causalBody"></div></div>
 <div class="panel"><h2>KNOWLEDGE ARCHIVE / 知識の継承</h2><div class="small">世界に蓄えられた発見と、世代を超えて受け継がれた土地の知識です。失われた技は、記録が残っていれば後世に復元されることがあります。</div><div id="knowBody"></div></div>
 <div class="panel"><h2>LANGUAGE / ことばの変化</h2><div class="small">危険・食べ物・水——命に関わる呼びかけが、実際の出来事の中で使われ、世代ごとに少しずつ形を変えていく記録です。2つ以上前の形は、今の世代には通じません。</div><div id="langBody"></div></div>
+<div class="panel"><h2>GRAVES / 墓標</h2><div class="small">集落の土地に残る、住民たちの墓標です。悲しみの中にいる親しい者は、墓のある土地で暮らす日に墓参りをします。遠い未来の誰かが、知らない誰かの墓を見つけることもあります。</div><div id="graveBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -998,6 +999,8 @@ function arriveRegion(cr,wt){
  if(cr.visited.indexOf(cr.region)<0)cr.visited.push(cr.region);
  /* SMART LIFE：移動履歴の最小記録（到着した地域と日だけ。上限90件・連続重複なし。これ以前の経路は記録なし） */
  if(!cr.trail)cr.trail=[];
+ /* GRAVES：この土地に眠る、知らない誰かの古い墓を見つけることがある（自分の生まれる前に亡くなった者の墓だけ） */
+ if(world.graves){for(var gi9=0;gi9<world.graves.length;gi9++){var gv9=world.graves[gi9];if(gv9.region!==cr.region||gv9.lifeId===cr.id)continue;if(cr.bornDay&&gv9.day>cr.bornDay)continue;if(cr.relations&&cr.relations[gv9.lifeId])continue;if(gv9.foundBy&&gv9.foundBy[cr.id])continue;if(Math.random()<0.3){if(!gv9.foundBy)gv9.foundBy={};gv9.foundBy[cr.id]=parts(wt).day;lifeEvent(cr,'discovery',2,'古い墓を見つけた：'+gv9.name,parts(wt).day,[gv9.lifeId]);logLife(cr,reg.name+'で、知らない誰かの古い墓を見つけた（'+gv9.name+'）',wt)}break}}
  var pdT=parts(wt).day,ltT=cr.trail[cr.trail.length-1];
  if(!ltT||ltT.r!==cr.region){cr.trail.push({d:pdT,r:cr.region});if(cr.trail.length>90)cr.trail.splice(0,cr.trail.length-90)}
  if(isSoraCr(cr)&&world.soraLife){
@@ -1887,6 +1890,10 @@ function dailyEcosystem(p,wt){
   dc.alive=false;dc.deathDay=p.day;dc.state='死亡';dc.transit=null;
   add('death',dc.name+'（'+dc.species+'）が'+world.regions[dc.region].name+'で生涯を終えた',wt,null,null,{description:causeDesc,targetIds:[dc.id]});
   checkLastBearer(dc,p,wt);
+  /* GRAVES：集落の住民の死は、集落の土地に墓標を残す（死そのものの記録は年代記と遺産に永く残る。墓標は物理的な痕跡として最大120基） */
+  var gst0=settlementOf(dc);
+  if(gst0){if(!world.graves)world.graves=[];world.graves.push({lifeId:dc.id,name:dc.name,species:dc.species,region:gst0.region,day:p.day,cause:causeDesc||''});
+   while(world.graves.length>120){var gi0=-1;for(var gj0=0;gj0<world.graves.length;gj0++)if(world.graves[gj0].lifeId.indexOf('sora')!==0){gi0=gj0;break}if(gi0<0)break;world.graves.splice(gi0,1)}}
   onDeathMourn(dc,p,wt);
   buildLegacy(dc,p,causeDesc);
   if(isSoraCr(dc)){var sg=soraGenOf();sg.lastDeathDay=p.day;sg.nextBirthAfter=p.day+30+Math.floor(Math.random()*121)}
@@ -1941,9 +1948,10 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
+  if(p.h===17)storyTell(p,wt);
   var night=(p.h<6||p.h>=21);
   for(k=0;k<world.life.length;k++){
    var cr=world.life[k],reg=world.regions[cr.region],pers=cr.personality;
@@ -2727,7 +2735,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2828,6 +2836,12 @@ function drawLanguage(){var el=$('langBody');if(!el)return;el.innerHTML='';
   lg.forEach(function(e){var kl=e.kind==='danger'?'危険の警告':e.kind==='teach'?'子への伝承':slotLabel(e.slot)+'の共有';line(el,'【'+e.day+'日】'+kl+'：'+e.by+' が「'+(e.w||'')+'」と呼びかけ'+(e.heard&&e.heard.length?'（聞いた：'+e.heard.join('、')+'）':''),'dim')});
  });
 }
+/* GRAVES：墓標パネル — 世界に残る墓の記録をそのまま表示する */
+function drawGraves(){var el=$('graveBody');if(!el)return;el.innerHTML='';
+ var gs=(world.graves||[]).slice().reverse();
+ if(!gs.length){line(el,'まだ墓標はありません','dim');return}
+ gs.slice(0,12).forEach(function(g){var cz=g.cause?(g.cause.length>40?g.cause.slice(0,40)+'…':g.cause):'';line(el,'† '+g.name+'（'+g.species+'）― '+world.regions[g.region].name+' ／ 世界第'+g.day+'日'+(cz?' ／ '+cz:''),'dim');if(g.visits)line(el,'　墓参り '+g.visits+' 回','dim')});
+}
 function drawDisasterRecords(){
  var el=$('disasterBody');if(!el)return;
  var ds=(world.disasters||[]).slice(-8).reverse();
@@ -2881,17 +2895,50 @@ function dailyLegends(p,wt){
    break}
  });
 }
+/* STORYTELLER：夕方、広場に年長者と子どもが集まったら、集落の伝説が実際に語られる。聞いた子どもは伝説を覚え、やがて語り手として次の世代へ運ぶ */
+/* GRAVES：悲しみの期間、その土地にいる親しい者が墓参りをする。移動は強制しない——生活の流れの中で墓のそばにいる日に、弔いが起きる */
+function graveDaily(p,wt){
+ if(!world.graves||!world.graves.length)return;
+ world.graves.forEach(function(g){var dead=findLife(g.lifeId);
+  world.life.forEach(function(c){if(c.alive===false||c.region!==g.region)return;if(!c.grief||!c.grief.until||p.day>c.grief.until)return;
+   var rel=(c.relations&&c.relations[g.lifeId])||0;
+   var kin=(c.parents||[]).indexOf(g.lifeId)>=0||(dead&&(dead.parents||[]).indexOf(c.id)>=0);
+   if(rel<50&&!kin)return;
+   if(!c._graveVisit)c._graveVisit={};if(c._graveVisit[g.lifeId]===p.day)return;c._graveVisit[g.lifeId]=p.day;
+   g.visits=(g.visits||0)+1;logLife(c,g.name+'の墓参りをした',wt);lifeEvent(c,'family',2,'墓参り：'+g.name,p.day,[g.lifeId])});
+ });
+}
+function storyTell(p,wt){
+ (world.settlements||[]).forEach(function(st){civEnsure(st);
+  if(st.lastStoryDay&&p.day-st.lastStoryDay<2)return;
+  var standing=(st.buildings||[]).filter(function(b){return b.status==='ok'}).length;
+  if(standing<2||!(st.legends&&st.legends.length))return;
+  var adults=[],kids=[];
+  world.life.forEach(function(c){if(c.alive===false||c.region!==st.region)return;if(stageOf(c)==='幼体')kids.push(c);else adults.push(c)});
+  if(!adults.length||!kids.length)return;
+  adults.sort(function(a,b){return (b.ageDays||0)-(a.ageDays||0)});
+  var teller=adults[0];
+  var heard=[];(teller.heardLegends||[]).forEach(function(id){for(var li=0;li<st.legends.length;li++)if(st.legends[li].srcId===id)heard.push(st.legends[li])});
+  var lg=heard.length?heard[p.day%heard.length]:st.legends[p.day%st.legends.length];
+  lg.toldCount=(lg.toldCount||0)+1;lg.lastToldDay=p.day;
+  st.lastStoryDay=p.day;
+  teller.storyTellDay=p.day;logLife(teller,'夕方、広場の焚き火のそばで子どもたちに伝説「'+lg.form+'」を語った',wt);
+  kids.forEach(function(kd){kd.storyTellDay=p.day;if(!kd.heardLegends)kd.heardLegends=[];if(kd.heardLegends.indexOf(lg.srcId)<0){kd.heardLegends.push(lg.srcId);if(kd.heardLegends.length>12)kd.heardLegends.shift()}logLife(kd,teller.name+'から伝説「'+lg.form+'」を聞いた',wt)});
+  add('culture',st.name+'の広場で、'+teller.name+'が子どもたちに伝説「'+lg.form+'」を語った',wt,teller.id);
+ });
+}
 var LEGEND_SIG='';
 function drawLegends(){
  var el=$('legendBody');if(!el||!world)return;
- var n=0;(world.settlements||[]).forEach(function(st){n+=(st.legends||[]).length});
- var sig=n+':'+(world.chronicle?world.chronicle.length:0);if(LEGEND_SIG===sig)return;LEGEND_SIG=sig;
+ var n=0,told=0;(world.settlements||[]).forEach(function(st){n+=(st.legends||[]).length;(st.legends||[]).forEach(function(lg2){told+=(lg2.toldCount||0)})});
+ var sig=n+':'+told+':'+(world.chronicle?world.chronicle.length:0);if(LEGEND_SIG===sig)return;LEGEND_SIG=sig;
  el.innerHTML='';
  var any=false;
  (world.settlements||[]).forEach(function(st){(st.legends||[]).forEach(function(lg){any=true;
   line(el,'◆ '+lg.form+' ― '+st.name,'');
   line(el,'言い伝え：「'+lg.srcText+'」','dim');
-  line(el,'もとの出来事：世界第'+lg.srcDay+'日 ／ 語り継がれ始めた日：世界第'+lg.bornDay+'日','dim')})});
+  line(el,'もとの出来事：世界第'+lg.srcDay+'日 ／ 語り継がれ始めた日：世界第'+lg.bornDay+'日','dim');
+  if(lg.toldCount)line(el,'広場で語られた回数：'+lg.toldCount+' 回','dim')})});
  if(!any)line(el,'まだ伝説は生まれていません。歴史級の出来事が集落で長く語られると、伝説になります。','dim');
 }
 function drawTabHeads(){
@@ -4305,6 +4352,7 @@ function townLifePos(cr,i2,st){
  if(bl.length){var bi2=i2%bl.length;ax=10+(bi2%4)*70+16;ay=(bi2<4?16:100)+34}
  if(st&&st.plan&&(st.plan.builderId===cr.id||(st.plan.helpers||[]).indexOf(cr.id)>=0)&&bl.length<8){var pbi3=bl.length;ax=10+(pbi3%4)*70+16;ay=(pbi3<4?16:100)+34}
  else if(st&&st.farm&&st.farm.byId===cr.id){for(var fi9=0;fi9<bl.length;fi9++)if(bl[fi9].name==='農園'){ax=10+(fi9%4)*70+16;ay=(fi9<4?16:100)+34;break}}
+ if(cr.storyTellDay&&st&&(st.buildings||[]).length>=2){var pp9=parts(elapsedNow());if(cr.storyTellDay===pp9.day&&(pp9.h>=17||pp9.h<6)){var sd9=idHash(cr.id+'st');return {x:144+((sd9%17)-8)*2,y:106+((sd9>>3)%3)*4}}} /* STORYTELLER：語りの夕べは広場の焚き火のまわりに立つ */
  if(cr.state==='睡眠中')return {x:ax,y:ay};
  var sd=idHash(cr.id+'tw'),ph=pxFrame*0.016*(1+(sd%3)*0.22);
  var x=ax+Math.round(13*Math.sin(ph+sd%10)),y=ay+Math.round(5*Math.sin(ph*0.83+sd%7));
@@ -4585,6 +4633,7 @@ function drawMapPx(){
  });
  mapFaces.forEach(function(f){ctx.fillStyle=pxSideColor(f.t,f.sh>=2?2:1);ctx.fillRect(f.x,f.y+17,11,f.sh);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(f.x,f.y+17,11,1)});
  world.settlements.forEach(function(st){var r=world.regions[st.region];ctx.fillStyle='#fbbf24';ctx.fillRect(r.x*12+3,r.y*20+8,6,6);ctx.fillStyle='#b45309';ctx.fillRect(r.x*12+2,r.y*20+5,8,3)});
+ if(world.graves){var gcnt={};world.graves.forEach(function(g){var r=world.regions[g.region];if(!r||!r.discovered)return;var n2=gcnt[g.region]=(gcnt[g.region]||0)+1;if(n2>3)return;ctx.fillStyle='#a8a29e';ctx.fillRect(r.x*12+1+(n2-1)*4,r.y*20+15,3,4);ctx.fillStyle='#78716c';ctx.fillRect(r.x*12+2+(n2-1)*4,r.y*20+14,1,1)})} /* GRAVES：発見済み地域に墓標の石 */
  world.groups.forEach(function(g){var r=world.regions[g.homeRegion];if(!r||!r.discovered)return;ctx.fillStyle='#f0abfc';ctx.fillRect(r.x*12+1,r.y*20+2,2,2);ctx.fillRect(r.x*12+8,r.y*20+14,2,2)});
  var sora=currentSora();
  if(sora){var sr=world.regions[sora.region];var cx2=sr.x*12+5,cy2=sr.y*20+9;ctx.fillStyle=(pxFrame%2===0)?'#fbbf24':'#fde047';ctx.beginPath();ctx.arc(cx2,cy2,3.4,0,6.3);ctx.fill();ctx.fillStyle='#021207';ctx.beginPath();ctx.arc(cx2+1.6,cy2-1,2.7,0,6.3);ctx.fill()} /* SORAは三日月マーカー（現在の世代） */
@@ -4746,7 +4795,27 @@ function tourStops(){var stops=[],seen={};
 function tourSync(){var b=$('pxTourBtn');if(b)b.textContent=PX_TOUR?'ツアー ■':'ツアー ▶';var ti=$('pxTourInfo');if(ti)ti.textContent=PX_TOUR?('巡回中：'+PX_TOUR.stops[PX_TOUR.idx].name):''}
 function tourStart(){var stops=tourStops();if(!stops.length){msg('巡回できる場所がまだありません');return}PX_TOUR={stops:stops,idx:0,phase:'move',until:0};PX_CAM.follow=null;pxFollowBtnSync();tourSync();drawPxWorld()}
 function tourStop(back){if(!PX_TOUR)return;PX_TOUR=null;tourSync();if(back){PX_CAM.cx=120;PX_CAM.cy=75;PX_CAM.z=1;pxClampCam()}drawPxWorld()}
-function tourCancel(){if(!PX_TOUR)return;PX_TOUR=null;tourSync()}
+function tourCancel(){if(PX_TOUR){PX_TOUR=null;tourSync()}if(typeof lifeReplayStop==='function')lifeReplayStop()}
+/* LIFE REPLAY：一生の再生 — 1体の生命の軌跡（移動記録＋生涯の出来事）を、惑星の上で時系列に再生する。表示のみ・データ無変更。記録のない時代は「記録なし」として扱い、経路を捏造しない */
+var LR=null;
+function lifeReplaySteps(cr){var steps=[];
+ (cr.lifeEvents||[]).forEach(function(ev){if(isNum(ev.day))steps.push({day:ev.day,region:isNum(ev.region)?ev.region:null,text:ev.text||''})});
+ (cr.trail||[]).forEach(function(t){steps.push({day:t.d,region:t.r,text:''})});
+ steps.sort(function(a,b){return a.day-b.day});
+ var lastR=isNum(cr.bornRegion)?cr.bornRegion:(isNum(cr.home)?cr.home:cr.region),out=[];
+ steps.forEach(function(s){if(s.region===null||s.region===undefined)s.region=lastR;else lastR=s.region;var pv=out[out.length-1];if(pv&&pv.day===s.day&&pv.region===s.region&&!s.text)return;out.push(s)});
+ if(isNum(cr.bornDay))out.unshift({day:cr.bornDay,region:isNum(cr.bornRegion)?cr.bornRegion:lastR,text:'誕生'});
+ return out}
+function lifeReplayStart(cr){var steps=lifeReplaySteps(cr);if(!steps.length){msg('この生命の軌跡は記録されていません');return}
+ if(PX_TOUR){PX_TOUR=null;tourSync()}
+ lifeReplayStop();LR={crId:cr.id,name:cr.name,steps:steps,idx:0,timer:null};
+ var nb=document.querySelector('button[data-s="main"]');if(nb)nb.click();
+ lrStep();LR.timer=setInterval(lrStep,1100)}
+function lrStep(){if(!LR)return;var s=LR.steps[LR.idx];if(!s){lifeReplayStop(true);return}
+ var r=world.regions[s.region];if(r){PX_CAM.cx=(r.x+0.5)*10;PX_CAM.cy=(r.y*1.5+0.75)*10;PX_CAM.z=2.2;PX_CAM.follow=null;pxClampCam()}
+ var el=$('lrBar');if(el)el.textContent='一生の再生：'+LR.name+' ― 世界第'+s.day+'日 '+(s.text||(r?r.name:''))+'（'+(LR.idx+1)+'/'+LR.steps.length+'）';
+ drawPxWorld();LR.idx++;if(LR.idx>=LR.steps.length)lifeReplayStop(true)}
+function lifeReplayStop(done){if(LR&&LR.timer)clearInterval(LR.timer);if(done){var el=$('lrBar');if(el)el.textContent='一生の再生：おわり（タップで止まります）'}LR=null}
 function tourTick(){if(!PX_TOUR)return;var st=PX_TOUR.stops[PX_TOUR.idx],now=Date.now();
  if(PX_TOUR.phase==='move'){var dx=st.x-PX_CAM.cx,dy=st.y-PX_CAM.cy,dz=st.z-PX_CAM.z;PX_CAM.cx+=dx*0.07;PX_CAM.cy+=dy*0.07;PX_CAM.z+=dz*0.07;if(Math.abs(dx)<1.2&&Math.abs(dy)<1.2&&Math.abs(dz)<0.08){PX_CAM.cx=st.x;PX_CAM.cy=st.y;PX_CAM.z=st.z;PX_TOUR.phase='dwell';PX_TOUR.until=now+25000;tourSync()}}
  else if(now>=PX_TOUR.until){PX_TOUR.idx++;if(PX_TOUR.idx>=PX_TOUR.stops.length){tourStop(true);return}PX_TOUR.phase='move';tourSync()}}
@@ -6034,6 +6103,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  var lb2=document.createElement('button');lb2.textContent='▶ MAPで見る';lb2.onclick=function(){MAP_SEL_LIFE=cr.id;var mp3=mapLifePos(cr);MAP_CAM.cx=mp3.x;MAP_CAM.cy=mp3.y;MAP_CAM.z=Math.max(MAP_CAM.z,2.5);var nb2=document.querySelector('button[data-s="map"]');if(nb2)nb2.click();drawMapLifePanel()};lrow.appendChild(lb2);
  var stIdx=-1;(world.settlements||[]).forEach(function(st,si){if(st.region===cr.region)stIdx=si});
  if(stIdx>=0){var lb3=document.createElement('button');lb3.textContent='▶ 町で見る';lb3.onclick=function(){TOWN_CAM.sel=stIdx;var nb3=document.querySelector('button[data-s="town"]');if(nb3)nb3.click()};lrow.appendChild(lb3)}
+ var lb4=document.createElement('button');lb4.textContent='▶ 一生を再生';lb4.onclick=function(){lifeReplayStart(cr)};lrow.appendChild(lb4);
  el.appendChild(lrow);
 }
 var PX_HSTEP=5,PX_EL_OVERRIDE=null,TERRTEST_ON=(typeof location!=='undefined'&&location.search&&location.search.indexOf('terraintest')>=0);
