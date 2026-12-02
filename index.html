@@ -264,6 +264,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>KNOWLEDGE ARCHIVE / 知識の継承</h2><div class="small">世界に蓄えられた発見と、世代を超えて受け継がれた土地の知識です。失われた技は、記録が残っていれば後世に復元されることがあります。</div><div id="knowBody"></div></div>
 <div class="panel"><h2>LANGUAGE / ことばの変化</h2><div class="small">危険・食べ物・水——命に関わる呼びかけが、実際の出来事の中で使われ、世代ごとに少しずつ形を変えていく記録です。2つ以上前の形は、今の世代には通じません。</div><div id="langBody"></div></div>
 <div class="panel"><h2>GRAVES / 墓標</h2><div class="small">集落の土地に残る、住民たちの墓標です。悲しみの中にいる親しい者は、墓のある土地で暮らす日に墓参りをします。遠い未来の誰かが、知らない誰かの墓を見つけることもあります。</div><div id="graveBody"></div></div>
+<div class="panel"><h2>CUSTOMS / 集落の慣習</h2><div class="small">実際に起きた災害の積み重ねから生まれる、集落の暮らしの決まりです。親が子に教え、根拠になる出来事が長く途絶えると、少しずつ忘れられていきます。</div><div id="customBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -1677,6 +1678,7 @@ function dailyCivilization(p,wt){
  if(p.day%7===0)civCoordCheck(p,wt);
  if(p.day%7===0)knowledgeWeekly(p,wt);
  civDailyV14(p,wt);
+ customDaily(p,wt);gapDaily(p,wt);
 }
 /* 場所の知識（Ver.1.7 PHASE C）：発見した場所の知識が集落に伝わり、世代を超えて残り、時に失われる */
 var KNOW_JP={water:'水場',food:'実りの土地',safe:'安全な土地'};
@@ -2514,7 +2516,7 @@ function teachDaily(st,p,wt){
  if(!student.mentor||student.mentor.id!==teacher.id||student.mentor.field!==tField)student.mentor={id:teacher.id,field:tField,count:1};
  else student.mentor.count++;
  if(isChild&&before===0)add('inheritance',teacher.name+'が子'+student.name+'に'+TECH_JP[tField]+'を教え始めた',wt,teacher.id);
- if(isChild&&(!student.callTeachDay||p.day-student.callTeachDay>=10)){student.callTeachDay=p.day;for(var ci2=0;ci2<CALL_SLOTS.length;ci2++)learnCall(student,st,CALL_SLOTS[ci2][0]);callRecord(st,{day:p.day,kind:'teach',slot:'all',w:'',by:teacher.name,byId:teacher.id,heard:[student.name]})} /* LANG：親は子に、生きるための呼びかけも受け継ぐ */
+ if(isChild&&(!student.callTeachDay||p.day-student.callTeachDay>=10)){student.callTeachDay=p.day;for(var ci2=0;ci2<CALL_SLOTS.length;ci2++)learnCall(student,st,CALL_SLOTS[ci2][0]);callRecord(st,{day:p.day,kind:'teach',slot:'all',w:'',by:teacher.name,byId:teacher.id,heard:[student.name]});if(st.customs&&st.customs.length)student.customsKnown=st.customs.map(function(cu9){return cu9.text})} /* LANG＋CUSTOMS：親は子に、呼びかけと集落の慣習を受け継ぐ */
  if(student.mentor.count===3){add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);lifeEvent(student,'teach',3,teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',p.day,[teacher.id]);lifeEvent(teacher,'teach',3,'弟子を取った：'+student.name+'（'+TECH_JP[tField]+'）',p.day,[student.id])}
  if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt);lifeEvent(student,'skill',3,TECH_JP[tField]+'を受け継ぎ、一人前となった',p.day,[teacher.id])}
  if(st.lostTech&&st.lostTech[tField]&&after>=40){delete st.lostTech[tField];add('inheritance','途絶えていた'+TECH_JP[tField]+'が、'+student.name+'によって'+st.name+'に受け継がれ直した',wt,student.id)}
@@ -2735,7 +2737,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves();drawCustoms()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2811,6 +2813,8 @@ function drawCausality(){var el=$('causalBody');if(!el)return;el.innerHTML='';
   else if(e.cause&&e.cause.indexOf('因果')===0)lines.push('【'+parts(e.wt).day+'日】'+e.text+'（'+e.cause+'）')}
  var ds=world.disasters||[];
  for(var di=ds.length-1;di>=0&&lines.length<13;di--){var d=ds[di];if(d.buildingDamage&&d.buildingDamage.length)lines.push('【'+d.day+'日】'+d.type+'（'+d.regionName+'）→ 建物 '+d.buildingDamage.length+' 棟が被害を受けた')}
+ (world.settlements||[]).forEach(function(st){if(st.gapNow)for(var rk in st.gapNow){if(lines.length<13)lines.push('【担い手不在】'+st.name+'の'+rk+'（'+st.gapNow[rk].since+'日〜）')}
+  (st.gaps||[]).slice(-2).forEach(function(g){if(lines.length<13)lines.push('【'+g.to+'日】'+st.name+'の'+g.role+'の不在（'+g.days+'日）が、'+g.by+'によって埋められた')})});
  if(!lines.length)line(el,'まだ因果の記録はありません。災害の被害や建築の停滞などが起きると、ここに「なぜ」が残ります','dim');
  else lines.forEach(function(t){line(el,t)});
 }
@@ -2841,6 +2845,14 @@ function drawGraves(){var el=$('graveBody');if(!el)return;el.innerHTML='';
  var gs=(world.graves||[]).slice().reverse();
  if(!gs.length){line(el,'まだ墓標はありません','dim');return}
  gs.slice(0,12).forEach(function(g){var cz=g.cause?(g.cause.length>40?g.cause.slice(0,40)+'…':g.cause):'';line(el,'† '+g.name+'（'+g.species+'）― '+world.regions[g.region].name+' ／ 世界第'+g.day+'日'+(cz?' ／ '+cz:''),'dim');if(g.visits)line(el,'　墓参り '+g.visits+' 回','dim')});
+}
+/* CUSTOMS：慣習パネル — 集落ごとの現在の慣習（根拠つき）と、忘れられた慣習を表示する */
+function drawCustoms(){var el=$('customBody');if(!el)return;el.innerHTML='';
+ var any=false;
+ (world.settlements||[]).forEach(function(st){
+  if(st.customs&&st.customs.length){any=true;line(el,'― '+st.name+' ―');st.customs.forEach(function(cu){line(el,'「'+cu.text+'」（根拠：'+cu.srcDay+'日の'+cu.srcType+' ／ 強さ '+cu.strength+'）','dim')})}
+  (st.customsGone||[]).forEach(function(g){line(el,st.name+'：忘れられた慣習「'+g.text+'」（'+g.goneDay+'日に忘れられた）','dim')})});
+ if(!any)line(el,'まだ慣習は生まれていません。災害の積み重ねが、集落の決まりを作ります','dim');
 }
 function drawDisasterRecords(){
  var el=$('disasterBody');if(!el)return;
@@ -2906,6 +2918,46 @@ function graveDaily(p,wt){
    if(rel<50&&!kin)return;
    if(!c._graveVisit)c._graveVisit={};if(c._graveVisit[g.lifeId]===p.day)return;c._graveVisit[g.lifeId]=p.day;
    g.visits=(g.visits||0)+1;logLife(c,g.name+'の墓参りをした',wt);lifeEvent(c,'family',2,'墓参り：'+g.name,p.day,[g.lifeId])});
+ });
+}
+/* CUSTOMS：集落の慣習は、実際に起きた災害の積み重ねからだけ生まれる。親が子に教え、根拠になる出来事が長く途絶えると少しずつ忘れられる */
+function reinforceCustom(st,kind,region,text,d,p,wt){
+ for(var i=0;i<st.customs.length;i++){var cu=st.customs[i];if(cu.kind===kind&&cu.region===region){cu.strength=Math.min(100,cu.strength+30);cu.lastDay=p.day;cu.srcDay=d.day;cu.srcType=d.type;return}}
+ st.customs.push({kind:kind,region:region,text:text,strength:60,bornDay:p.day,lastDay:p.day,srcDay:d.day,srcType:d.type});
+ add('culture',st.name+'に慣習が生まれた：「'+text+'」（'+d.day+'日の'+d.type+'を受けて）',wt);
+}
+function customDaily(p,wt){
+ (world.settlements||[]).forEach(function(st){civEnsure(st);
+  if(!st.customs)st.customs=[];if(!st.customsGone)st.customsGone=[];
+  var seen=st.customsSeen||0;
+  (world.disasters||[]).forEach(function(d){if(d.day<=seen)return;
+   if(d.region===st.region)reinforceCustom(st,'store',null,'災いに備えて実りを蓄える',d,p,wt);
+   else{var cnt=0;(world.disasters||[]).forEach(function(d2){if(d2.region===d.region)cnt++});
+    if(cnt>=2&&world.regions[d.region])reinforceCustom(st,'avoid',d.region,world.regions[d.region].name+'には近づかない',d,p,wt)}
+  });
+  if(world.disasters&&world.disasters.length)st.customsSeen=Math.max(seen,world.disasters[world.disasters.length-1].day);
+  if(p.day%7===0){for(var i=st.customs.length-1;i>=0;i--){var cu=st.customs[i];if(p.day-cu.lastDay>100){cu.strength-=10;if(cu.strength<=0){st.customs.splice(i,1);st.customsGone.push({text:cu.text,goneDay:p.day});if(st.customsGone.length>5)st.customsGone.shift();add('culture',st.name+'で、かつての慣習「'+cu.text+'」が忘れられた',wt)}}}}
+ });
+}
+/* SUCCESSION GAP：担い手の穴 — 集落の要の担い手がいなくなると実システムが実際に滞る。その不在と、誰かが育って埋めるまでを因果として記録する */
+function gapDaily(p,wt){
+ (world.settlements||[]).forEach(function(st){civEnsure(st);
+  if(!st.gapNow)st.gapNow={};if(!st.gaps)st.gaps=[];if(!st.gapPrev)st.gapPrev={};
+  var roles=[];
+  if((st.buildings||[]).some(function(b){return b.name==='農園'&&b.status==='ok'}))roles.push({role:'農夫',holder:(st.farm&&st.farm.byId)?st.farm.byId:null});
+  if(st.coordinator)roles.push({role:'まとめ役',holder:st.coordinator.id});
+  if(st.plan)roles.push({role:'建築者',holder:st.plan.builderId});
+  roles.forEach(function(R){
+   var hc=R.holder?findLife(R.holder):null;
+   var filled=!!(hc&&hc.alive!==false);
+   var cur=st.gapNow[R.role];
+   if(filled){st.gapPrev[R.role]=hc.name;
+    if(cur){st.gaps.push({role:R.role,name:cur.name,from:cur.since,to:p.day,days:p.day-cur.since,by:hc.name});if(st.gaps.length>20)st.gaps.shift();delete st.gapNow[R.role];
+     add('civilization',st.name+'に新しい'+R.role+'が育った：'+hc.name+'（不在 '+(p.day-cur.since)+' 日）',wt,hc.id,null,{description:'担い手の継承：'+cur.name+'から'+hc.name+'へ',targetIds:[hc.id]});}}
+   else if(!cur){var prevName=st.gapPrev[R.role]||(R.role==='まとめ役'&&st.coordinator?st.coordinator.name:null)||(hc?hc.name:'前の担い手');st.gapNow[R.role]={since:p.day,name:prevName};
+    add('civilization',st.name+'では'+R.role+'の担い手がいなくなった（'+prevName+'）',wt,null,null,{description:'担い手の不在：'+R.role+'がいない間、その営みは実際に滞る',targetIds:[]});}
+  });
+  if(!st.plan&&st.gapNow['建築者']){var cg=st.gapNow['建築者'];st.gaps.push({role:'建築者',name:cg.name,from:cg.since,to:p.day,days:p.day-cg.since,by:'（建築の終了）'});delete st.gapNow['建築者']}
  });
 }
 function storyTell(p,wt){
