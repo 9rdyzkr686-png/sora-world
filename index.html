@@ -2684,7 +2684,7 @@ function farmDaily(st,p,wt,pop){
   farmer=cands[0]||null;f.byId=farmer?farmer.id:null;
  }
  if(!farmer||farmer.region!==st.region)return;
- var grow=14+Math.round(((farmer.skills&&farmer.skills.farm)||0)/6)+((st.techTier&&st.techTier.farm>=2)?4:0);
+ var grow=14+Math.round(((farmer.skills&&farmer.skills.farm)||0)/6)+((st.techTier&&st.techTier.farm>=2)?4:0);var wrF=world.regions[st.region];var wMul=(!wrF||!isNum(wrF.waterLevel))?1:(wrF.waterLevel>=50?1:wrF.waterLevel>=30?0.75:wrF.waterLevel>=15?0.45:0.25);grow=Math.round(grow*wMul); /* WATER：畑の成長は地域の水分量に律される（水循環→農業の接続） */
  if(p.seasonIdx===3)grow=Math.max(2,Math.round(grow*0.4)); /* 冬は育ちが遅い */
  f.growth=Math.min(100,f.growth+grow);f.lastDay=p.day;
  if(f.growth>=100){
@@ -2699,7 +2699,7 @@ function farmDaily(st,p,wt,pop){
 /* CIV1：漁業 — 水域ごとに魚資源を持ち、釣れば減り、放っておくと上限まで回復する */
 var FISH_TER={'湖':80,'河川':65,'海岸':90,'地下湖':55,'湿地':45};
 function fishOf(r){if(!r||!(r.terrain in FISH_TER))return 0;if(!isNum(r.fish))r.fish=FISH_TER[r.terrain];return r.fish}
-function fishDaily(p,wt){world.regions.forEach(function(r){if(!(r.terrain in FISH_TER))return;var cap=FISH_TER[r.terrain];if(!isNum(r.fish))r.fish=cap;if(r.fish<cap)r.fish=Math.min(cap,r.fish+Math.ceil((cap-r.fish)*0.06)+1)})}
+function fishDaily(p,wt){world.regions.forEach(function(r){if(!(r.terrain in FISH_TER))return;var cap=FISH_TER[r.terrain];if(!isNum(r.fish))r.fish=cap;if(r.fish<cap){var rec=Math.ceil((cap-r.fish)*0.06)+1;if(isNum(r.waterLevel)&&r.waterLevel<30)rec=Math.max(1,Math.ceil(rec/2));r.fish=Math.min(cap,r.fish+rec)}})}
 function wallColorOf(b,dmg){return dmg?'#57534e':(b.material&&b.material.indexOf('石')>=0)?'#8a8378':'#92400e'}
 /* 建物の統一描画：REGION VIEW と TOWN で「同じ家」に見えるよう、屋根・壁・窓・ドアの形状と位置を共通化する（色は従来どおり文化と素材から決まる） */
 function drawHouseShape(ctx,bx,by,st,b,night,tday,bi){
@@ -2993,6 +2993,13 @@ function addInvention(st,p,wt,inv,kind,name,why){if(!st.inventions)st.inventions
 function inventionDaily(st,p,wt){if(!st.inventions)st.inventions=[];
  if(!hasInvention(st,'materials')&&st.plan&&st.plan.stallLogged){var inv1=pickInventor(st,'tool');if(inv1&&Math.random()<0.3)addInvention(st,p,wt,inv1,'materials','資材の工夫','建築が資材不足で止まった経験から')}
  if(!hasInvention(st,'takayuka')){var ds=world.disasters||[];for(var di=ds.length-1;di>=0;di--){var d=ds[di];if(d.region===st.region&&d.type==='洪水'&&d.buildings&&d.buildings.some(function(x){return x.result==='被害'})){var inv2=pickInventor(st,'arch');if(inv2&&Math.random()<0.25)addInvention(st,p,wt,inv2,'takayuka','高床と水はけの工夫','洪水で建物が被害を受けた経験から');break}}}
+}
+/* 発明の伝播と喪失：工夫は人の移動で伝わり、担い手のいない集落では失われる */
+function inventionSpreadLoss(st,p,wt){
+ var src=null;world.life.forEach(function(c){if(src||c.alive===false||c.region!==st.region||stageOf(c)==='幼体')return;var hs=settlementOf(c);if(!hs||hs===st||!hs.inventions)return;for(var ii=0;ii<hs.inventions.length;ii++){var iv=hs.inventions[ii];if(!hasInvention(st,iv.kind)&&skillOf(c,iv.kind==='materials'?'tool':'arch')>=20){src={c:c,iv:iv,from:hs};return}}});
+ if(src&&Math.random()<0.2){if(!st.inventions)st.inventions=[];st.inventions.push({kind:src.iv.kind,name:src.iv.name,by:src.c.name,byId:src.c.id,day:p.day,problem:src.from.name+'から伝わった',from:src.from.name});add('culture',src.iv.name+'が、'+src.c.name+'によって'+src.from.name+'から'+st.name+'へ伝わった',wt,src.c.id,null,{description:'因果：人の移動が知識を運んだ',kind:'invention'})}
+ var anyRes=false;world.life.forEach(function(c){if(c.alive!==false&&c.region===st.region)anyRes=true});
+ if(!anyRes&&st.inventions&&st.inventions.length){st.noResDays=(st.noResDays||0)+1;if(st.noResDays>=14){st.lostInventions=(st.lostInventions||[]).concat(st.inventions);add('culture',st.name+'の工夫（'+st.inventions.map(function(x){return x.name}).join('、')+'）は、担い手がいなくなり失われた',wt);st.inventions=[];st.noResDays=0}}else if(anyRes)st.noResDays=0;
 }
 function customDaily(p,wt){
  (world.settlements||[]).forEach(function(st){civEnsure(st);
@@ -5312,7 +5319,7 @@ function civDailyV14(p,wt){
   farmDaily(st,p,wt,pop);
   teachDaily(st,p,wt);
   restoreDaily(st,p,wt);
-  inventionDaily(st,p,wt);
+  inventionDaily(st,p,wt);inventionSpreadLoss(st,p,wt);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
    var vic=st.buildings[Math.floor(Math.random()*st.buildings.length)];
@@ -5328,6 +5335,7 @@ function civDailyV14(p,wt){
    if(vic2){vic2.status='damaged';vic2.damagedDay=p.day;vic2.damagedByDis='dis-'+p.day+'-'+st.region;add('disaster',st.name+'の'+vic2.name+'も地震で被害を受けた',wt);
     var drecE=null;if(world.disasters)for(var dqE=world.disasters.length-1;dqE>=0;dqE--){if(world.disasters[dqE].day===p.day&&world.disasters[dqE].region===st.region){drecE=world.disasters[dqE];break}}if(drecE){if(!drecE.buildings)drecE.buildings=[];drecE.buildings.push({settlement:st.name,building:vic2.name,result:'被害'})}}} /* 6-B：地震は建物への被害が広がりやすい */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.plan&&st.plan.stage==='建築中'){st.plan.progress=Math.max(0,st.plan.progress-(world.lastDisasterType==='地震'?60:30));add('disaster',st.name+'の'+st.plan.fac+'建設が災害で遅れた',wt)}
+  var wrg=world.regions[st.region];if(wrg&&isNum(wrg.waterLevel)){if(wrg.waterLevel<20&&!st.dryLogged){st.dryLogged=1;add('crisis',st.name+'の水が乏しくなり、畑の実りが細っている',wt,null,null,{description:'因果：地域の水分量の低下が農業の成長を鈍らせている'})}else if(wrg.waterLevel>=40)st.dryLogged=0}
   if(st.foodStock<=0&&(!isNum(st.lastShortageDay)||p.day-st.lastShortageDay>=10)){
    st.lastShortageDay=p.day;st.techPoints=Math.max(0,st.techPoints-3);
    add('culture',st.name+'が食料不足に陥った（文明の試練）',wt);
