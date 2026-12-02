@@ -4412,7 +4412,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  var gy,gx;
  for(gy=0;gy<ROWS;gy++)for(gx=0;gx<COLS;gx++){var X=gx*TS,Y=gy*TS,h=idHash(ri+'g'+gx+'x'+gy)%100;
   if(isWater(gx,gy)){ctx.fillStyle=(gx+gy)%3?'#0369a1':'#075985';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#7dd3fc';ctx.fillRect(X+3+((pxFrame+gx*3)%8),Y+5+(gy%3)*4,7,1);
-   if(!isWater(gx,gy-1)||!isWater(gx,gy+1)||!isWater(gx-1,gy)||!isWater(gx+1,gy)){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(X,Y,TS,2)}
+   if(!isWater(gx,gy-1)||!isWater(gx,gy+1)||!isWater(gx-1,gy)||!isWater(gx+1,gy)){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(X,Y,TS,2);ctx.fillStyle='rgba(240,249,255,0.8)';ctx.fillRect(X+((pxFrame*2+gx*7)%13),Y+TS-3,3,1);ctx.fillRect(X+((pxFrame+gy*5)%11),Y+1,2,1)} /* 岸の泡は時間で動く */
    if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle='#92400e';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#b45309';ctx.fillRect(X,Y+4,TS,2);ctx.fillRect(X,Y+11,TS,2);ctx.fillStyle='#451a03';ctx.fillRect(X+2,Y,2,TS);ctx.fillRect(X+TS-4,Y,2,TS)}
    if(vq()!=='lite'){var wd=idHash(ri+'dw'+gx+'x'+gy);
     if(isWater(gx,gy-1)&&isWater(gx,gy+1)&&isWater(gx-1,gy)&&isWater(gx+1,gy)){ctx.fillStyle='rgba(8,47,73,0.35)';ctx.fillRect(X,Y,TS,TS)}
@@ -4423,7 +4423,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   var ev=tileElev(ri,terr,gx,gy);
   if(vq()!=='lite'&&ev>=2){ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(X,Y,TS,2);if(ev===3){ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(X+5,Y+3,8,2);ctx.fillRect(X+7,Y+5,4,2)}}
   if(vq()!=='lite'&&ev>=1&&(gy+1>=16||tileElev(ri,terr,gx,gy+1)<ev)){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(X,Y+TS-3,TS,3)}
-  if(REGION_ZOOM>=2&&vq()!=='lite'){ /* MS LOCAL層：拡大した時だけ見える細部（同じ地形データの描画密度を上げる） */
+  if(vq()!=='lite'){ /* MS LOCAL層（展開）：同じ地形データの描画密度を、通常表示でも上げる（縦スライスで確認した密度の言語を本番へ） */
    if(ev>=2){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(X+2,Y+9,TS-4,1);ctx.fillRect(X+3,Y+13,TS-6,1)} /* 岩の層 */
    else if(terr==='砂漠'){ctx.fillStyle='rgba(120,72,10,0.45)';ctx.fillRect(X+3,Y+12,9,1)} /* 砂紋 */
    else if(terr==='草原'&&h%3===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+13,Y+6,2,2);ctx.fillStyle='#fde68a';ctx.fillRect(X+4,Y+9,1,1)} /* 小さな花 */
@@ -4436,7 +4436,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(tv===1){ctx.fillStyle=aut?'#b45309':'#14532d';ctx.fillRect(X+7+swx,Y+1,5,4);ctx.fillRect(X+5+swx,Y+5,9,4);ctx.fillRect(X+3+swx,Y+9,13,3)}
    else if(tv===2&&(terr==='遺跡周辺'||veg<35)){ctx.fillStyle='#78716c';ctx.fillRect(X+8,Y+6,2,5);ctx.fillRect(X+5,Y+4,3,2);ctx.fillRect(X+11,Y+3,3,2)}
    else{ctx.fillStyle=aut?'#d97706':'#166534';ctx.fillRect(X+2+swx,Y+3,14,8);ctx.fillStyle=aut?'#f59e0b':'#22c55e';ctx.fillRect(X+4+swx,Y+1,9,5);if(p.seasonIdx===0&&h%4===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+5+swx,Y+3,2,2);ctx.fillRect(X+11+swx,Y+5,2,2)}}
-   if(win){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(X+4,Y+1,9,2)}}
+   if(win){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(X+4,Y+1,9,2)}
+   if(idHash(ri+'u'+gx+'x'+gy)%100<veg*0.5){ctx.fillStyle='#14532d';ctx.fillRect(X+12,Y+12,5,4);ctx.fillStyle='#166534';ctx.fillRect(X+13,Y+10,3,3)}} /* 林床の茂み：森の密度は植生データから */
   else if(h<veg*0.35&&(terr==='草原'||terr==='森林'||terr==='遺跡周辺'||terr==='湿地'||terr==='海岸'||terr==='湖'||terr==='河川')){ctx.fillStyle='#22c55e';ctx.fillRect(X+4,Y+11,2,5);ctx.fillRect(X+11,Y+12,2,4);if(p.seasonIdx===0&&h%3===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X+7,Y+8,3,3)}} /* MS：草は緑の地形だけに（岩山に草が生えて何の地形か分からなくなる問題の修正） */
   else if(terr==='砂漠'&&h<10){ctx.fillStyle='#65a30d';ctx.fillRect(X+7,Y+6,3,9);ctx.fillRect(X+4,Y+9,3,2);ctx.fillRect(X+10,Y+8,3,2)}
   else if((terr==='火山'||terr==='山脈')&&h<22){ctx.fillStyle='#78716c';ctx.fillRect(X+3,Y+8,12,8);ctx.fillStyle='#a8a29e';ctx.fillRect(X+5,Y+5,7,4)}
