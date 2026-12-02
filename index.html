@@ -192,7 +192,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="tabhead"><span class="th-t">MAP</span> <span class="th-s">PLANETARY NAVIGATION / 惑星探索マップ</span><div class="th-st" id="thSt-map"></div></div>
 <div class="panel" id="mapPanel"><h2>PIXEL MAP / ドット絵惑星地図</h2><canvas id="mapPx" width="288" height="192"></canvas><div id="mapCamBar"><button id="mapFitBtn">全体表示</button><button id="mapFillBtn">画面いっぱい</button><button id="mapSoraBtn">SORAへ</button><button id="mapFollowBtn">追跡：OFF</button><button id="obsFocusBtn">フォーカス：NORMAL</button><span id="mapZoomInfo" class="small"></span></div><div id="mapLifePanel"></div><div id="camBar" class="row"></div><div id="mapModes"><button class="mapModeBtn on" data-m="NORMAL">NORMAL</button><button class="mapModeBtn" data-m="TERRAIN">TERRAIN 地形</button><button class="mapModeBtn" data-m="CLIMATE">CLIMATE 気候</button><button class="mapModeBtn" data-m="ECOLOGY">ECOLOGY 生態</button><button class="mapModeBtn" data-m="POPULATION">POPULATION 人口</button><button class="mapModeBtn" data-m="CIVILIZATION">CIVILIZATION 文明</button><button class="mapModeBtn" data-m="DISASTER">DISASTER 災害</button><button class="mapModeBtn" data-m="TRAILS">TRAILS 生活圏</button></div><div class="small" id="mapModeInfo">観察モード：NORMAL ― 通常の地図（地形・集落・SORA-01）</div><div class="small">ドラッグで移動、ピンチ／ホイールで拡大、ダブルタップで段階拡大。タップで地域の詳細、動く点は生命の現在地です（移動中は進み具合そのままに表示）。☾=SORA / 家=集落 / 柱=遺跡</div><div class="maplegend">地形凡例：<span class="lg" style="background:#14532d"></span>森林<span class="lg" style="background:#1d6b35"></span>草原<span class="lg" style="background:#0b4f6c"></span>湖<span class="lg" style="background:#155e75"></span>河川<span class="lg" style="background:#8a6d1f"></span>砂漠<span class="lg" style="background:#1e4d3f"></span>湿地<span class="lg" style="background:#9db8d2"></span>雪原<span class="lg" style="background:#4b5563"></span>山脈<span class="lg" style="background:#a8894a"></span>海岸<span class="lg" style="background:#111827"></span>洞窟<span class="lg" style="background:#3f1d1d"></span>火山<span class="lg" style="background:#57534e"></span>遺跡周辺<span class="lg" style="background:#082f3f"></span>地下湖<span class="lg" style="background:#292524"></span>鉱脈洞<br>セルの下の段＝標高（MAINと同じ heightAt の読み）／ 暗いセル＝未発見地域</div><div id="mapDetail"></div></div>
 <div class="panel"><h2>ACTIVITY / いま起きている活動</h2><div class="small">世界で実際に起きている活動だけを表示します。「見る」で、その場所へカメラが移動します。</div><div id="actBody"></div></div>
-<div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><div id="scaleCrumb" class="small"></div><canvas id="regionPx" class="bigcv" width="288" height="288"></canvas><div class="row"><button id="regionBack">◀ WORLD</button><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORAの地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
+<div class="panel"><h2>REGION VIEW / 地域タイル観測</h2><div id="scaleCrumb" class="small"></div><canvas id="regionPx" class="bigcv" width="288" height="288"></canvas><div class="row"><button id="regionBack">◀ WORLD</button><button id="regionPrev">◀ 前の地域</button><button id="regionSora">SORAの地域</button><button id="regionFav">☆ お気に入り地域</button><button id="regionNext">次の地域 ▶</button><button id="regionScene">一枚絵：OFF</button><button id="regionZoom">ズーム切替</button><button id="regionFollow">SORAを追う</button></div><div id="regionInfo"></div></div>
 <div class="panel" id="interiorPanel" style="display:none"><h2>INTERIOR VIEW / 建物の内部</h2><canvas id="interiorPx" class="bigcv" width="288" height="162"></canvas><div id="interiorInfo"></div><div class="row"><button id="interiorBack">◀ 地域へ戻る</button></div></div>
 <div class="panel"><h2>PLANET MAP / 地域・探索</h2><div id="mapList"></div></div>
 <div class="panel"><h2>CIVILIZATION / 文明・集落</h2><div id="civList"></div></div>
@@ -4354,7 +4354,7 @@ function drawCamBar(){var el=$('camBar');if(!el||!world)return;var cams=loadCame
  cams.forEach(function(c,ci){if(!world.regions[c.region])return;chip('📷 '+c.name,function(){goCamera(c.region)});var x=document.createElement('button');x.textContent='✕';x.title='カメラを撤去';x.onclick=function(){var a=loadCameras();a.splice(ci,1);saveCameras(a);camSig='';drawCamBar()};el.appendChild(x)});
  if(mapSelRegion>=0&&world.regions[mapSelRegion]){var ri=mapSelRegion;chip('＋ '+world.regions[ri].name+'にカメラ設置',function(){var a=loadCameras();if(!a.some(function(c){return c.region===ri}))a.push({name:world.regions[ri].name,region:ri});saveCameras(a);camSig='';drawCamBar()})}
 }
-var REGION_ZOOM=1,RZ_TARGET=1,REGION_FOLLOW=false,RCAM={x:0,y:0},regionOff=null,REGION_SEL_LIFE=null;
+var REGION_ZOOM=1,RZ_TARGET=1,REGION_FOLLOW=false,RCAM={x:0,y:0},regionOff=null,REGION_SEL_LIFE=null,REGION_SCENE=false,SCENE_TREES=[];
 function centerCamOnSora(){var vw=Math.round(288/(RZ_TARGET||REGION_ZOOM)),vh=Math.round(288/(RZ_TARGET||REGION_ZOOM));var cs9=currentSora();var tp=cs9?TILE_POS[cs9.id]:null;if(tp&&tp.ri===regionViewIdx()){RCAM.x=Math.max(0,Math.min(288-vw,Math.round(tp.x-vw/2)));RCAM.y=Math.max(0,Math.min(288-vh,Math.round(tp.y-vh/2)))}else{RCAM.x=Math.round((288-vw)/2);RCAM.y=Math.round((288-vh)/2)}}
 var TILE_POS={};
 function tileWalkable(ri,terr,gx,gy,st){if(gx<0||gy<0||gx>=16||gy>=12)return false;if(tileWater(ri,terr,gx,gy)&&!tileBridge(ri,terr,gx,gy))return false;var r=world.regions[ri],h=idHash(ri+'g'+gx+'x'+gy)%100;if((terr==='森林'||terr==='遺跡周辺')&&h<(r.vegetation||50)*0.8)return false;if((terr==='火山'||terr==='山脈')&&h<22)return false;if(st){var bl=st.buildings||[];for(var i=0;i<Math.min(8,bl.length);i++){var bx=(1+(i%4)*4),by=(i<4?5:9);if(gx>=bx&&gx<bx+2&&gy>=by&&gy<=by+1)return false}}return true}
@@ -4423,7 +4423,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(terr==='砂漠')return h<12?'#d97706':'#b45309';if(terr==='雪原')return h<15?'#e2e8f0':'#cbd5e1';if(terr==='火山')return h<20?'#292524':'#44403c';if(terr==='洞窟')return h<20?'#1f2937':'#111827';if(terr==='山脈')return h<25?'#57534e':'#44403c';
   if(terr==='遺跡周辺')return h<25?'#78716c':'#4d7c0f';return h<18?'#15803d':'#166534'}
  var gy,gx;
- for(gy=0;gy<ROWS;gy++)for(gx=0;gx<COLS;gx++){var X=gx*TS,Y=gy*TS,h=idHash(ri+'g'+gx+'x'+gy)%100;
+ for(gy=0;gy<ROWS;gy++)for(gx=0;gx<COLS;gx++){if(REGION_SCENE){if(gx===0&&gy===0)drawRegionSceneBase(ctx,ri,terr,r,st,p);continue}var X=gx*TS,Y=gy*TS,h=idHash(ri+'g'+gx+'x'+gy)%100;
   if(isWater(gx,gy)){ctx.fillStyle=(gx+gy)%3?'#0369a1':'#075985';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#7dd3fc';ctx.fillRect(X+3+((pxFrame+gx*3)%8),Y+5+(gy%3)*4,7,1);
    if(!isWater(gx,gy-1)||!isWater(gx,gy+1)||!isWater(gx-1,gy)||!isWater(gx+1,gy)){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(X,Y,TS,2);ctx.fillStyle='rgba(240,249,255,0.8)';ctx.fillRect(X+((pxFrame*2+gx*7)%13),Y+TS-3,3,1);ctx.fillRect(X+((pxFrame+gy*5)%11),Y+1,2,1)} /* 岸の泡は時間で動く */
    if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle='#92400e';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle='#b45309';ctx.fillRect(X,Y+4,TS,2);ctx.fillRect(X,Y+11,TS,2);ctx.fillStyle='#451a03';ctx.fillRect(X+2,Y,2,TS);ctx.fillRect(X+TS-4,Y,2,TS)}
@@ -4478,7 +4478,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   }
   if(st&&st.techTier&&st.techTier.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(280,7*TS-4,2,16);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(270,7*TS-4,10,5);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(270,7*TS-4,10,2)}
  if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-smp*7,4-smp,3)}}
- if(terr==='河川'){var bbx=4+(idHash(ri+'bridge')%8);var rcD=riverCourse(ri);
+ if(terr==='河川'&&!REGION_SCENE){var bbx=4+(idHash(ri+'bridge')%8);var rcD=riverCourse(ri);
   if(rcD&&rcD.axis==='y'){var bxC=Math.round(riverCenterAt(rcD,6,11));for(var wx2=bxC-1;wx2<=bxC+1;wx2++){ctx.fillStyle='rgba(224,242,254,0.75)';ctx.fillRect(wx2*TS+((pxFrame*3+wx2*5)%7),1,6,3);ctx.fillRect(wx2*TS+((pxFrame*3+wx2*9)%9),6,5,2)}var byD=3+(idHash(ri+'bridge')%6);pxLamp(ctx,(bxC-2)*TS+4,byD*TS+13);pxLamp(ctx,(bxC+2)*TS+4,byD*TS+13)} /* 縦に流れる川 */
   else{var bc=rcD?Math.round(riverCenterAt(rcD,bbx,15)):6+(((bbx*7)%5<2)?-1:((bbx*7)%5>3)?1:0);
   for(var wy2=bc-1;wy2<=bc+1;wy2++){ctx.fillStyle='rgba(224,242,254,0.75)';ctx.fillRect(1,wy2*TS+((pxFrame*3+wy2*5)%7),3,6);ctx.fillRect(6,wy2*TS+((pxFrame*3+wy2*9)%9),2,5)}
@@ -4520,6 +4520,12 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(st&&cr.state!=='睡眠中'){var bl2=st.buildings||[];for(var fi=0;fi<Math.min(8,bl2.length);fi++){if(bl2[fi].name!=='農園')continue;var fbx=(1+(fi%4)*4),fby=(fi<4?5:9);if(tp.ty===fby-1&&(tp.tx===fbx||tp.tx===fbx+1)){ctx.fillStyle='#92400e';ctx.fillRect(cxp+w9+1,cyp+4,1,5);ctx.fillStyle='#a8a29e';ctx.fillRect(cxp+w9,cyp+3,3,1)}}}
   drawActionIcon(ctx,cr,cxp+w9+4,cyp-6,0.9);});
  /* OBJECT INTERACTION：選択個体と「巣・最も親しい仲間・親」の実在の結びつきを点線で結ぶ */
+ if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;var px2=ptp.x+7,py2=ptp.y+2;
+  if(pc.state==='釣り中'){ctx.strokeStyle='#d6d3d1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px2,py2-2);ctx.lineTo(px2+8,py2+5);ctx.stroke();ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(px2+7,py2+6,3,1)}
+  else if(pc.state==='農作業中'){ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-1,1,6);ctx.fillStyle='#9ca3af';ctx.fillRect(px2,py2-2,3,1)}
+  else if(pc.state==='建築中'){ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-2,1,5);ctx.fillStyle='#d6d3d1';ctx.fillRect(px2,py2-3,3,2)}
+  if(st&&st.plan&&st.plan.stage==='資材集め'&&(pc.id===st.plan.builderId||(st.plan.helpers||[]).indexOf(pc.id)>=0)){var sw=(pxFrame%2)?1:0;ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-3+sw,1,6);ctx.fillStyle='#d6d3d1';ctx.fillRect(px2,py2-4+sw,4,2);ctx.fillStyle='#78350f';ctx.fillRect(ptp.x-4,ptp.y+9,6,3);ctx.fillStyle='#d6a860';ctx.fillRect(ptp.x-3,ptp.y+8,4,1);ctx.fillStyle='#a16207';ctx.fillRect(ptp.x+9,ptp.y+10,7,2)} /* 資材集めの段階にある時だけ、担当者に斧と切り株と丸太（段階の表現であり、常時の演出ではない） */
+ }}
  if(REGION_SEL_LIFE){var sc3=findLife(REGION_SEL_LIFE);
   if(sc3&&sc3.alive!==false&&sc3.region===ri&&TILE_POS[sc3.id]){var sp3=TILE_POS[sc3.id];
    ctx.strokeStyle='#22d3ee';ctx.strokeRect(sp3.x-3,sp3.y-3,15,13);
@@ -4554,6 +4560,32 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   dctx.clearRect(0,0,bw9,bw9);dctx.drawImage(regionOff,RCAM.x,RCAM.y,vw2,vh2,0,0,bw9,bw9)}}
 }
 /* TOWN 住民の位置：家の前を基点に、個体ごとの位相でゆっくり行き来する（観測表示のみ・決定性あり）。睡眠中は家の前に留まる */
+/* 地域一枚絵（本番）：タイル格子を見せず、その地域の実データ（水・標高・植生・橋）から一枚の風景を起こす。家・畑・計画地・住民は通常描画と共通（同じ世界の同じ場所） */
+function drawSceneTree(ctx,x,y,big){var s=big?1.35:1;ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(x+1,y+11*s,8*s,2);ctx.fillStyle='#5b3a1e';ctx.fillRect(x+4*s,y+8*s,2*s,4*s);
+ ctx.fillStyle='#0d4023';ctx.fillRect(x,y+3*s,10*s,6*s);ctx.fillRect(x+1*s,y+1*s,8*s,3*s);
+ ctx.fillStyle='#176533';ctx.fillRect(x+1*s,y+2*s,7*s,4*s);ctx.fillRect(x+2*s,y,5*s,2*s);
+ ctx.fillStyle='#2f9e4f';ctx.fillRect(x+2*s,y+1*s,3*s,2*s)}
+function drawRegionSceneBase(ctx,ri,terr,r,st,p){var TS=18,veg=r.vegetation||50,x,y,gx,gy,h;
+ SCENE_TREES=[];
+ var pal=PX_TER[terr]||PX_TER['草原'];
+ var landB=(terr==='河川'||terr==='湖')?'#1d6b35':pal[0],landM=(terr==='河川'||terr==='湖')?'#256f3a':pal[1];
+ for(y=0;y<288;y+=6)for(x=0;x<288;x+=6){gx=Math.floor(x/TS);gy=Math.floor(y/TS);h=idHash(ri+'sb'+x+'_'+y);
+  if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle=(Math.floor(y/6)%2)?'#92400e':'#b45309';ctx.fillRect(x,y,6,6);continue}
+  if(tileWater(ri,terr,gx,gy)){var deep=tileWater(ri,terr,gx-1,gy)&&tileWater(ri,terr,gx+1,gy)&&tileWater(ri,terr,gx,gy-1)&&tileWater(ri,terr,gx,gy+1);
+   ctx.fillStyle=deep?'#0a3d57':'#0b4f6c';ctx.fillRect(x,y,6,6);
+   if(h%7===0){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(x+1,y+2+((pxFrame>>1)%3),4,1)}continue}
+  var shore=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
+  ctx.fillStyle=shore&&terr!=='雪原'&&terr!=='洞窟'&&terr!=='鉱脈洞'&&h%3!==0?'#c9a35f':(h%5===0?landM:landB);ctx.fillRect(x,y,6,6);
+  if(!shore&&h%13===0&&(terr==='草原'||terr==='森林'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地')){ctx.fillStyle='rgba(47,158,79,0.8)';ctx.fillRect(x+2,y+2,1,3)}}
+ for(gy=0;gy<16;gy++)for(gx=0;gx<16;gx++){if(tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;var X=gx*TS,Y=gy*TS,ev=tileElev(ri,terr,gx,gy),th=idHash(ri+'tr'+gx+'x'+gy);
+  if(ev>=2){ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(X,Y,TS,3);if(ev>=3){ctx.fillStyle='#78716c';ctx.fillRect(X+4,Y+7,9,6);ctx.fillStyle='#a8a29e';ctx.fillRect(X+5,Y+5,5,3)}}
+  if(ev>=1&&(gy+1>=16||tileElev(ri,terr,gx,gy+1)<ev)){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(X,Y+TS-3,TS,3)}
+  var shore2=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
+  if(shore2&&th%3===0&&terr!=='雪原'){ctx.fillStyle='#65a30d';ctx.fillRect(X+3,Y+9,1,6);ctx.fillRect(X+5,Y+11,1,4)}
+  var isSlot=st&&gy>=5&&gy<=10&&gx>=1&&gx<=14;
+  if(!isSlot){if(terr==='森林'&&th%100<veg*0.9){drawSceneTree(ctx,X+1,Y,th%7===0);SCENE_TREES.push({x:X+5,y:Y+6});if(th%3===0){drawSceneTree(ctx,X+8,Y+5,false);SCENE_TREES.push({x:X+12,y:Y+11})}}
+   else if((terr==='草原'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地'||terr==='遺跡周辺')&&th%100<veg*0.22){drawSceneTree(ctx,X+3,Y+2,th%9===0);SCENE_TREES.push({x:X+7,y:Y+8})}}}
+}
 function townLifePos(cr,i2,st){
  var bl=(st&&st.buildings)||[];
  var ax=30+(i2%6)*44,ay=128;
@@ -5082,7 +5114,9 @@ function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
 /* ONE-SCREEN：発見済みの地域を矢印で辿る（集落のある土地を先に）。地図はエリアボタンから開けるので、ここは「見たまま巡る」ための導線 */
 var PX_STOP_IDX=-1;
 function pxStops(){var out=[],seen={};world.settlements.forEach(function(st){if(world.regions[st.region].discovered&&!seen[st.region]){seen[st.region]=1;out.push(st.region)}});world.regions.forEach(function(r,i){if(r.discovered&&!seen[i]){seen[i]=1;out.push(i)}});return out}
-function pxGoStop(d){var stops=pxStops();if(!stops.length)return;PX_STOP_IDX=((PX_STOP_IDX+d)%stops.length+stops.length)%stops.length;var ri=stops[PX_STOP_IDX];var inf=$('pxStopInfo');if(inf)inf.textContent=world.regions[ri].name+'（'+world.regions[ri].terrain+'）';actJump(ri)}
+function pxGoStop(d){var stops=pxStops();if(!stops.length)return;PX_STOP_IDX=((PX_STOP_IDX+d)%stops.length+stops.length)%stops.length;var ri=stops[PX_STOP_IDX];var inf=$('pxStopInfo');if(inf)inf.textContent=world.regions[ri].name+'（'+world.regions[ri].terrain+'）';actJump(ri);
+ /* 一枚絵への着地：その地域の風景をそのまま開く（1ページ1エリア） */
+ REGION_VIEW=ri;REGION_SCENE=true;var rsc2=$('regionScene');if(rsc2)rsc2.textContent='一枚絵：ON';var nb=document.querySelectorAll('#nav button');for(var i=0;i<nb.length;i++){if(nb[i].getAttribute('data-s')==='map')nb[i].click()}drawRegionView()}
 function actJump(ri,fid){var r=world.regions[ri];if(!r)return;if(PX_TOUR){PX_TOUR=null;tourSync()}if(typeof lifeReplayStop==='function')lifeReplayStop();PX_CAM.cx=(r.x+0.5)*10;PX_CAM.cy=(r.y*1.5+0.75)*10;PX_CAM.z=2.2;PX_CAM.follow=fid||null;pxClampCam();pxFollowBtnSync();var nb=document.querySelector('button[data-s="main"]');if(nb)nb.click();drawPxWorld()}
 var ACT_SIG='';
 function drawActivity(){var el=$('actBody');if(!el)return;var acts=activitiesOf();var sig=acts.map(function(a){return a.t}).join('|');if(sig===ACT_SIG)return;ACT_SIG=sig;el.innerHTML='';
@@ -6400,6 +6434,46 @@ function drawSlice(ctx,flat){var TS=18,x,y;
  var wx2=8*TS+((pxFrame*2)%36);scr(wx2,7*TS+10,'#f472b6',false);
  scr(12*TS+12,7*TS+12,'#a3e635',false);
 }
+/* 地域一枚絵 試作（川の地域）：タイル格子を見せず、川の帯・岸・道と橋・岸辺の生活を一枚の風景として描く構図見本。地理の流れは本番の川データと同じ考え方（中心線＋水位幅）で、絵は毎回データから起こす前提の描画テスト */
+function drawSceneRiver(ctx){var W=288,H=216,y,x;
+ function rcx(yy){return 138+Math.sin(yy/38)*22+Math.sin(yy/13)*5}
+ function rwid(yy){return 30+Math.sin(yy/47)*5}
+ /* 地面：大きな斑で塗る（格子線なし）。川に近いほど湿った色へ */
+ for(y=0;y<H;y+=6)for(x=0;x<W;x+=6){var h=idHash('sr'+x+','+y);var d=Math.abs(x-rcx(y))-rwid(y)/2;
+  ctx.fillStyle=d<10?'#2a7a41':(h%5===0?'#256f3a':'#1d6b35');ctx.fillRect(x,y,6,6);
+  if(d>=10&&h%11===0){ctx.fillStyle='#2f9e4f';ctx.fillRect(x+2,y+2,1,3)}}
+ /* 土の道（横断）と橋：風景の物語。実データ化は routeUse／橋の発明と接続する想定の見本 */
+ ctx.fillStyle='#8a6d3b';ctx.fillRect(0,148,W,7);
+ ctx.fillStyle='rgba(69,26,3,0.35)';for(x=4;x<W;x+=17)ctx.fillRect(x,151,3,1);
+ /* 川：帯として3層（深い中心・中間・岸の泡） */
+ for(y=0;y<H;y+=3){var cx=rcx(y),wd=rwid(y);
+  ctx.fillStyle='#155e75';ctx.fillRect(cx-wd/2-3,y,wd+6,3);
+  ctx.fillStyle='#0b4f6c';ctx.fillRect(cx-wd/2,y,wd,3);
+  ctx.fillStyle='#0a3d57';ctx.fillRect(cx-wd/5,y,wd/2.5,3);
+  ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(cx-wd/2-3,y,2,3);ctx.fillRect(cx+wd/2+1,y,2,3);
+  var sp=idHash('sp'+y);if(sp%3===0){ctx.fillStyle='rgba(186,230,253,0.55)';ctx.fillRect(cx-wd/4+((sp>>3)%(wd/2)),y+1,5,1)}}
+ /* 橋（道が川を渡る場所だけ板と杭） */
+ ctx.fillStyle='#6b4423';ctx.fillRect(rcx(151)-rwid(151)/2-6,146,4,11);ctx.fillRect(rcx(151)+rwid(151)/2+2,146,4,11);
+ ctx.fillStyle='#92400e';ctx.fillRect(rcx(151)-rwid(151)/2-7,147,rwid(151)+14,3);ctx.fillRect(rcx(151)-rwid(151)/2-7,152,rwid(151)+14,2);
+ ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(rcx(151)-rwid(151)/2-7,150,rwid(151)+14,1);
+ /* 岸の葦と石 */
+ for(y=6;y<H;y+=9){var cx2=rcx(y),wd2=rwid(y),h2=idHash('rd'+y);
+  ctx.fillStyle='#65a30d';ctx.fillRect(cx2-wd2/2-6,y,1,5);ctx.fillRect(cx2-wd2/2-4,y+1,1,4);ctx.fillRect(cx2+wd2/2+4,y,1,5);
+  if(h2%4===0){ctx.fillStyle='#78716c';ctx.fillRect(cx2+wd2/2+6,y+3,4,3);ctx.fillStyle='#a8a29e';ctx.fillRect(cx2+wd2/2+7,y+2,2,1)}}
+ /* 木の群れ：左岸は森の縁、右岸はまばら */
+ function sTree(tx2,ty2,h,big){var s=big?1.4:1;ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(tx2+1,ty2+11*s,8*s,2);ctx.fillStyle='#5b3a1e';ctx.fillRect(tx2+4*s,ty2+8*s,2*s,4*s);
+  ctx.fillStyle='#0d4023';ctx.fillRect(tx2,ty2+3*s,10*s,6*s);ctx.fillRect(tx2+1*s,ty2+1*s,8*s,3*s);
+  ctx.fillStyle='#176533';ctx.fillRect(tx2+1*s,ty2+2*s,7*s,4*s);ctx.fillRect(tx2+2*s,ty2,5*s,2*s);
+  ctx.fillStyle='#2f9e4f';ctx.fillRect(tx2+2*s,ty2+1*s,3*s,2*s);if(h%3===0){ctx.fillStyle='#7ddb8f';ctx.fillRect(tx2+6*s,ty2+3*s,1.5*s,1.5*s)}}
+ for(var t=0;t<26;t++){var th=idHash('st'+t),tx2=8+(th%110),ty2=6+((th>>4)%200);if(tx2>rcx(ty2)-rwid(ty2)/2-16)continue;sTree(tx2,ty2,th,t%3===0)}
+ for(var t2=0;t2<8;t2++){var th2=idHash('st2'+t2),tx3=216+(th2%60),ty3=10+((th2>>4)%190);if(tx3<rcx(ty3)+rwid(ty3)/2+14)continue;sTree(tx3,ty3,th2,false)}
+ /* 岸辺の生活（見本）：釣りをする者と、道を歩く者 */
+ function fig(cx3,cy3,col){var bob=(pxFrame%2);ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(cx3-2,cy3+6,6,1);ctx.fillStyle='#292524';ctx.fillRect(cx3-2,cy3+4-bob,2,3);ctx.fillRect(cx3+1,cy3+4-(1-bob),2,3);ctx.fillStyle=col;ctx.fillRect(cx3-2,cy3-1,5,5);ctx.fillStyle='#fde68a';ctx.fillRect(cx3-1,cy3-5,4,4)}
+ var fx=rcx(96)-rwid(96)/2-9;fig(fx,96,'#38bdf8');
+ ctx.strokeStyle='#d6d3d1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(fx+4,92);ctx.lineTo(fx+13,99);ctx.stroke();
+ ctx.fillStyle='rgba(186,230,253,0.7)';ctx.fillRect(fx+12,100,3,1);
+ fig(40+((pxFrame*2)%60),150,'#f472b6');
+}
 /* FULLSCREEN FS-3：MAINカメラ（惑星全体ビューのまま、拡大して生活を観る。カメラはセッション限定） */
 var PX_CAM={cx:120,cy:75,z:1,follow:null};
 var PX_INIT=false; /* WORLDの既定は全体表示（ユーザー指定 2026-12-02）。SORAのそばへは「SORAへ」ボタンで */
@@ -6426,7 +6500,9 @@ function drawPxWorld(){
  pxFrame++;
  if(TERRTEST_ON){var svR=world.regions,svS=world.settlements;world.regions=terrTestRegions();world.settlements=[];PX_EL_OVERRIDE=terrTestElev();try{drawPxWorldCore(ctx,p,wx,phase0)}catch(te9){}world.regions=svR;world.settlements=svS;PX_EL_OVERRIDE=null;ctx.setTransform(1,0,0,1,0,0);
   var pvN=($('pxWorld')||{}).parentNode;if(pvN&&!document.getElementById('sliceCv')){var lb=document.createElement('div');lb.className='small';lb.textContent='MAP VERTICAL SLICE / 沿岸地域の完成見本（上が現行フラット描画・下が高密度描画。描画テスト専用）';pvN.appendChild(lb);var cF=document.createElement('canvas');cF.id='sliceCvFlat';cF.width=288;cF.height=216;cF.style.width='100%';pvN.appendChild(cF);var cD=document.createElement('canvas');cD.id='sliceCv';cD.width=288;cD.height=216;cD.style.width='100%';pvN.appendChild(cD)}
-  var sF=document.getElementById('sliceCvFlat'),sD=document.getElementById('sliceCv');if(sF)drawSlice(sF.getContext('2d'),true);if(sD)drawSlice(sD.getContext('2d'),false);return}
+  var sF=document.getElementById('sliceCvFlat'),sD=document.getElementById('sliceCv');if(sF)drawSlice(sF.getContext('2d'),true);if(sD)drawSlice(sD.getContext('2d'),false);
+  var pvN2=($('pxWorld')||{}).parentNode;if(pvN2&&!document.getElementById('sceneCv')){var lb2=document.createElement('div');lb2.className='small';lb2.textContent='地域一枚絵 試作 / 川の地域（タイル格子なしの一枚絵。川の帯・橋・岸辺の生活。描画テスト専用）';pvN2.appendChild(lb2);var cS=document.createElement('canvas');cS.id='sceneCv';cS.width=288;cS.height=216;cS.style.width='100%';pvN2.appendChild(cS)}
+  var sS=document.getElementById('sceneCv');if(sS)drawSceneRiver(sS.getContext('2d'));return}
  drawPxWorldCore(ctx,p,wx,phase0);
  if(!PX_INIT)PX_INIT=true; /* 既定は全体表示：カメラは初期値（全体・ズーム100%）のまま */
  ctx.setTransform(1,0,0,1,0,0);
@@ -6996,7 +7072,7 @@ function init(){
  var ftc=$('famTree');if(ftc)ftc.addEventListener('click',function(ev){var r=ftc.getBoundingClientRect();var px=(ev.clientX-r.left)*288/r.width,py=(ev.clientY-r.top)*120/r.height;for(var fi=0;fi<FAM_NODES.length;fi++){var nd=FAM_NODES[fi];if(px>=nd.x&&px<=nd.x+nd.w&&py>=nd.y&&py<=nd.y+nd.h){selectedLife=nd.id;openDeep('life',nd.id);drawFamily();return}}});
  var op=$('obsPrev'),on=$('obsNext');if(op)op.onclick=function(){obsStep(-1)};if(on)on.onclick=function(){obsStep(1)};
  var rbk=$('regionBack');if(rbk)rbk.onclick=function(){RZ_TARGET=1;var mp=$('mapPx');if(mp&&mp.scrollIntoView)try{mp.scrollIntoView()}catch(e){}drawRegionView()}; /* MS：WORLDへ戻る（ズームアウトしながら） */
- var rp=$('regionPrev'),rn=$('regionNext'),rs=$('regionSora');if(rp)rp.onclick=function(){regionStep(-1)};if(rn)rn.onclick=function(){regionStep(1)};if(rs)rs.onclick=function(){REGION_VIEW=null;drawRegionView()};var rf=$('regionFav');if(rf)rf.onclick=function(){toggleFavRegion(regionViewIdx());drawRegionView()};
+ var rp=$('regionPrev'),rn=$('regionNext'),rs=$('regionSora');if(rp)rp.onclick=function(){regionStep(-1)};if(rn)rn.onclick=function(){regionStep(1)};var rsc=$('regionScene');if(rsc)rsc.onclick=function(){REGION_SCENE=!REGION_SCENE;rsc.textContent=REGION_SCENE?'一枚絵：ON':'一枚絵：OFF';drawRegionView()};if(rs)rs.onclick=function(){REGION_VIEW=null;drawRegionView()};var rf=$('regionFav');if(rf)rf.onclick=function(){toggleFavRegion(regionViewIdx());drawRegionView()};
  var lpv=$('landscapePrev'),lnx=$('landscapeNext');if(lpv)lpv.onclick=function(){var h=world.terrainHistory||[];LS_VIEW=(LS_VIEW<0?h.length-1:LS_VIEW)-1;if(LS_VIEW<0)LS_VIEW=0;drawLandscape()};if(lnx)lnx.onclick=function(){var h=world.terrainHistory||[];LS_VIEW=(LS_VIEW<0?h.length-1:LS_VIEW)+1;if(LS_VIEW>=h.length)LS_VIEW=-1;drawLandscape()};
  var rzm=$('regionZoom'),rfl=$('regionFollow');if(rzm)rzm.onclick=function(){var steps=[1,1.6,2.4,3],nxt=1;for(var si=0;si<steps.length;si++)if(RZ_TARGET<steps[si]-0.01){nxt=steps[si];break}RZ_TARGET=nxt;if(nxt>1)centerCamOnSora();rzm.textContent=nxt>1?('ズーム：×'+nxt):'ズーム切替';drawRegionView()};if(rfl)rfl.onclick=function(){REGION_FOLLOW=!REGION_FOLLOW;if(REGION_FOLLOW){RZ_TARGET=2;centerCamOnSora();var rz2=$('regionZoom');if(rz2)rz2.textContent='ズーム：×2'}rfl.textContent=REGION_FOLLOW?'追跡中：SORA':'SORAを追う';drawRegionView()};
  var pxb=$('pxPause');if(pxb)pxb.onclick=function(){if(!world.visual)initV12(world);world.visual.pxPaused=!world.visual.pxPaused;if(save())msg('ピクセルアニメーションを'+(world.visual.pxPaused?'止めました':'再開しました'));drawPxWorld()};
