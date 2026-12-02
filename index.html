@@ -262,6 +262,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>DISASTER RECORD / 災害と回復の記録</h2><div class="small">実際に起きた災害ごとに、環境の変化と回復、集落への影響を同じ記録でたどれます。記録のない項目は「記録なし」と正直に示し、起きていない影響は表示しません。</div><div id="disasterBody"></div></div>
 <div class="panel"><h2>WORLD CAUSALITY / 世界の因果</h2><div class="small">出来事が別の出来事を生んだ記録です。原因と結果をたどることで「なぜ世界が今の姿になったか」が分かります。</div><div id="causalBody"></div></div>
 <div class="panel"><h2>KNOWLEDGE ARCHIVE / 知識の継承</h2><div class="small">世界に蓄えられた発見と、世代を超えて受け継がれた土地の知識です。失われた技は、記録が残っていれば後世に復元されることがあります。</div><div id="knowBody"></div></div>
+<div class="panel"><h2>LANGUAGE / ことばの変化</h2><div class="small">危険・食べ物・水——命に関わる呼びかけが、実際の出来事の中で使われ、世代ごとに少しずつ形を変えていく記録です。2つ以上前の形は、今の世代には通じません。</div><div id="langBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -1681,7 +1682,7 @@ function settlementOf(cr){var st=null;world.settlements.forEach(function(s2){if(
 function learnPlace(cr,regionIdx,p,wt){var r=world.regions[regionIdx];if(!r)return;var kind=knowKindOf(r);if(!kind)return;var st=settlementOf(cr);if(!st)return;civEnsure(st);for(var i=0;i<st.placeKnow.length;i++)if(st.placeKnow[i].region===regionIdx&&st.placeKnow[i].kind===kind)return;
  st.placeKnow.push({kind:kind,region:regionIdx,by:cr.name,byId:cr.id,day:p.day,gens:0,handed:false,lastGenDay:p.day});
  add('inheritance',cr.name+'が見つけた'+r.name+'の'+KNOW_JP[kind]+'の知識が、'+st.name+'に伝えられた',wt,cr.id,null,{description:'発見した場所の知識が集団に共有された',targetIds:[cr.id]});
- logLife(cr,'見つけた場所のことを'+st.name+'の仲間に伝えた',wt)}
+ logLife(cr,'見つけた場所のことを'+st.name+'の仲間に伝えた',wt);placeCall(cr,st,kind,p,wt)}
 function knowledgeWeekly(p,wt){world.settlements.forEach(function(st){civEnsure(st);if(!st.placeKnow.length)return;var resN=0;world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)resN++});if(!resN)return;
  st.placeKnow.forEach(function(k){var dnr=findLife(k.byId);
   if(!k.handed&&dnr&&dnr.alive===false){k.handed=true;k.gens=Math.max(1,k.gens);k.lastGenDay=p.day;add('inheritance',k.by+'が見つけた'+world.regions[k.region].name+'の'+KNOW_JP[k.kind]+'の知識は、'+st.name+'で次の世代に受け継がれている',wt,k.byId,null,{description:'発見者の死後も知識が集落に残った',targetIds:[k.byId]})}
@@ -1774,7 +1775,7 @@ function dailyEcosystem(p,wt){
   if(carn>=2&&carn>herb&&herbList.length&&Math.random()<0.25){
    var hv=herbList[Math.floor(Math.random()*herbList.length)],dests=[],dj;
    for(dj=0;dj<world.regions.length;dj++)if(dj!==i&&world.regions[dj].discovered)dests.push(dj);
-   if(dests.length){hv.fleeTo=dests[Math.floor(Math.random()*dests.length)];learnedOf(hv).fle++;logLife(hv,'捕食者の気配を感じて'+r.name+'を離れようとしている',wt)}
+   if(dests.length){hv.fleeTo=dests[Math.floor(Math.random()*dests.length)];learnedOf(hv).fle++;logLife(hv,'捕食者の気配を感じて'+r.name+'を離れようとしている',wt);dangerCall(hv,i,p,wt)}
   }
   var soraF=currentSora();
   if(soraF&&soraF.region===i&&carn>=2&&Math.random()<0.25){var destsF=[],djF;for(djF=0;djF<world.regions.length;djF++)if(djF!==i&&world.regions[djF].discovered)destsF.push(djF);if(destsF.length){soraF.fleeTo=destsF[Math.floor(Math.random()*destsF.length)];learnedOf(soraF).fle++;logLife(soraF,'捕食者の気配を感じて'+r.name+'を離れようとしている',wt)}}
@@ -1784,7 +1785,7 @@ function dailyEcosystem(p,wt){
     if(hv2.hp<=25&&Math.random()<(0.35-Math.min(0.2,((hv2.learned&&hv2.learned.fle)||0)*0.05))){
      var pred=null;for(j=0;j<world.life.length;j++){var pc=world.life[j];if(pc.alive!==false&&pc.region===i&&pc.id!=='sora-01'&&roleOf(pc.species)==='肉食'){pred=pc;break}}
      if(pred&&killCreature(hv2,p,wt,'捕食者（'+pred.name+'／'+pred.species+'）による捕食')){pred.hunger=clamp(pred.hunger-50,0,100);logLife(pred,hv2.name+'を仕留めた',wt);addMemory(pred,'獲物を仕留めた：'+hv2.name,wt)}
-    }else{hv2.hp=clamp(hv2.hp-12,10,100);learnedOf(hv2).fle++;addMemory(hv2,'捕食者に襲われ、傷を負った',wt);logLife(hv2,'捕食者に襲われた',wt);var ds3=[],d3;for(d3=0;d3<world.regions.length;d3++)if(d3!==i&&world.regions[d3].discovered)ds3.push(d3);if(ds3.length)hv2.fleeTo=ds3[Math.floor(Math.random()*ds3.length)]}
+    }else{hv2.hp=clamp(hv2.hp-12,10,100);learnedOf(hv2).fle++;addMemory(hv2,'捕食者に襲われ、傷を負った',wt);logLife(hv2,'捕食者に襲われた',wt);var ds3=[],d3;for(d3=0;d3<world.regions.length;d3++)if(d3!==i&&world.regions[d3].discovered)ds3.push(d3);if(ds3.length)hv2.fleeTo=ds3[Math.floor(Math.random()*ds3.length)];dangerCall(hv2,i,p,wt)}
    }
    /* SORAも獲物になりうる（世代交代仕様⑥）：健康なSORAは狙われない。弱ったときだけ、他の生命と同じ条件で襲われる */
    var soraP=currentSora();
@@ -1869,6 +1870,7 @@ function dailyEcosystem(p,wt){
    child.relations[a.id]=80;child.relations[b.id]=80;a.relations[child.id]=80;b.relations[child.id]=80;
    fillPersonality(child,world.life);
    world.life.push(child);
+   langBirth(child,p,wt);
    child.bornDay=p.day;lifeEvent(child,'birth',3,'誕生：'+world.regions[a.region].name,p.day,[a.id,b.id]);lifeEvent(a,'family',3,'子が生まれた：'+cname,p.day,[child.id]);lifeEvent(b,'family',3,'子が生まれた：'+cname,p.day,[child.id]);
    a.partner=b.id;b.partner=a.id;a.partnerDay=p.day;b.partnerDay=p.day;
    a.lastBirthDay=p.day;b.lastBirthDay=p.day;
@@ -2364,6 +2366,24 @@ function driftWord(w){if(!w||w.length<2)return null;var pos=Math.floor(Math.rand
  if(DRIFT_SYL.indexOf(ch)<0)return w+DRIFT_SYL[Math.floor(Math.random()*DRIFT_SYL.length)];
  var guard=0;while(rep===ch&&guard++<8)rep=DRIFT_SYL[Math.floor(Math.random()*DRIFT_SYL.length)];
  if(rep===ch)return null;return w.slice(0,pos)+rep+w.slice(pos+1)}
+/* LANG：呼びかけ（危険・食べ物・水）— 命に関わる意味のことばは実際の出来事でのみ使われ、世代の継ぎ目で少しずつ形が変わり、古い形はやがて通じなくなる */
+var CALL_SLOTS=[['danger','危険'],['food','食べ物'],['water','水']];
+var CALL_SYL=['カ','ミ','ソ','ラ','ヌ','ピ','ホ','タ','ル','メ','ア','イ','ウ'];
+function callWord(){return CALL_SYL[Math.floor(Math.random()*CALL_SYL.length)]+CALL_SYL[Math.floor(Math.random()*CALL_SYL.length)]+CALL_SYL[Math.floor(Math.random()*CALL_SYL.length)]}
+function slotLabel(sl){for(var i=0;i<CALL_SLOTS.length;i++)if(CALL_SLOTS[i][0]===sl)return CALL_SLOTS[i][1];return sl}
+function ensureCalls(st){civEnsure(st);if(!st.culture)st.culture={words:[]};if(!st.culture.calls)st.culture.calls={};if(!st.culture.callHistory)st.culture.callHistory=[];if(!st.culture.callLog)st.culture.callLog=[];
+ for(var i=0;i<CALL_SLOTS.length;i++){var sl=CALL_SLOTS[i][0];if(!st.culture.calls[sl]){var adopt=null;(st.culture.words||[]).forEach(function(wd){if(!adopt&&wd.meaning===CALL_SLOTS[i][1])adopt=wd.w});var f=adopt||callWord();st.culture.calls[sl]={w:f,ver:0};st.culture.callHistory.push({slot:sl,w:f,ver:0,day:parts(elapsedNow()).day,kind:'origin'})}}
+ return st.culture.calls}
+function learnCall(cr,st,slot){var c=ensureCalls(st)[slot];if(!c)return;if(!cr.callKnow)cr.callKnow={};cr.callKnow[slot]={w:c.w,ver:c.ver}}
+function callRecord(st,e){ensureCalls(st);st.culture.callLog.push(e);while(st.culture.callLog.length>24)st.culture.callLog.shift()}
+function hearersOf(cr,st,ri){var hs=[];world.life.forEach(function(o){if(hs.length<3&&o.alive!==false&&o.id!==cr.id&&o.region===ri&&(o.home===st.region||o.region===st.region))hs.push(o)});return hs}
+function dangerCall(cr,ri,p,wt){var st=settlementOf(cr);if(!st)for(var i=0;i<world.settlements.length;i++)if(world.settlements[i].region===ri)st=world.settlements[i];if(!st)return;var c=ensureCalls(st).danger;learnCall(cr,st,'danger');var hs=hearersOf(cr,st,ri);hs.forEach(function(o){learnCall(o,st,'danger')});callRecord(st,{day:p.day,kind:'danger',slot:'danger',w:c.w,by:cr.name,byId:cr.id,heard:hs.map(function(o){return o.name})})}
+function placeCall(cr,st,kind,p,wt){if(kind!=='food'&&kind!=='water')return;var c=ensureCalls(st)[kind];learnCall(cr,st,kind);var hs=hearersOf(cr,st,cr.region);hs.forEach(function(o){learnCall(o,st,kind)});callRecord(st,{day:p.day,kind:kind,slot:kind,w:c.w,by:cr.name,byId:cr.id,heard:hs.map(function(o){return o.name})})}
+function langBirth(child,p,wt){var st=settlementOf(child);if(!st)return;var calls=ensureCalls(st);
+ if(Math.random()<0.18){var sls=['danger','food','water'],sl=sls[Math.floor(Math.random()*sls.length)],cur=calls[sl],nw=driftWord(cur.w);
+  if(nw&&nw!==cur.w){st.culture.callHistory.push({slot:sl,w:nw,ver:cur.ver+1,day:p.day,kind:'drift',from:cur.w,gen:child.generation||0});while(st.culture.callHistory.length>60)st.culture.callHistory.shift();calls[sl]={w:nw,ver:cur.ver+1};add('culture',st.name+'で「'+slotLabel(sl)+'」の呼びかけが、子どもたちの世代から「'+cur.w+'」から「'+nw+'」へ変わり始めた',wt,child.id)}}
+ child.callKnow={};for(var i=0;i<CALL_SLOTS.length;i++)child.callKnow[CALL_SLOTS[i][0]]={w:calls[CALL_SLOTS[i][0]].w,ver:calls[CALL_SLOTS[i][0]].ver};
+}
 function langStageOf(st){var rec=st.techTier?st.techTier.record:0,nw=(st.culture&&st.culture.words)?st.culture.words.length:0,nwk=(st.works||[]).length;
  if(rec>=2)return '記録の文化（文字による継承）';if(nwk>=3)return '物語の文化';if(nw>=3)return '言葉の文化';if(st.culture&&st.culture.greeting)return '挨拶の文化';return '言葉の芽生え'}
 function civTypeOf(st){
@@ -2486,6 +2506,7 @@ function teachDaily(st,p,wt){
  if(!student.mentor||student.mentor.id!==teacher.id||student.mentor.field!==tField)student.mentor={id:teacher.id,field:tField,count:1};
  else student.mentor.count++;
  if(isChild&&before===0)add('inheritance',teacher.name+'が子'+student.name+'に'+TECH_JP[tField]+'を教え始めた',wt,teacher.id);
+ if(isChild&&(!student.callTeachDay||p.day-student.callTeachDay>=10)){student.callTeachDay=p.day;for(var ci2=0;ci2<CALL_SLOTS.length;ci2++)learnCall(student,st,CALL_SLOTS[ci2][0]);callRecord(st,{day:p.day,kind:'teach',slot:'all',w:'',by:teacher.name,byId:teacher.id,heard:[student.name]})} /* LANG：親は子に、生きるための呼びかけも受け継ぐ */
  if(student.mentor.count===3){add('inheritance',student.name+'が'+teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',wt,student.id);lifeEvent(student,'teach',3,teacher.name+'に師事し、'+TECH_JP[tField]+'の弟子となった',p.day,[teacher.id]);lifeEvent(teacher,'teach',3,'弟子を取った：'+student.name+'（'+TECH_JP[tField]+'）',p.day,[student.id])}
  if(before<50&&after>=50){add('inheritance',student.name+'が'+teacher.name+'から'+TECH_JP[tField]+'を受け継ぎ、一人前となった',wt,student.id);addMemory(student,teacher.name+'から'+TECH_JP[tField]+'を受け継いだ',wt);lifeEvent(student,'skill',3,TECH_JP[tField]+'を受け継ぎ、一人前となった',p.day,[teacher.id])}
  if(st.lostTech&&st.lostTech[tField]&&after>=40){delete st.lostTech[tField];add('inheritance','途絶えていた'+TECH_JP[tField]+'が、'+student.name+'によって'+st.name+'に受け継がれ直した',wt,student.id)}
@@ -2706,7 +2727,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2792,6 +2813,20 @@ function drawKnowledge(){var el=$('knowBody');if(!el)return;el.innerHTML='';
  var any=false;
  world.settlements.forEach(function(st){var pk=(st.placeKnow||[]).filter(function(x){return (x.gens||0)>=1});if(pk.length){any=true;line(el,st.name+'：'+pk.map(function(x){return (KNOW_JP[x.kind]||x.kind)+'の知識（'+x.gens+'回受け継がれた）'}).join('、'))}});
  if(!any&&!kn.length)line(el,'まだ蓄積された知識の記録はありません。発見や伝承が進むと、ここに残ります','dim');
+}
+/* LANG：ことばの変化パネル — 呼びかけの現在の形・変化の連鎖・実際の使用記録を、集落の文化データから導出表示する */
+function drawLanguage(){var el=$('langBody');if(!el)return;el.innerHTML='';
+ if(!world.settlements.length){line(el,'集落がまだないため、ことばの記録はありません','dim');return}
+ world.settlements.forEach(function(st){var calls=ensureCalls(st);line(el,'― '+st.name+' の呼びかけ ―');
+  CALL_SLOTS.forEach(function(sl2){var c=calls[sl2[0]];if(!c)return;
+   var hist=st.culture.callHistory.filter(function(h){return h.slot===sl2[0]});
+   var chain=hist.map(function(h){return h.w+(h.ver<=c.ver-2?'（通じない）':'')}).join(' → ');
+   var behind=0;world.life.forEach(function(cr){if(cr.alive!==false&&cr.home===st.region&&cr.callKnow&&cr.callKnow[sl2[0]]&&c.ver-cr.callKnow[sl2[0]].ver>=2)behind++});
+   line(el,sl2[1]+'：今は「'+c.w+'」（第'+c.ver+'の形）'+(behind?' ／ 古い形しか知らない住民 '+behind+' 体':''));
+   if(hist.length>1)line(el,'　変化：'+chain,'dim')});
+  var lg=st.culture.callLog.slice(-4).reverse();
+  lg.forEach(function(e){var kl=e.kind==='danger'?'危険の警告':e.kind==='teach'?'子への伝承':slotLabel(e.slot)+'の共有';line(el,'【'+e.day+'日】'+kl+'：'+e.by+' が「'+(e.w||'')+'」と呼びかけ'+(e.heard&&e.heard.length?'（聞いた：'+e.heard.join('、')+'）':''),'dim')});
+ });
 }
 function drawDisasterRecords(){
  var el=$('disasterBody');if(!el)return;
@@ -5017,7 +5052,7 @@ function civHas(st,name){for(var i=0;i<st.buildings.length;i++)if(st.buildings[i
 function civDailyV14(p,wt){
  if(!world.settlements)return;
  var sora=findLife('sora-01'),i,j;
- for(i=0;i<world.settlements.length;i++){var st=world.settlements[i];civEnsure(st);
+ for(i=0;i<world.settlements.length;i++){var st=world.settlements[i];civEnsure(st);ensureCalls(st);
   var r=world.regions[st.region],pop=0;
   for(j=0;j<world.life.length;j++)if(world.life[j].alive!==false&&world.life[j].home===st.region)pop++;
   /* 資源：地域の食料と施設で生産し、人口が消費する。時間だけでは成長しない */
