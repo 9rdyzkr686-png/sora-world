@@ -1031,6 +1031,11 @@ function arriveRegion(cr,wt){
  if(cr.visited.indexOf(cr.region)<0)cr.visited.push(cr.region);
  /* SMART LIFE：移動履歴の最小記録（到着した地域と日だけ。上限90件・連続重複なし。これ以前の経路は記録なし） */
  if(!cr.trail)cr.trail=[];
+ /* MERCHANT：交易の荷を届ける（届け終えたら、自分の集落へ帰る旅に出る） */
+ if(cr.cargo&&cr.region===cr.cargo.toRegion){var dst=null;world.settlements.forEach(function(s){if(s.region===cr.region)dst=s});var cg=cr.cargo;cr.cargo=null;
+  if(dst){dst.materials=clamp(dst.materials+cg.amt,0,300);add('civilization',cr.name+'が、'+cg.fromName+'から'+dst.name+'へ資材'+cg.amt+'を届けた',wt,cr.id);lifeEvent(cr,'journey',2,'交易の到着：'+dst.name+'へ資材を届けた',parts(wt).day,[])}
+  else logLife(cr,'届け先の集落はもうなかった。荷は失われた',wt);
+  var homeSt=settlementOf(cr);if(homeSt&&homeSt.region!==cr.region&&!cr.transit){var td2=Math.max(1,Math.round(regionDist(cr.region,homeSt.region)/6));cr.transit={to:homeSt.region,from:cr.region,daysLeft:td2,total:td2,kind:'trade-return'}}}
  /* GRAVES：この土地に眠る、知らない誰かの古い墓を見つけることがある（自分の生まれる前に亡くなった者の墓だけ） */
  if(world.graves){for(var gi9=0;gi9<world.graves.length;gi9++){var gv9=world.graves[gi9];if(gv9.region!==cr.region||gv9.lifeId===cr.id)continue;if(cr.bornDay&&gv9.day>cr.bornDay)continue;if(cr.relations&&cr.relations[gv9.lifeId])continue;if(gv9.foundBy&&gv9.foundBy[cr.id])continue;if(Math.random()<0.3){if(!gv9.foundBy)gv9.foundBy={};gv9.foundBy[cr.id]=parts(wt).day;lifeEvent(cr,'discovery',2,'古い墓を見つけた：'+gv9.name,parts(wt).day,[gv9.lifeId]);logLife(cr,reg.name+'で、知らない誰かの古い墓を見つけた（'+gv9.name+'）',wt)}break}}
  var pdT=parts(wt).day,ltT=cr.trail[cr.trail.length-1];
@@ -1338,6 +1343,16 @@ function civSphereCheck(p,wt){
   for(var sk in world.civSpheres){var mem=sk.split('|'),shared=0;mem.forEach(function(m){if(ids.indexOf(m)>=0)shared++});if(shared>=2)dupe=true}
   if(!dupe){world.civSpheres[key]=p.day;add('culture','文化圏の成立：'+comp.map(function(st){return st.name}).join('・')+' が交易と文化の共有を通じて、一つの文化圏（'+sphereName(comp)+'）を形作り始めた',wt)}});
 }
+/* MERCHANT：資材交易は、実在の旅人が荷を運ぶ（運び手がいない場合だけ、従来の交換に委ねる） */
+function dispatchCaravan(from,to,amt,p,wt){
+ var busy=false;world.life.forEach(function(c){if(c.cargo&&c.cargo.toRegion===to.region)busy=true});if(busy)return null;
+ var tr=null;world.life.forEach(function(c){if(tr||c.alive===false||c.region!==from.region||c.transit||stageOf(c)==='幼体'||c.hp<=40||isSoraCr(c))return;if(settlementOf(c)===from)tr=c});
+ if(!tr)return null;
+ from.materials-=amt;var td=Math.max(1,Math.round(regionDist(from.region,to.region)/6));if(world.regions[to.region].far)td+=2;
+ tr.cargo={kind:'materials',amt:amt,fromRegion:from.region,toRegion:to.region,fromName:from.name,toName:to.name};
+ tr.transit={to:to.region,from:from.region,daysLeft:td,total:td,kind:'trade'};
+ logLife(tr,to.name+'へ資材を運ぶ旅に出た',wt);lifeEvent(tr,'journey',2,'交易の旅：'+to.name+'へ資材を運ぶ',p.day,[]);
+ return tr}
 function tradeDaily(p,wt){
  if(world.settlements.length<2||Math.random()>=0.06)return;
  /* 交易相手は地理で重みづけ：近い集落ほど頻繁、海を越える交易は稀 */
@@ -1355,8 +1370,8 @@ function tradeDaily(p,wt){
  var fAmt=pd>10?20:15,mAmt=pd>10?14:10;
  if(s1.foodStock>=70&&s2.foodStock<50){s1.foodStock-=fAmt;s2.foodStock+=fAmt;detail='（'+s1.name+'から'+s2.name+'へ食料'+fAmt+'）'}
  else if(s2.foodStock>=70&&s1.foodStock<50){s2.foodStock-=fAmt;s1.foodStock+=fAmt;detail='（'+s2.name+'から'+s1.name+'へ食料'+fAmt+'）'}
- else if(s1.materials>=60&&s2.materials<30){s1.materials-=mAmt;s2.materials+=mAmt;detail='（'+s1.name+'から'+s2.name+'へ資材'+mAmt+'）'}
- else if(s2.materials>=60&&s1.materials<30){s2.materials-=mAmt;s1.materials+=mAmt;detail='（'+s2.name+'から'+s1.name+'へ資材'+mAmt+'）'}
+ else if(s1.materials>=60&&s2.materials<30){var cv1=dispatchCaravan(s1,s2,mAmt,p,wt);if(!cv1){s1.materials-=mAmt;s2.materials+=mAmt;detail='（'+s1.name+'から'+s2.name+'へ資材'+mAmt+'）'}else detail='（'+s1.name+'から'+s2.name+'へ、'+cv1.name+'が資材'+mAmt+'を運んで出発）'}
+ else if(s2.materials>=60&&s1.materials<30){var cv2=dispatchCaravan(s2,s1,mAmt,p,wt);if(!cv2){s2.materials-=mAmt;s1.materials+=mAmt;detail='（'+s2.name+'から'+s1.name+'へ資材'+mAmt+'）'}else detail='（'+s2.name+'から'+s1.name+'へ、'+cv2.name+'が資材'+mAmt+'を運んで出発）'}
  var prevTrades=rel.trades;
  rel.score+=detail?6:3;rel.trades++;rel.lastDay=p.day;
  if(!rel.routeDay){rel.routeDay=p.day;
@@ -1933,6 +1948,7 @@ function dailyEcosystem(p,wt){
   /* 世代交代仕様⑥（2026-11-30 たいの決定で変更）：SORAも特別に不死身ではない。災害・老衰・衰弱・捕食・病気の帰結など、世界の自然な死の経路はSORAにも等しく開かれている */
   if(!dc||dc.alive===false)return false;
   dc.alive=false;dc.deathDay=p.day;dc.state='死亡';dc.transit=null;
+  if(dc.cargo){add('crisis',dc.name+'の訃報とともに、運んでいた荷（'+dc.cargo.toName+'への資材'+dc.cargo.amt+'）も失われた',wt,dc.id);dc.cargo=null}
   add('death',dc.name+'（'+dc.species+'）が'+world.regions[dc.region].name+'で生涯を終えた',wt,null,null,{description:causeDesc,targetIds:[dc.id]});
   checkLastBearer(dc,p,wt);
   /* GRAVES：集落の住民の死は、集落の土地に墓標を残す（死そのものの記録は年代記と遺産に永く残る。墓標は物理的な痕跡として最大120基） */
@@ -5009,7 +5025,7 @@ function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
  var gvN=0;(world.graves||[]).forEach(function(g){if(g.lastVisitDay===today&&gvN<2){out.push({r:g.region,t:'墓参り：'+g.lastVisitor+'が'+g.name+'の墓へ',pri:3});gvN++}});
  var farmN=0,fishN=0,trN=0;
  world.life.forEach(function(c){if(c.alive===false)return;
-  if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:'遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）',pri:2});trN++}
+  if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:(c.transit.kind==='trade'&&c.cargo)?('交易の旅：'+c.name+'（'+c.cargo.fromName+' → '+c.cargo.toName+'へ資材'+c.cargo.amt+'）'):('遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）'),pri:2});trN++}
   else if(c.state==='農作業中'&&farmN<3){out.push({r:c.region,t:'農作業中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});farmN++}
   else if(c.state==='釣り中'&&fishN<3){out.push({r:c.region,t:'釣り中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});fishN++}});
  var ds=world.disasters||[];for(var di=Math.max(0,ds.length-3);di<ds.length;di++){var d=ds[di];if(d.recovery&&d.recovery.stage<3&&today-d.day<=120)out.push({r:d.region,t:'復旧中：'+world.regions[d.region].name+'（'+d.type+'から立ち直る途中）',pri:5})}
