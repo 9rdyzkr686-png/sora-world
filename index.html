@@ -142,12 +142,12 @@ section.active{animation:tabin .12s steps(2)}
 <div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span></div>
 </div>
 <div id="nav">
-<button data-s="main" class="on">MAIN</button><button data-s="planetsec">PLANET</button><button data-s="map">MAP</button><button data-s="town">TOWN</button><button data-s="life">LIFE</button><button data-s="sora">SORA-01</button><button data-s="memory">MEMORY</button><button data-s="relation">RELATION</button><button data-s="news">NEWS</button><button data-s="history">HISTORY</button><button data-s="space">SPACE</button><button data-s="replay">REPLAY</button><button data-s="system">SYSTEM</button>
+<button data-s="main" class="on">MAIN</button><button data-s="planetsec">PLANET</button><button data-s="map">MAP</button><button data-s="town">TOWN</button><button data-s="life">LIFE</button><button data-s="sora">SORA-01</button><button data-s="memory">MEMORY</button><button data-s="relation">RELATION</button><button data-s="news">NEWS</button><button data-s="history">HISTORY</button><button data-s="space" style="display:none">SPACE</button><button data-s="replay">REPLAY</button><button data-s="system">SYSTEM</button>
 </div>
 <section id="main" class="active">
 <div class="tabhead"><span class="th-t">MAIN</span> <span class="th-s">PLANET LIFE OBSERVATION / 惑星生活観測</span><div class="th-st" id="thSt-main"></div></div>
 <div class="panel" id="worldReport" style="display:none"><h2>WORLD REPORT / 観測レポート</h2><div id="wrBody"></div><div class="row" id="wrBtns"><button id="wrClose">確認した</button></div></div>
-<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div class="small">観測画面の中のドット絵世界。時間帯・天候・季節で変化します。ドラッグ／ピンチで移動と拡大ができます。タップで一番近い生命体を選択できます。足跡は生活の痕跡です。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
+<div class="panel pxPanel"><h2>PLANET LIFE / 惑星の生活空間 - PIXEL WORLD</h2><canvas id="pxWorld" width="240" height="150"></canvas><div id="pxCamBar"><button id="pxFitBtn">全体表示</button><button id="pxSoraBtn">SORAへ</button><button id="pxFollowBtn">追跡：OFF</button><button id="obsFocusBtnPx">フォーカス：NORMAL</button><span id="pxZoomInfo" class="small"></span></div><div class="small">ドラッグ／ピンチで移動・拡大。タップで一番近い生命を選択。</div><div id="pxEvent"></div><div id="pxDetail"></div><button id="pxPause">アニメーション: ON</button></div>
 <div class="panel"><h2>OBSERVE / 追跡観測</h2><div id="observeBody"></div><div class="row"><button id="obsPrev">◀ 前の個体</button><button id="obsNext">次の個体 ▶</button></div><div class="small">観測は世界の生活に干渉しません。対象はドット絵世界で水色のマーカーが付きます。</div></div>
 <div class="panel soraArea"><h2>SORA-01 / 特別個体エリア</h2><canvas id="soraPx" width="120" height="90"></canvas><div id="mainSoraInfo"></div></div>
 <div class="panel"><h2>惑星の生命 / PLANET LIFE</h2><div id="mainLifeInfo"></div><div id="mainLifeRows"></div></div>
@@ -2804,9 +2804,13 @@ function drawLife(){
  var cr=findLife(selectedLife),d=$('lifeDetail');d.innerHTML='';
  if(!world.liteMode){var cvm3=document.createElement('canvas');cvm3.width=36;cvm3.height=27;cvm3.className='miniPx';d.appendChild(cvm3);drawMini(cvm3,cr)}
  var ps=cr.personality;
- ['名前：'+cr.name+' / 種族：'+cr.species,'性別：'+sexOf(cr)+' / 体格：'+sizeOf(cr)+'%（80=小柄〜120=大柄）','年齢：'+cr.ageDays+'日（'+stageOf(cr)+' / 第'+(cr.generation||1)+'世代）'+(cr.alive===false?' / 死亡（'+cr.deathDay+'日目）':'')+' / 体力：'+cr.hp,'訪れた地域：'+(cr.visited?cr.visited.length:1)+'地域','空腹：'+cr.hunger+'（0=満腹〜100=空腹） / 疲労：'+cr.fatigue,'現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state,'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial),'記憶：'+cr.memories.length+'件'].forEach(function(t){line(d,t)});
+ ['名前：'+cr.name+' / 種族：'+cr.species,'性別：'+sexOf(cr)+' / 体格：'+sizeOf(cr)+'%','年齢：'+cr.ageDays+'日（'+stageOf(cr)+' / 第'+(cr.generation||1)+'世代）'+(cr.alive===false?' / 死亡（'+cr.deathDay+'日目）':'')+' / 体力：'+cr.hp,'訪れた地域：'+(cr.visited?cr.visited.length:1)+'地域','現在地：'+world.regions[cr.region].name+' / 住みか：'+world.regions[cr.home].name,'状態：'+cr.state,'性格： 好奇心'+pnum(ps.curiosity)+' 警戒心'+pnum(ps.caution)+' 社交性'+pnum(ps.sociability)+' 活動性'+pnum(ps.activity)+' 縄張り'+pnum(ps.territorial),'記憶：'+cr.memories.length+'件'].forEach(function(t){line(d,t)});
  line(d,'感情：'+(cr.emo?cr.emo.k:'安心')+' ／ いま一番強い欲求：'+topDrive(cr));
- line(d,'適性：'+aptitudeOf(cr)+'（性格から読み取れる傾向で、固定の役割ではありません）');
+ var lchip=document.createElement('div'); /* LVE E：体力・空腹・疲労はバーで見せる（数値の行を減らす） */
+ function lbar(v,col){return '<span style="display:inline-block;width:64px;height:7px;background:#0f2c16;vertical-align:middle"><span style="display:block;height:7px;width:'+Math.max(0,Math.min(100,Math.round(v||0)))+'%;background:'+col+'"></span></span>'}
+ lchip.innerHTML='体力 '+lbar(cr.hp,'#4ade80')+'　空腹 '+lbar(cr.hunger,'#fbbf24')+'　疲労 '+lbar(cr.fatigue,'#38bdf8');
+ d.appendChild(lchip);
+ line(d,'適性：'+aptitudeOf(cr));
  var ct0=climateText(cr);if(ct0)line(d,ct0);
  /* OI-C：つながり（実データのみ。巣が無ければ「まだない」と正直に書く） */
  line(d,'― つながり ―');
@@ -2826,8 +2830,8 @@ function drawLife(){
  var famTxt='家族：'+((cr.parents&&cr.parents.length)?cr.parents.map(function(pid){var pp=findLife(pid);return pp?pp.name:pid}).join('・')+'の子':'（第1世代）');
  var kidN=[];world.life.forEach(function(k3){if(k3.parents&&k3.parents.indexOf(cr.id)>=0)kidN.push(k3.name)});
  line(d,famTxt+(kidN.length?' / 子：'+kidN.join('、'):''));line(d,'食性：'+roleOf(cr.species)+'生物'+(cr.id==='sora-01'?'（SORA-01は食物連鎖の外にある特別な存在）':''));var sibN=0;if(cr.parents&&cr.parents.length)world.life.forEach(function(k4){if(k4.id!==cr.id&&k4.parents&&k4.parents.some(function(pp2){return cr.parents.indexOf(pp2)>=0}))sibN++});line(d,'世代：第'+genOf(cr)+'世代'+(sibN?' ／ 兄弟姉妹 '+sibN+' 体':''));var fb=document.createElement('button');fb.textContent=isFavLife(cr.id)?'★ お気に入り登録済み（解除する）':'☆ お気に入りに追加';fb.onclick=(function(id){return function(){toggleFavLife(id);drawLife();drawObserve()}})(cr.id);d.appendChild(fb);var desc=descendantsOf(cr);if(desc.length){line(d,'子孫：'+desc.length+'体（記録されている子・孫・ひ孫…）');desc.slice(0,8).forEach(function(o){line(d,'・'+o.c.name+'（'+(o.d===1?'子':o.d===2?'孫':'ひ孫以降')+' ／ '+o.c.species+'）'+(world.regions[o.c.region]?world.regions[o.c.region].name:'')+(o.c.alive===false?'［死亡］':''))});if(desc.length>8)line(d,'…ほか '+(desc.length-8)+' 体')}
- var logs=cr.lifeLog.slice(-10).reverse();
- if(logs.length){line(d,'-- 最近の生活 --');logs.forEach(function(l){line(d,stampFull(l.wt)+' '+l.text)})}
+ var logs=cr.lifeLog.slice(-10).reverse(); /* LVE E：生活ログは折りたたみ（普段は閉じる） */
+ if(logs.length){var det=document.createElement('details');var dsm=document.createElement('summary');dsm.textContent='最近の生活（'+logs.length+'件）';dsm.style.cssText='cursor:pointer;color:#5dff7a;font-size:12px;padding:4px 0';det.appendChild(dsm);d.appendChild(det);logs.forEach(function(l){line(det,stampFull(l.wt)+' '+l.text)})}
 }
 function drawSoraGenerations(){
  var gp=$('soraGenPanel'),gg=$('soraGenGallery'),gt=$('soraGenTimeline');if(!gp||!gg||!gt)return;
@@ -4033,7 +4037,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  }
  if(st){var ry=8*TS;ctx.fillStyle='#8a6d3b';ctx.fillRect(0,ry,288,TS);ctx.fillStyle='#a5854f';for(gx=0;gx<COLS;gx++)ctx.fillRect(gx*TS+2,ry+8,10,2);
   var bl=st.buildings||[];for(var bi2=0;bi2<Math.min(8,bl.length);bi2++){var b=bl[bi2],slot=bi2%4,row=bi2<4?0:1,bx2=(1+slot*4)*TS,by2=(row===0?5:9)*TS,dmg=b.status==='damaged';
-   if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle='#a3e635';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,2);if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}continue}
+   if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle=(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,2); /* LVE D：畑の色は地域の実り具合（食料）で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}continue}
     if(b.name==='記念碑'){ctx.fillStyle='#78716c';ctx.fillRect(bx2+8,by2+2,8,22);ctx.fillStyle='#a8a29e';ctx.fillRect(bx2+6,by2,12,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+4,by2+24,16,3);continue}
    drawHouseShape(ctx,bx2,by2,st,b,night,p.day,bi2);}}
   if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS;ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+1,8,4);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)}
@@ -4059,6 +4063,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    else{tp.x+=Math.abs(dx)>spd?(dx>0?spd:-spd):dx;tp.y+=Math.abs(dy)>spd?(dy>0?spd:-spd):dy}}
   if(sora&&tp.path.length){ctx.fillStyle='rgba(250,204,21,0.55)';tp.path.forEach(function(pp2){ctx.fillRect(pp2[0]*TS+8,pp2[1]*TS+8,2,2)})}
   var cxp=Math.round(tp.x),cyp=Math.round(tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);
+  if(cr.state==='食事中'&&(pxFrame%6>=3))bob+=1; /* LVE B：食事中はついばむように下を向く（MAINと統一） */
   var emoK9=(cr.emo&&cr.emo.k)||'';
   if(emoK9==='恐怖')cxp+=((pxFrame%2)?1:-1); /* 恐怖：震える */
   if(emoK9==='寂しさ'&&cr.state!=='睡眠中')bob+=1; /* 寂しさ：うつむく */
@@ -4071,7 +4076,9 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   ctx.fillStyle=sora?'#fef3c7':shadeOf(PX_COL[speciesIdxOf(cr.species)%PX_COL.length],[0.82,0.91,1,1.09,1.18][genesOf(cr).col+2]);ctx.fillRect(cxp-(flatR?1:0),cyp+bob+yoff,flatR?w9+2:w9,flatR?h9-2:h9);
   if(!sora&&vq()!=='lite'){var hv9=idHash(cr.id);if(hv9%3===0){ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(cxp,cyp+bob+yoff,w9,1)}if(genesOf(cr).pat===1){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2),2,2)}if(hv9%2===0){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(cxp+1,cyp+bob+yoff-1,1,1);ctx.fillRect(cxp+w9-2,cyp+bob+yoff-1,1,1)}}
   if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(cxp+1,cyp+bob+yoff-3,2,3);ctx.fillRect(cxp+w9-3,cyp+bob+yoff-3,2,3);ctx.fillStyle='#6ee7b7';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2)-1,2,2);ctx.fillStyle='#7dd3fc';ctx.fillRect(cxp-2,cyp+bob+yoff+2,2,3)}
-  ctx.fillStyle='#111827';if(cr.state!=='睡眠中')ctx.fillRect(cxp+w9-2,cyp+bob+yoff+2,1,1);
+  var eyeX=cxp+w9-2; /* LVE B：交流中は一番近い相手のほうを向く */
+  if(cr.state==='交流中'){var bp9=null,bd9=1e9;for(var bi9=0;bi9<res.length;bi9++){var bo9=res[bi9];if(bo9.id===cr.id)continue;var tp9=TILE_POS[bo9.id];if(!tp9||tp9.ri!==ri)continue;var dd9=Math.abs(tp9.x-tp.x)+Math.abs(tp9.y-tp.y);if(dd9<bd9){bd9=dd9;bp9=tp9}}if(bp9&&bp9.x<tp.x)eyeX=cxp+1}
+  ctx.fillStyle='#111827';if(cr.state!=='睡眠中')ctx.fillRect(eyeX,cyp+bob+yoff+2,1,1);
   if(cr.state==='睡眠中'){ctx.fillStyle='#e0f2fe';ctx.fillRect(cxp+w9+2,cyp-4-(pxFrame%4),2,1)}
   if(st&&cr.state!=='睡眠中'){var bl2=st.buildings||[];for(var fi=0;fi<Math.min(8,bl2.length);fi++){if(bl2[fi].name!=='農園')continue;var fbx=(1+(fi%4)*4),fby=(fi<4?5:9);if(tp.ty===fby-1&&(tp.tx===fbx||tp.tx===fbx+1)){ctx.fillStyle='#92400e';ctx.fillRect(cxp+w9+1,cyp+4,1,5);ctx.fillStyle='#a8a29e';ctx.fillRect(cxp+w9,cyp+3,3,1)}}}
   drawActionIcon(ctx,cr,cxp+w9+4,cyp-6,0.9);});
@@ -4128,10 +4135,11 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
   ctx.fillStyle='#57534e';ctx.fillRect(143,62,2,18);
   var flagCols=['#ef4444','#f59e0b','#22c55e','#38bdf8','#c084fc','#f472b6'];ctx.fillStyle=flagCols[idHash((st.culture&&st.culture.symbol)||st.name||st.id)%flagCols.length];ctx.fillRect(145,62,11,7);
   if(st.culture&&st.culture.symbol){ctx.fillStyle='#0a0f0a';ctx.font='7px monospace';ctx.fillText(st.culture.symbol,147,68)}}
+ if((st.buildings||[]).length>=2&&(pp.h>=17||pp.h<6)){var fl=pxFrame%4;ctx.fillStyle='rgba(251,191,36,0.16)';ctx.fillRect(134,88,20,16);ctx.fillStyle='#57534e';ctx.fillRect(137,102,14,2);ctx.fillStyle='#78350f';ctx.fillRect(139,99,10,3);ctx.fillStyle=(fl<2)?'#f97316':'#ef4444';ctx.fillRect(142,93-(fl%2),4,6);ctx.fillStyle='#fbbf24';ctx.fillRect(143,95-(fl%2),2,3)} /* LVE D：夕方から夜、広場に焚き火がともる */
  if(st.level>=2){ctx.fillStyle='#92600f';for(i=0;i<12;i++){ctx.fillRect(4+i*24,3,3,6);ctx.fillRect(4+i*24,159,3,6)}}
  var bl=st.buildings||[],tday=pp.day;
  bl.slice(0,8).forEach(function(b,bi){var bx=10+(bi%4)*70,by=bi<4?16:100,dmg=b.status==='damaged';
-  if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx,by,36,22);ctx.fillStyle='#a3e635';for(var f=0;f<3;f++)ctx.fillRect(bx+3,by+3+f*6,30,2);if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx+3,by+9,30,1);ctx.fillRect(bx+3,by+15,30,1)}return}
+  if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx,by,36,22);ctx.fillStyle=(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f=0;f<3;f++)ctx.fillRect(bx+3,by+3+f*6,30,2); /* LVE D：畑の色は実り具合で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx+3,by+9,30,1);ctx.fillRect(bx+3,by+15,30,1)}return}
   if(b.name==='記念碑'){ctx.fillStyle='#57534e';ctx.fillRect(bx+8,by+22,20,3);ctx.fillStyle='#78716c';ctx.fillRect(bx+14,by+2,8,20);ctx.fillStyle='#a8a29e';ctx.fillRect(bx+12,by,12,4);ctx.fillStyle='#fbbf24';ctx.fillRect(bx+17,by+8,2,4);return}
    pxShadow(ctx,bx+2,by+23,32);
   drawHouseShape(ctx,bx,by,st,b,night,tday,bi);});
@@ -5801,6 +5809,7 @@ function terrTestRegions(){var defs=[['山脈',7,3],['雪原',21,1],['森林',12
 function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++){var e=0;var d=Math.max(Math.abs(x-7),Math.abs(y-5));if(d<=5){e=6.5-d*1.1;if(y>5)e=Math.max(0,e-(y-5)*0.7)}else{var d2=Math.max(Math.abs(x-18),Math.abs(y-4));if(d2<=2)e=2-d2}if(x>=10&&x<=14&&y>=8&&y<=12)e=Math.max(e,Math.max(0,2-(y-8)*0.5));if(y>=1&&y<=6){if(x===11)e=Math.max(e,3.4-y*0.08);else if(x===10||x===12)e=Math.max(e,2.1);if(x===9)e=Math.min(e,0.9)}if(x===15||x===16)e=(y<=5)?1.6:0;else if(x===14||x===17)e=(y<=5)?2.0:Math.min(e,1);r.push(e)}E.push(r)}return E}
 /* FULLSCREEN FS-3：MAINカメラ（惑星全体ビューのまま、拡大して生活を観る。カメラはセッション限定） */
 var PX_CAM={cx:120,cy:75,z:1,follow:null};
+var PX_INIT=false; /* LVE：初回だけSORAの近くから観測を始める（セッション内のみ・データ無関係） */
 var PX_VIEW=null;
 function pxViewOf(cv){var W=cv.width,H=cv.height;var s0=Math.min(W/240,H/150);var s=s0*PX_CAM.z;return {s:s,ox:W/2-PX_CAM.cx*s,oy:H/2-PX_CAM.cy*s,W:W,H:H,k:cv.clientWidth?cv.width/cv.clientWidth:1}}
 function pxClampCam(){var cv=$('pxWorld');if(!cv)return;var v=pxViewOf(cv);var hw=v.W/v.s/2,hh=v.H/v.s/2;
@@ -5823,6 +5832,7 @@ function drawPxWorld(){
  pxFrame++;
  if(TERRTEST_ON){var svR=world.regions,svS=world.settlements;world.regions=terrTestRegions();world.settlements=[];PX_EL_OVERRIDE=terrTestElev();drawPxWorldCore(ctx,p,wx,phase0);world.regions=svR;world.settlements=svS;PX_EL_OVERRIDE=null;ctx.setTransform(1,0,0,1,0,0);return}
  drawPxWorldCore(ctx,p,wx,phase0);
+ if(!PX_INIT){PX_INIT=true;var isc0=currentSora();if(isc0&&pxPos[isc0.id]){PX_CAM.cx=pxPos[isc0.id].x;PX_CAM.cy=pxPos[isc0.id].y;PX_CAM.z=1.6;pxClampCam()}} /* LVE A：開いた瞬間、生命のそばから */
  ctx.setTransform(1,0,0,1,0,0);
  var pzi=$('pxZoomInfo');if(pzi)pzi.textContent='ズーム '+Math.round(PX_CAM.z*100)+'%'+(PX_CAM.follow?' ／ 追跡中':'');
 }
@@ -5869,7 +5879,7 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   else if(p.seasonIdx===2&&(terr==='森林'||terr==='草原')){ctx.fillStyle='rgba(217,119,6,0.20)';ctx.fillRect(tx*10,ty*10,10,10)}
   else if(p.seasonIdx===0&&terr==='草原'&&h%13===0){ctx.fillStyle='#fbcfe8';ctx.fillRect(tx*10+1,ty*10+2,2,2)}
   if(terr==='湖'||terr==='河川'||terr==='海岸'){if(rg2.waterLevel<30){ctx.fillStyle='#854d0e';ctx.fillRect(tx*10+3,ty*10+3,4,4)}else if(rg2.waterLevel>80){ctx.fillStyle='rgba(56,189,248,0.35)';ctx.fillRect(tx*10,ty*10,10,10)}}
-  if(vq()==='high'){if((terr==='湖'||terr==='河川'||terr==='海岸')&&h%11===0){ctx.fillStyle='rgba(224,242,254,0.85)';ctx.fillRect(tx*10+2+(h%5),ty*10+3,2,1)}else if((terr==='草原'||terr==='森林')&&h%17===0){ctx.fillStyle='#fde68a';ctx.fillRect(tx*10+3,ty*10+6,1,1)}}
+  if(vq()==='high'){if((terr==='湖'||terr==='河川'||terr==='海岸')&&h%11===0){ctx.fillStyle='rgba(224,242,254,0.85)';ctx.fillRect(tx*10+2+((h+pxFrame)%5),ty*10+3,2,1)}else if((terr==='草原'||terr==='森林')&&h%17===0){ctx.fillStyle='#fde68a';ctx.fillRect(tx*10+3,ty*10+6,1,1)}}
   /* 地形デコレーション（タイル組み合わせ） */
   ctx.fillStyle=pal[2];
   if(terr==='森林'){
@@ -5901,6 +5911,15 @@ function drawPxWorldCore(ctx,p,wx,phase0){
   else if(terr==='雪原'){if(h%4===0)ctx.fillRect(tx*10+3,ty*10+3,2,2)}
   else if(terr==='砂漠'){if(h%5===0)ctx.fillRect(tx*10+1,ty*10+7,7,1)}
   else if(terr==='湿地'){if(h%4===0){ctx.fillRect(tx*10+3,ty*10+3,1,5);ctx.fillRect(tx*10+6,ty*10+4,1,4)}}
+  if(vq()!=='lite'){ /* LVE：地形シグネチャ — 何の地形か一目で分かる固有の印（表示のみ） */
+   if(terr==='砂漠'&&h%3===0){ctx.fillStyle='rgba(120,72,10,0.5)';ctx.fillRect(tx*10+1,ty*10+6,7,1);ctx.fillRect(tx*10+2,ty*10+5,5,1)} /* 砂丘の弧 */
+   else if(terr==='雪原'&&h%3===0){ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(tx*10+2+(h%5),ty*10+2,1,1);ctx.fillRect(tx*10+6-(h%3),ty*10+6,1,1);ctx.fillStyle='rgba(147,197,253,0.35)';ctx.fillRect(tx*10+1,ty*10+8,6,1)} /* 雪のきらめきと吹きだまり */
+   else if(terr==='洞窟'&&h%4===0){ctx.fillStyle='#0a0a0a';ctx.fillRect(tx*10+3,ty*10+3,4,5);ctx.fillRect(tx*10+4,ty*10+2,2,1)} /* 洞窟の入口 */
+   else if(terr==='鉱脈洞'&&h%3===0){ctx.fillStyle='#67e8f9';ctx.fillRect(tx*10+2+(h%5),ty*10+3,1,2);ctx.fillStyle='#f0abfc';ctx.fillRect(tx*10+6-(h%3),ty*10+6,1,2)} /* 鉱脈の結晶 */
+   else if(terr==='地下湖'){if((h+pxFrame)%5===0){ctx.fillStyle='rgba(125,211,252,0.8)';ctx.fillRect(tx*10+3,ty*10+5,4,1)}} /* 暗い水面のゆらぎ */
+   else if(terr==='火山'&&h%4===0){ctx.fillStyle=(pxFrame%8<4)?'#f97316':'#ef4444';ctx.fillRect(tx*10+4,ty*10+4,2,2)} /* 溶岩の明滅 */
+   else if(terr==='草原'&&h%4===1){var swx=(pxFrame>>2)%2;ctx.fillStyle=pal[2];ctx.fillRect(tx*10+6+swx,ty*10+5,1,3);ctx.fillRect(tx*10+7+swx,ty*10+6,1,2)} /* 風に揺れる草 */
+  }
   if(hasS&&h%4===0){ctx.fillStyle='#92400e';ctx.fillRect(tx*10+3,ty*10+5,4,3);ctx.fillStyle='#fbbf24';ctx.fillRect(tx*10+2,ty*10+3,6,2);ctx.fillStyle='#fef3c7';ctx.fillRect(tx*10+4,ty*10+6,1,1)} /* 集落の家 */
   if(soraCrV&&soraCrV.visited&&soraCrV.visited.indexOf(ri2)>=0&&h%6===0){ctx.fillStyle='#fde047';ctx.fillRect(tx*10+8,ty*10+1,1,1)} /* SORA-01の訪問の印 */
   if(ty>0&&EL[ty-1][tx]-e>0.22){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(tx*10,ty*10,10,2)}
@@ -5931,6 +5950,9 @@ function drawPxWorldCore(ctx,p,wx,phase0){
  if(phase==='夕方'){ctx.fillStyle='rgba(249,115,22,0.18)';ctx.fillRect(0,0,240,150)}
  if(phase==='夜'){ctx.fillStyle='rgba(2,6,23,0.42)';ctx.fillRect(0,0,240,150);ctx.fillStyle='#fef08a';for(i=0;i<8;i++){var fx=(idHash('f'+i+'_'+Math.floor(pxFrame/3))%230)+5,fy=(idHash('g'+i+'_'+Math.floor(pxFrame/3))%140)+5;ctx.fillRect(fx,fy,1,1)}} /* ホタル／星明かり */
  if(phase==='朝'){ctx.fillStyle='rgba(254,240,138,0.10)';ctx.fillRect(0,0,240,150)}
+ /* LVE：雲の影がゆっくり流れ、夕夜には実在の集落に灯りがともる（表示のみ・負荷が高い時は雲を省く） */
+ if(vq()!=='lite'&&PERF.cvms<34&&(phase==='昼'||phase==='朝')){ctx.fillStyle='rgba(2,20,10,0.10)';for(var ci=0;ci<4;ci++){var ccx=((pxFrame+ci*97)%320)-40,ccy=14+ci*34+((ci%2)?6:0);ctx.beginPath();ctx.arc(ccx,ccy,16,0,6.3);ctx.arc(ccx+13,ccy+3,11,0,6.3);ctx.arc(ccx-13,ccy+3,10,0,6.3);ctx.fill()}}
+ if(phase==='夜'||phase==='夕方'){for(var si2=0;si2<world.settlements.length;si2++){var sr3=world.regions[world.settlements[si2].region];if(!sr3||!sr3.discovered)continue;for(var li2=0;li2<3;li2++){if((idHash(si2+'lt'+li2)+pxFrame)%3===0)continue;ctx.fillStyle=((pxFrame+li2)%5===0)?'#fde68a':'#f59e0b';ctx.fillRect(sr3.x*10+2+li2*3,sr3.y*15+11,1,1)}}}
  /* 天候 */
  if(wx==='雨'||wx==='雷雨'){ctx.fillStyle='rgba(125,211,252,0.7)';for(i=0;i<26;i++)ctx.fillRect((i*37+pxFrame*13)%240,(i*29+pxFrame*17)%150,1,4);if(wx==='雷雨'&&pxFrame%31===0){ctx.fillStyle='rgba(254,240,138,0.35)';ctx.fillRect(0,0,240,150)}}
  else if(wx==='雪'||p.seasonIdx===3&&wx==='曇り'){ctx.fillStyle='rgba(255,255,255,0.85)';for(i=0;i<22;i++)ctx.fillRect((i*41+pxFrame*3)%240,(i*23+pxFrame*5)%150,2,2)}
@@ -5943,14 +5965,18 @@ function drawPxInfo(p,wx,phase){
  var ev=$('pxEvent');
  if(ev){ev.innerHTML='';
   var cnt=0;
-  for(var i=world.chronicle.length-1;i>=0&&cnt<3;i--){var e=world.chronicle[i];if(IMPORTANT[e.type]){line(ev,'◆ 観測イベント：'+impMark(e)+e.text);cnt++}}
-  if(!cnt)line(ev,'◆ 観測イベント：静かな時間が流れています');
+  for(var i=world.chronicle.length-1;i>=0&&cnt<3;i--){var e=world.chronicle[i];if(IMPORTANT[e.type]){var dv=document.createElement('div');dv.textContent=impMark(e)+e.text;var gc=document.createElement('canvas');gc.width=15;gc.height=15;gc.style.cssText='vertical-align:-2px;margin-right:5px';try{drawGlyph(gc.getContext('2d'),0,0,e.type,3);dv.insertBefore(gc,dv.firstChild)}catch(ge){}ev.appendChild(dv);cnt++}} /* LVE F：出来事はグリフで見せる */
+  if(!cnt)line(ev,'静かな時間が流れています');
  }
  var pd=$('pxDetail');if(!pd)return;
  var cr=selectedLife?findLife(selectedLife):findLife('sora-01');
  pd.innerHTML='';
  line(pd,'選択中：'+cr.name+'（'+cr.species+'） 第'+(cr.generation||1)+'世代 / '+stageOf(cr));
- line(pd,world.regions[cr.region].name+'（'+world.regions[cr.region].terrain+'） / 状態：'+cr.state+' / 体格：'+sizeOf(cr)+'% / 性別：'+sexOf(cr));
+ var chip=document.createElement('div'); /* LVE E：状態・気分は短く、体力・空腹はバーで見せる（文字を減らす） */
+ function pbar(v,col){return '<span style="display:inline-block;width:56px;height:6px;background:#0f2c16;vertical-align:middle"><span style="display:block;height:6px;width:'+Math.max(0,Math.min(100,Math.round(v||0)))+'%;background:'+col+'"></span></span>'}
+ chip.innerHTML='状態：'+cr.state+'　気分：'+((cr.emo&&cr.emo.k)||'—')+'<br>体力 '+pbar(cr.hp,'#4ade80')+' '+Math.round(cr.hp||0)+'　空腹 '+pbar(cr.hunger,'#fbbf24')+' '+Math.round(cr.hunger||0);
+ pd.appendChild(chip);
+ line(pd,world.regions[cr.region].name+'（'+world.regions[cr.region].terrain+'） / 体格：'+sizeOf(cr)+'% / 性別：'+sexOf(cr));
  var par='なし';if(cr.parents&&cr.parents.length===2)par=findLife(cr.parents[0]).name+' × '+findLife(cr.parents[1]).name;
  var kids=[];world.life.forEach(function(k){if(k.parents&&k.parents.indexOf(cr.id)>=0)kids.push(k.name)});
  line(pd,'家族：親 '+par+(kids.length?' / 子 '+kids.join('、'):''));
