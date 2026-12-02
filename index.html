@@ -250,6 +250,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>LEGENDS / 伝説と実史</h2><div class="small">集落に語り継がれる伝説です。もとになった出来事の正確な記録は年代記（実史）に残っています。伝説は「伝わり方」であって、事実そのものではありません。</div><div id="legendBody"></div></div>
 <div class="panel"><h2>WORLD MYSTERY / 世界の謎</h2><div class="small">答えが世界の本当の歴史・地質・生態の中にだけある謎です。記録からたどれる手がかりだけを示し、答えの決めつけはしません。未解決の謎は、未解決のまま残ります。</div><div id="mysteryBody"></div></div>
 <div class="panel"><h2>DISASTER RECORD / 災害と回復の記録</h2><div class="small">実際に起きた災害ごとに、環境の変化と回復、集落への影響を同じ記録でたどれます。記録のない項目は「記録なし」と正直に示し、起きていない影響は表示しません。</div><div id="disasterBody"></div></div>
+<div class="panel"><h2>WORLD CAUSALITY / 世界の因果</h2><div class="small">出来事が別の出来事を生んだ記録です。原因と結果をたどることで「なぜ世界が今の姿になったか」が分かります。</div><div id="causalBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -2535,7 +2536,8 @@ function buildDaily(st,p,wt,pop){
   if(act===0)return;
   if(pl.stage==='資材集め'){
    var move=Math.min(pl.needMat-pl.gotMat,1+act,st.materials);
-   if(move>0){st.materials-=move;pl.gotMat+=move}
+   if(move>0){st.materials-=move;pl.gotMat+=move;pl.stallDays=0;if(pl.stallLogged&&!pl.stallEndLogged){pl.stallEndLogged=1;add('civilization',st.name+'：資材が届き、'+pl.fac+'の建築が再開した',wt,null,null,{description:'因果：資材不足による停滞が解消した'})}}
+   else{pl.stallDays=(pl.stallDays||0)+1;if(pl.stallDays>=3&&!pl.stallLogged){pl.stallLogged=1;var rv2=world.regions[st.region];add('civilization',st.name+'：'+pl.fac+'の建築が資材不足で止まっている',wt,null,null,{description:'因果：'+((rv2&&isNum(rv2.vegetation)&&rv2.vegetation<20)?'周辺の植生が乏しく（植生'+Math.round(rv2.vegetation)+'）、木材が集まらない':'集落の資材備蓄が尽きた')+'ため資材集めが進まない。交易や植生の回復があれば再開する'})}}
    if(pl.gotMat>=pl.needMat){pl.stage='建築中';if(b)logLife(b,pl.fac+'の資材が集まり、建築が始まった',wt)}
   }else{
    pl.progress=Math.min(100,pl.progress+16+7*(act-1)+Math.round((((b&&b.personality.creativity)||0)+((b&&b.personality.challenge)||0))/20));
@@ -2679,7 +2681,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2746,6 +2748,18 @@ function drawMysteries(){
 }
 /* DISASTER RECORD：災害ごとの環境変化・回復段階・集落への影響を、既存の災害記録から同じ画面でたどる（無い項目は記録なし。起きていない影響は作らない） */
 var DISASTER_SIG='';
+/* CAUSAL：世界の因果パネル — 年代記の原因参照（causeObj）と災害記録から「なぜ今の姿になったか」を導出表示する（新規保存なし・既存データのみ） */
+function drawCausality(){var el=$('causalBody');if(!el)return;el.innerHTML='';
+ var byId={};world.chronicle.forEach(function(e){byId[e.id]=e});
+ var lines=[];
+ for(var i=world.chronicle.length-1;i>=0&&lines.length<10;i--){var e=world.chronicle[i],co=e.causeObj;
+  if(co&&co.causeEventIds&&co.causeEventIds.length&&byId[co.causeEventIds[0]])lines.push('【'+parts(e.wt).day+'日】'+byId[co.causeEventIds[0]].text+' → '+e.text);
+  else if(e.cause&&e.cause.indexOf('因果')===0)lines.push('【'+parts(e.wt).day+'日】'+e.text+'（'+e.cause+'）')}
+ var ds=world.disasters||[];
+ for(var di=ds.length-1;di>=0&&lines.length<13;di--){var d=ds[di];if(d.buildingDamage&&d.buildingDamage.length)lines.push('【'+d.day+'日】'+d.type+'（'+d.regionName+'）→ 建物 '+d.buildingDamage.length+' 棟が被害を受けた')}
+ if(!lines.length)line(el,'まだ因果の記録はありません。災害の被害や建築の停滞などが起きると、ここに「なぜ」が残ります','dim');
+ else lines.forEach(function(t){line(el,t)});
+}
 function drawDisasterRecords(){
  var el=$('disasterBody');if(!el)return;
  var ds=(world.disasters||[]).slice(-8).reverse();
@@ -4975,7 +4989,9 @@ function civDailyV14(p,wt){
   /* 資源：地域の食料と施設で生産し、人口が消費する。時間だけでは成長しない */
   var prod=r.food*0.08+(civHas(st,'農園')?2:0); /* CIV1：農園の主たる収穫は farmDaily の実作業から（ここは小さな自家菜園分） */
   st.foodStock=clamp(Math.round((st.foodStock+prod-pop*0.9)*10)/10,0,300);
-  st.materials=clamp(st.materials+(civHas(st,'工房')?2:1)+(r.danger<40?1:0),0,300);
+  var gather=1+(r.danger<40?1:0); /* 土地からの採取 */
+  if(isNum(r.vegetation)&&r.vegetation<20)gather=0;else if(isNum(r.vegetation)&&r.vegetation<40)gather=Math.max(0,gather-1); /* CAUSAL：植生が乏しい土地からは木材が集まらない（発展→植生減→資材不足→停滞/交易、の連鎖を実データでつなぐ） */
+  st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0),0,300);
   st.knowledge=Math.round((st.knowledge+(civHas(st,'学習施設')?1.2:civHas(st,'研究所')?1.6:0.2)+(world.knowledge?world.knowledge.length*0.02:0))*10)/10;
   st.energy=civHas(st,'発電施設')?50+pop*2:0;
   /* SORA-01の影響：発見の共有（管理者ではなく、暮らしの中の偶然の影響） */
