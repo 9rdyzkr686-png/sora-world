@@ -1038,6 +1038,12 @@ function arriveRegion(cr,wt){
   var homeSt=settlementOf(cr);if(homeSt&&homeSt.region!==cr.region&&!cr.transit){var td2=Math.max(1,Math.round(regionDist(cr.region,homeSt.region)/6));cr.transit={to:homeSt.region,from:cr.region,daysLeft:td2,total:td2,kind:'trade-return'}}}
  var dstSt=null;world.settlements.forEach(function(s){if(s.region===cr.region)dstSt=s});
  if(dstSt&&dstSt.dishes&&dstSt.dishes.length&&Math.random()<0.3){if(!cr.dishesKnown)cr.dishesKnown=[];var dl=dstSt.dishes[Math.floor(Math.random()*dstSt.dishes.length)];if(cr.dishesKnown.indexOf(dl.name)<0){cr.dishesKnown.push(dl.name);logLife(cr,dstSt.name+'の料理「'+dl.name+'」を覚えた',wt)}}
+ /* ARCHAEOLOGY：発見済みの遺跡では、記録の技を持つ者が過去を掘ることがある。見つかるのは確証ではなく、痕跡と推定 */
+ var pts9=(world.regions[cr.region]&&world.regions[cr.region].points)||[];for(var pi9=0;pi9<pts9.length;pi9++){var pt9=pts9[pi9];if(pt9.ruins&&pt9.found&&skillOf(cr,'record')>=25&&(!isNum(pt9.digs)||pt9.digs<3)&&(!isNum(cr.digDay)||parts(wt).day-cr.digDay>=20)&&Math.random()<0.35){cr.digDay=parts(wt).day;pt9.digs=(pt9.digs||0)+1;grantSkill(cr,'record',3);
+  var fact=null;if(world.graves)for(var gi8=0;gi8<world.graves.length;gi8++){if(world.graves[gi8].region===cr.region){fact=world.graves[gi8].name;break}}
+  var ftext=fact?('かつてここに眠る '+fact):(pt9.ruins.name||pt9.name);
+  if(world.knowledge&&world.knowledge.length<60)world.knowledge.push({title:'発掘記録：'+pt9.name+' ― '+ftext+' の痕跡とみられる（推定）',source:world.regions[cr.region].name,day:parts(wt).day,elderId:cr.id});
+  lifeEvent(cr,'discovery',3,'発掘：'+pt9.name+'で過去の痕跡を見つけた',parts(wt).day,[]);add('discovery',cr.name+'が'+pt9.name+'を発掘し、'+ftext+' の痕跡とみられるものを見つけた（確証はない）',wt,cr.id);break}}
  /* GRAVES：この土地に眠る、知らない誰かの古い墓を見つけることがある（自分の生まれる前に亡くなった者の墓だけ） */
  if(world.graves){for(var gi9=0;gi9<world.graves.length;gi9++){var gv9=world.graves[gi9];if(gv9.region!==cr.region||gv9.lifeId===cr.id)continue;if(cr.bornDay&&gv9.day>cr.bornDay)continue;if(cr.relations&&cr.relations[gv9.lifeId])continue;if(gv9.foundBy&&gv9.foundBy[cr.id])continue;if(Math.random()<0.3){if(!gv9.foundBy)gv9.foundBy={};gv9.foundBy[cr.id]=parts(wt).day;lifeEvent(cr,'discovery',2,'古い墓を見つけた：'+gv9.name,parts(wt).day,[gv9.lifeId]);logLife(cr,reg.name+'で、知らない誰かの古い墓を見つけた（'+gv9.name+'）',wt)}break}}
  var pdT=parts(wt).day,ltT=cr.trail[cr.trail.length-1];
