@@ -7042,6 +7042,8 @@ function init(){
  Array.prototype.forEach.call(document.querySelectorAll('#areaNav button'),function(b){b.onclick=function(){var a=null;for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===b.getAttribute('data-area'))a=AREAS[i];if(!a)return;var t=navBtnOf(AREA_CUR[a.id]||a.def);if(t)t.click()}});
  $('nav').addEventListener('click',function(ev){var s=ev.target&&ev.target.getAttribute?ev.target.getAttribute('data-s'):null;if(s)syncArea(s)},false);
  syncArea('main');
+ /* HOME：一番見やすい位置に、生きている一枚絵を。起動直後は SORA のいる地域の一枚絵から始める（惑星全体は WORLD エリアからいつでも開ける） */
+ REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('map');if(mb0)mb0.click();
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
  $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{removeKey(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
