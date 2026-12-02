@@ -5065,7 +5065,7 @@ function initPxCam(cv){
 var MAP_MODE='NORMAL';
 /* ACTIVITY OBSERVER：いま世界で実際に起きている活動の一覧（実データからのみ導出）。タップでその場所へカメラが飛ぶ */
 function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
- (world.settlements||[]).forEach(function(st){if(st.plan){var pl=st.plan;var b=findLife(pl.builderId);var ph=['資材集め','基礎工事','柱と壁','屋根の仕上げ'][planPhaseOf(pl)]||'';out.push({r:st.region,t:'建築中：'+st.name+'で'+pl.fac+'（'+ph+'／'+Math.floor(pl.progress||0)+'%）'+(b?' ― 大工 '+b.name:''),pri:1})}
+ (world.settlements||[]).forEach(function(st){if(st.plan){var pl=st.plan;var b=findLife(pl.builderId);var ph=['資材集め','基礎工事','柱と壁','屋根の仕上げ'][planPhaseOf(pl)]||'';out.push({r:st.region,t:'建築中：'+st.name+'で'+pl.fac+'（'+ph+'／'+Math.floor(pl.progress||0)+'%）'+(b?' ― 大工 '+b.name:''),pri:1,fid:pl.builderId||null})}
   if(st.lastStoryDay===today)out.push({r:st.region,t:'語り部：'+st.name+'の広場 ― 今日は伝説の語られる日',pri:3});
   if(st.lastMemorialDay===today)out.push({r:st.region,t:'記念日：'+st.name+'の広場に住民が集まる（'+(st.lastMemorial?st.lastMemorial.text:'')+'）',pri:3})});
  (world.settlements||[]).forEach(function(st){if(st.lastTeach&&st.lastTeach.day===today)out.push({r:st.region,t:'学習：'+st.lastTeach.by+'が'+st.lastTeach.to+'に'+st.lastTeach.field+'を教えた',pri:3})});
@@ -5073,16 +5073,16 @@ function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
  var ivN=0;(world.settlements||[]).forEach(function(st){(st.inventions||[]).forEach(function(iv){if(iv.day===today&&ivN<2){out.push({r:st.region,t:'発明：'+iv.name+'（'+st.name+'・'+iv.by+(iv.from?'／'+iv.from+'から伝わった':'')+'）',pri:2});ivN++}})});
  var farmN=0,fishN=0,trN=0;
  world.life.forEach(function(c){if(c.alive===false)return;
-  if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:(c.transit.kind==='trade'&&c.cargo)?('交易の旅：'+c.name+'（'+c.cargo.fromName+' → '+c.cargo.toName+'へ資材'+c.cargo.amt+'）'):('遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）'),pri:2});trN++}
-  else if(c.state==='農作業中'&&farmN<3){out.push({r:c.region,t:'農作業中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});farmN++}
-  else if(c.state==='釣り中'&&fishN<3){out.push({r:c.region,t:'釣り中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4});fishN++}});
+  if(c.transit&&isNum(c.transit.to)&&trN<3){out.push({r:c.region,t:(c.transit.kind==='trade'&&c.cargo)?('交易の旅：'+c.name+'（'+c.cargo.fromName+' → '+c.cargo.toName+'へ資材'+c.cargo.amt+'）'):('遠征中：'+c.name+'（'+world.regions[c.region].name+' → '+world.regions[c.transit.to].name+'）'),pri:2,fid:c.id});trN++}
+  else if(c.state==='農作業中'&&farmN<3){out.push({r:c.region,t:'農作業中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4,fid:c.id});farmN++}
+  else if(c.state==='釣り中'&&fishN<3){out.push({r:c.region,t:'釣り中：'+c.name+'（'+world.regions[c.region].name+'）',pri:4,fid:c.id});fishN++}});
  var ds=world.disasters||[];for(var di=Math.max(0,ds.length-3);di<ds.length;di++){var d=ds[di];if(d.recovery&&d.recovery.stage<3&&today-d.day<=120)out.push({r:d.region,t:'復旧中：'+world.regions[d.region].name+'（'+d.type+'から立ち直る途中）',pri:5})}
  out.sort(function(a,b){return a.pri-b.pri});return out.slice(0,8)}
-function actJump(ri){var r=world.regions[ri];if(!r)return;if(PX_TOUR){PX_TOUR=null;tourSync()}if(typeof lifeReplayStop==='function')lifeReplayStop();PX_CAM.cx=(r.x+0.5)*10;PX_CAM.cy=(r.y*1.5+0.75)*10;PX_CAM.z=2.2;PX_CAM.follow=null;pxClampCam();var nb=document.querySelector('button[data-s="main"]');if(nb)nb.click();drawPxWorld()}
+function actJump(ri,fid){var r=world.regions[ri];if(!r)return;if(PX_TOUR){PX_TOUR=null;tourSync()}if(typeof lifeReplayStop==='function')lifeReplayStop();PX_CAM.cx=(r.x+0.5)*10;PX_CAM.cy=(r.y*1.5+0.75)*10;PX_CAM.z=2.2;PX_CAM.follow=fid||null;pxClampCam();pxFollowBtnSync();var nb=document.querySelector('button[data-s="main"]');if(nb)nb.click();drawPxWorld()}
 var ACT_SIG='';
 function drawActivity(){var el=$('actBody');if(!el)return;var acts=activitiesOf();var sig=acts.map(function(a){return a.t}).join('|');if(sig===ACT_SIG)return;ACT_SIG=sig;el.innerHTML='';
  if(!acts.length){line(el,'いま特別な活動はありません。生命たちはいつもの一日を過ごしています','dim');return}
- acts.forEach(function(a){var row=document.createElement('div');var bt=document.createElement('button');bt.textContent='▶ 見る';bt.onclick=function(){actJump(a.r)};row.appendChild(bt);var sp=document.createElement('span');sp.textContent=' '+a.t;row.appendChild(sp);el.appendChild(row)});
+ acts.forEach(function(a){var row=document.createElement('div');var bt=document.createElement('button');bt.textContent='▶ 見る';bt.onclick=function(){actJump(a.r,a.fid)};row.appendChild(bt);var sp=document.createElement('span');sp.textContent=' '+a.t;row.appendChild(sp);el.appendChild(row)});
 }
 var MAP_MODES=['NORMAL','TERRAIN','CLIMATE','ECOLOGY','POPULATION','CIVILIZATION','DISASTER','TRAILS'];
 /* SMART LIFE Slice 5：OBSERVATION FOCUS（セッション限定。シミュレーションには一切影響しない）
