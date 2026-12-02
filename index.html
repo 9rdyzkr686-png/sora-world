@@ -126,6 +126,12 @@ section canvas{outline:1px solid #14532d;outline-offset:-1px}
 @keyframes tabin{from{opacity:.35}to{opacity:1}}
 section.active{animation:tabin .12s steps(2)}
 #nav button{min-height:40px;padding:8px 4px}
+#areaNav{display:flex;flex-wrap:wrap;margin:4px 0 2px}
+#areaNav button{flex:1 1 auto;min-height:40px;padding:8px 2px;margin:0 2px 2px 0;font-size:13px}
+#areaNav #gearBtn{flex:0 0 46px;font-size:15px}
+#subNav{margin:0 0 4px}
+#subNav button{min-height:32px;padding:4px 12px;margin:0 4px 2px 0;font-size:12px;opacity:0.8}
+#subNav button.on{opacity:1}
 </style>
 </head>
 <body>
@@ -141,7 +147,11 @@ section.active{animation:tabin .12s steps(2)}
 <div class="big" id="clock">--:--</div>
 <div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span></div>
 </div>
-<div id="nav">
+<div id="areaNav">
+<button data-area="world" class="on">WORLD</button><button data-area="map">MAP</button><button data-area="town">TOWN</button><button data-area="life">LIFE</button><button data-area="sora">SORA</button><button data-area="history">HISTORY</button><button data-area="system" id="gearBtn" title="SYSTEM / 設定">⚙</button>
+</div>
+<div id="subNav"></div>
+<div id="nav" style="display:none">
 <button data-s="main" class="on">MAIN</button><button data-s="planetsec">PLANET</button><button data-s="map">MAP</button><button data-s="town">TOWN</button><button data-s="life">LIFE</button><button data-s="sora">SORA-01</button><button data-s="memory">MEMORY</button><button data-s="relation">RELATION</button><button data-s="news">NEWS</button><button data-s="history">HISTORY</button><button data-s="space" style="display:none">SPACE</button><button data-s="replay">REPLAY</button><button data-s="system">SYSTEM</button>
 </div>
 <section id="main" class="active">
@@ -1917,7 +1927,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);dailyLearnHunger(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   var night=(p.h<6||p.h>=21);
@@ -1969,6 +1979,29 @@ function simulate(){
     continue;
    }
    if(cr.fatigue>=75){cr.state='休息中';cr.fatigue=clamp(cr.fatigue-20,0,100);logLife(cr,reg.name+'で休息した',wt);continue}
+   if(!night&&cr.hp>30&&cr.hunger<85){
+    var wst=null,wfm=null;
+    for(var wi=0;wi<world.settlements.length;wi++){var ws2=world.settlements[wi];if(ws2.region!==cr.region)continue;if(ws2.plan&&(ws2.plan.builderId===cr.id||(ws2.plan.helpers||[]).indexOf(cr.id)>=0))wst=ws2;if(ws2.farm&&ws2.farm.byId===cr.id)wfm=ws2}
+    if(wst){
+     if(cr.state!=='建築中')logLife(cr,wst.name+'で'+wst.plan.fac+'の建築をしている',wt);
+     cr.state='建築中';cr.fatigue=clamp(cr.fatigue+1,0,100);continue;
+    }
+    if(wfm){
+     if(cr.state!=='農作業中')logLife(cr,wfm.name+'の畑で農作業をしている',wt);
+     cr.state='農作業中';continue;
+    }
+    if((reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='地下湖')&&cr.hunger>=45&&fishOf(reg)>12){
+     if(cr.fishDay!==p.day){cr.fishDay=p.day;cr.fishCnt=0}
+     if((cr.fishCnt||0)<2&&Math.random()<0.5){
+      cr.fishCnt=(cr.fishCnt||0)+1;cr.state='釣り中';
+      var fc2=1+Math.floor(Math.random()*2);reg.fish=Math.max(0,reg.fish-fc2);
+      cr.hunger=clamp(cr.hunger-20,0,100);
+      logLife(cr,reg.name+'で魚を釣った',wt);
+      var fst2=settlementOf(cr);if(fst2&&fst2.region===cr.region)fst2.foodStock=clamp(fst2.foodStock+1,0,300);
+      continue;
+     }
+    }
+   }
    var grp=groupOf(cr);
    if(grp&&cr.hunger>=50){
     for(var gs=0;gs<grp.memberIds.length;gs++){var gm=findLife(grp.memberIds[gs]);
@@ -2533,6 +2566,36 @@ function buildDaily(st,p,wt,pop){
  add('culture',st.name+'で'+bld.name+'が'+nd.fac+'の建設を計画した（理由：'+nd.need+'）',wt);
  logLife(bld,nd.fac+'の建設を計画した（理由：'+nd.need+'）',wt);
 }
+/* CIV1：建築工程の段階（実データ plan.stage/progress から導く表示・配置用の段階。0=資材集め 1=基礎 2=柱と壁 3=屋根） */
+function planPhaseOf(pl){if(!pl)return -1;if(pl.stage==='資材集め')return 0;if(pl.progress<35)return 1;if(pl.progress<70)return 2;return 3}
+/* CIV1：農業 — 農園がある集落では、担当の農夫が実際に畑を育て、育ちきると収穫が備蓄になる。農夫不在の日は畑も待つ（時間だけでは育たない） */
+function farmDaily(st,p,wt,pop){
+ var hasFarm=(st.buildings||[]).some(function(b){return b.name==='農園'&&b.status!=='damaged'});
+ if(!hasFarm){st.farm=null;return}
+ if(!st.farm)st.farm={growth:0,byId:null,harvests:0,lastDay:0};
+ var f=st.farm,farmer=f.byId?findLife(f.byId):null;
+ if(!farmer||farmer.alive===false||(farmer.home!==st.region&&farmer.region!==st.region)){
+  var cands=world.life.filter(function(c){return c.alive!==false&&(c.home===st.region||c.region===st.region)&&stageOf(c)!=='幼体'});
+  cands.sort(function(a,b){var pa=a.region===st.region?0:1,pb=b.region===st.region?0:1;if(pa!==pb)return pa-pb;return (((b.personality.patience||0)+(b.personality.kindness||0))+((b.skills&&b.skills.farm)||0)*2)-(((a.personality.patience||0)+(a.personality.kindness||0))+((a.skills&&a.skills.farm)||0)*2)}); /* 今いる住民を優先（不在の農夫では畑が永遠に進まないため） */
+  farmer=cands[0]||null;f.byId=farmer?farmer.id:null;
+ }
+ if(!farmer||farmer.region!==st.region)return;
+ var grow=14+Math.round(((farmer.skills&&farmer.skills.farm)||0)/6)+((st.techTier&&st.techTier.farm>=2)?4:0);
+ if(p.seasonIdx===3)grow=Math.max(2,Math.round(grow*0.4)); /* 冬は育ちが遅い */
+ f.growth=Math.min(100,f.growth+grow);f.lastDay=p.day;
+ if(f.growth>=100){
+  f.growth=0;f.harvests++;
+  var yld=14+Math.round(((farmer.skills&&farmer.skills.farm)||0)/4)+(p.seasonIdx===2?6:0); /* 実りの季は豊作 */
+  st.foodStock=clamp(st.foodStock+yld,0,300);
+  logLife(farmer,st.name+'の畑で収穫した（食料+'+yld+'）',wt);
+  if(yld>=20)add('culture',st.name+'の畑が豊作だった（'+farmer.name+'の農作業で食料+'+yld+'）',wt);
+  grantSkill(farmer,'farm',3);
+ }
+}
+/* CIV1：漁業 — 水域ごとに魚資源を持ち、釣れば減り、放っておくと上限まで回復する */
+var FISH_TER={'湖':80,'河川':65,'海岸':90,'地下湖':55,'湿地':45};
+function fishOf(r){if(!r||!(r.terrain in FISH_TER))return 0;if(!isNum(r.fish))r.fish=FISH_TER[r.terrain];return r.fish}
+function fishDaily(p,wt){world.regions.forEach(function(r){if(!(r.terrain in FISH_TER))return;var cap=FISH_TER[r.terrain];if(!isNum(r.fish))r.fish=cap;if(r.fish<cap)r.fish=Math.min(cap,r.fish+Math.ceil((cap-r.fish)*0.06)+1)})}
 function wallColorOf(b,dmg){return dmg?'#57534e':(b.material&&b.material.indexOf('石')>=0)?'#8a8378':'#92400e'}
 /* 建物の統一描画：REGION VIEW と TOWN で「同じ家」に見えるよう、屋根・壁・窓・ドアの形状と位置を共通化する（色は従来どおり文化と素材から決まる） */
 function drawHouseShape(ctx,bx,by,st,b,night,tday,bi){
@@ -3962,6 +4025,9 @@ function tileWalkable(ri,terr,gx,gy,st){if(gx<0||gy<0||gx>=16||gy>=12)return fal
 function tileBFS(ri,terr,st,sx,sy,tx,ty){if(sx===tx&&sy===ty)return[];function key(x,y){return y*16+x}var prev={},seen={},q=[[sx,sy]];seen[key(sx,sy)]=1;while(q.length){var cur=q.shift();if(cur[0]===tx&&cur[1]===ty)break;var dirs=[[1,0],[-1,0],[0,1],[0,-1]];for(var d=0;d<4;d++){var nx=cur[0]+dirs[d][0],ny=cur[1]+dirs[d][1];if(seen[key(nx,ny)]||!tileWalkable(ri,terr,nx,ny,st))continue;seen[key(nx,ny)]=1;prev[key(nx,ny)]=cur;q.push([nx,ny])}}if(!seen[key(tx,ty)])return null;var path=[],c=[tx,ty];while(!(c[0]===sx&&c[1]===sy)){path.unshift(c);c=prev[key(c[0],c[1])];if(!c)break}return path}
 function tileTargetFor(cr,ri,terr,st,cnt){var r=world.regions[ri];
  if(cr.state==='睡眠中'||cr.state==='休息中'){if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest===ri){var nx=(idHash('nv'+cr.id)%14)+1,ny=(idHash('nv2'+cr.id)%10)+1;if(tileWalkable(ri,terr,nx,ny,st))return[nx,ny]}return null}
+ if(cr.state==='建築中'&&st&&st.plan){var pbl=st.buildings||[];if(pbl.length<8){var pgx=1+(pbl.length%4)*4,py2=(pbl.length<4?5:9)+2;if(py2<12&&tileWalkable(ri,terr,pgx+1,py2,st))return[pgx+1,py2];if(py2<12&&tileWalkable(ri,terr,pgx,py2,st))return[pgx,py2]}}
+ if(cr.state==='農作業中'&&st){var abl=st.buildings||[];for(var afi=0;afi<Math.min(8,abl.length);afi++){if(abl[afi].name!=='農園')continue;var agx=(1+(afi%4)*4)+1,agy=(afi<4?5:9)-1;if(agy>=1&&tileWalkable(ri,terr,agx,agy,st))return[agx,agy]}}
+ if(cr.state==='釣り中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}return null}
  if(cr.state==='食事中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}return null}
  if(st&&world.newsExtra){var fday=parts(elapsedNow()).day;for(var ni2=0;ni2<world.newsExtra.length;ni2++){var ne2=world.newsExtra[ni2];if(ne2.text&&ne2.text.indexOf('祭り')>=0&&ne2.text.indexOf(st.name)>=0&&parts(ne2.wt).day===fday)return[(idHash(cr.id+'fes'+cnt)%10)+3,8]}} /* 祭りの日は通りに集まる */
  if(st&&cnt%2===0)return[(idHash(cr.id+'rd'+cnt)%14)+1,8];
@@ -4066,7 +4132,13 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle=(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,2); /* LVE D：畑の色は地域の実り具合（食料）で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}continue}
     if(b.name==='記念碑'){ctx.fillStyle='#78716c';ctx.fillRect(bx2+8,by2+2,8,22);ctx.fillStyle='#a8a29e';ctx.fillRect(bx2+6,by2,12,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+4,by2+24,16,3);continue}
    drawHouseShape(ctx,bx2,by2,st,b,night,p.day,bi2);}}
-  if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS;ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+1,8,4);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)}
+  if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS,ph=planPhaseOf(st.plan);
+   ctx.fillStyle='rgba(120,72,20,0.35)';ctx.fillRect(psx-2,psy-2,TS*2+4,TS+16); /* 整地された更地 */
+   if(ph===0){ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);var pile=Math.max(2,Math.round(8*(st.plan.gotMat/Math.max(1,st.plan.needMat))));ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+5-pile,8,pile);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)} /* 資材集め：杭と、集まった分だけ積まれる資材 */
+   else if(ph===1){ctx.fillStyle='#78716c';ctx.fillRect(psx+2,psy+TS+8,TS*2-4,5);ctx.fillRect(psx+6,psy+TS+3,TS*2-12,3);ctx.fillStyle='#a16207';ctx.fillRect(psx+2,psy+TS+12,3,4);ctx.fillRect(psx+TS*2-5,psy+TS+12,3,4)} /* 基礎：石の基礎と隅柱 */
+   else if(ph===2){ctx.fillStyle='#a16207';ctx.fillRect(psx+2,psy+2,3,TS+12);ctx.fillRect(psx+TS*2-5,psy+2,3,TS+12);ctx.fillStyle=wallColorOf({material:materialOf(st)},false);ctx.fillRect(psx+2,psy+TS-2,TS*2-4,10);ctx.fillStyle='#a16207';ctx.fillRect(psx+2,psy+2,TS*2-4,2)} /* 柱と壁：柱が立ち、壁が半分まで */
+   else{ctx.fillStyle=wallColorOf({material:materialOf(st)},false);ctx.fillRect(psx+2,psy+6,TS*2-4,TS+8);ctx.fillStyle=cultureRoof(st,'#78350f');ctx.fillRect(psx,psy+2,TS*2,4);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(psx+TS,psy+6,TS-2,TS)} /* 屋根：壁が完成し、屋根が架かりかけ */
+  }
   if(st&&st.techTier&&st.techTier.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(280,7*TS-4,2,16);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(270,7*TS-4,10,5);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(270,7*TS-4,10,2)}
  if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-smp*7,4-smp,3)}}
  if(terr==='河川'){var bbx=4+(idHash(ri+'bridge')%8);var rcD=riverCourse(ri);
@@ -4149,6 +4221,8 @@ function townLifePos(cr,i2,st){
  var bl=(st&&st.buildings)||[];
  var ax=30+(i2%6)*44,ay=128;
  if(bl.length){var bi2=i2%bl.length;ax=10+(bi2%4)*70+16;ay=(bi2<4?16:100)+34}
+ if(st&&st.plan&&(st.plan.builderId===cr.id||(st.plan.helpers||[]).indexOf(cr.id)>=0)&&bl.length<8){var pbi3=bl.length;ax=10+(pbi3%4)*70+16;ay=(pbi3<4?16:100)+34}
+ else if(st&&st.farm&&st.farm.byId===cr.id){for(var fi9=0;fi9<bl.length;fi9++)if(bl[fi9].name==='農園'){ax=10+(fi9%4)*70+16;ay=(fi9<4?16:100)+34;break}}
  if(cr.state==='睡眠中')return {x:ax,y:ay};
  var sd=idHash(cr.id+'tw'),ph=pxFrame*0.016*(1+(sd%3)*0.22);
  var x=ax+Math.round(13*Math.sin(ph+sd%10)),y=ay+Math.round(5*Math.sin(ph*0.83+sd%7));
@@ -4169,10 +4243,17 @@ function drawTownPx(cv,st){var ctx=cv.getContext('2d');if(!ctx)return;var r=worl
  if(st.level>=2){ctx.fillStyle='#92600f';for(i=0;i<12;i++){ctx.fillRect(4+i*24,3,3,6);ctx.fillRect(4+i*24,159,3,6)}}
  var bl=st.buildings||[],tday=pp.day;
  bl.slice(0,8).forEach(function(b,bi){var bx=10+(bi%4)*70,by=bi<4?16:100,dmg=b.status==='damaged';
-  if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx,by,36,22);ctx.fillStyle=(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f=0;f<3;f++)ctx.fillRect(bx+3,by+3+f*6,30,2); /* LVE D：畑の色は実り具合で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx+3,by+9,30,1);ctx.fillRect(bx+3,by+15,30,1)}return}
+  if(b.name==='農園'){ctx.fillStyle='#3f6212';ctx.fillRect(bx,by,36,22);var fg=st.farm?st.farm.growth:((r.food>=60)?80:(r.food>=30)?45:15);ctx.fillStyle=fg>=70?'#fbbf24':fg>=35?'#a3e635':'#65a30d';for(var f=0;f<3;f++)ctx.fillRect(bx+3,by+3+f*6,30,fg>=35?2:1);if(fg>0&&fg<35){ctx.fillStyle='#bef264';for(var f5=0;f5<6;f5++)ctx.fillRect(bx+4+f5*5,by+4+(f5%3)*6,1,2)} /* CIV1：畑は作物の成長段階で姿が変わる（芽→青→実り）。農作業の実データ st.farm.growth から */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx+3,by+9,30,1);ctx.fillRect(bx+3,by+15,30,1)}return}
   if(b.name==='記念碑'){ctx.fillStyle='#57534e';ctx.fillRect(bx+8,by+22,20,3);ctx.fillStyle='#78716c';ctx.fillRect(bx+14,by+2,8,20);ctx.fillStyle='#a8a29e';ctx.fillRect(bx+12,by,12,4);ctx.fillStyle='#fbbf24';ctx.fillRect(bx+17,by+8,2,4);return}
    pxShadow(ctx,bx+2,by+23,32);
   drawHouseShape(ctx,bx,by,st,b,night,tday,bi);});
+ if(st.plan&&bl.length<8){var pbi=bl.length,psx2=10+(pbi%4)*70,psy2=pbi<4?16:100,ph2=planPhaseOf(st.plan);
+  ctx.fillStyle='rgba(120,72,20,0.35)';ctx.fillRect(psx2,psy2+2,36,22); /* 整地 */
+  if(ph2===0){ctx.fillStyle='#a16207';ctx.fillRect(psx2+2,psy2,2,24);ctx.fillRect(psx2+32,psy2,2,24);ctx.fillRect(psx2+2,psy2,34,2);var pl2=Math.max(2,Math.round(9*(st.plan.gotMat/Math.max(1,st.plan.needMat))));ctx.fillStyle='#78716c';ctx.fillRect(psx2+6,psy2+22-pl2,9,pl2);ctx.fillStyle='#d6a860';ctx.fillRect(psx2+20,psy2+18,10,4)} /* 資材集め */
+  else if(ph2===1){ctx.fillStyle='#78716c';ctx.fillRect(psx2+3,psy2+16,30,6);ctx.fillRect(psx2+8,psy2+11,20,3)} /* 基礎 */
+  else if(ph2===2){ctx.fillStyle='#a16207';ctx.fillRect(psx2+3,psy2+2,3,22);ctx.fillRect(psx2+30,psy2+2,3,22);ctx.fillStyle=wallColorOf({material:materialOf(st)},false);ctx.fillRect(psx2+3,psy2+13,30,11);ctx.fillStyle='#a16207';ctx.fillRect(psx2+3,psy2+2,30,2)} /* 柱と壁 */
+  else{ctx.fillStyle=wallColorOf({material:materialOf(st)},false);ctx.fillRect(psx2+3,psy2+8,30,16);ctx.fillStyle=cultureRoof(st,'#78350f');ctx.fillRect(psx2+1,psy2+3,34,5);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(psx2+20,psy2+8,13,16)} /* 屋根 */
+ }
  var TT2=st.techTier||{};
   if(TT2.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(282,40,2,24);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(272,40,10,7);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(272,40,10,2)}
   if(TT2.record>=1){ctx.fillStyle='#92400e';ctx.fillRect(3,72,2,14);ctx.fillStyle='#d6a860';ctx.fillRect(0,70,9,6);ctx.fillStyle='#451a03';ctx.fillRect(2,74,2,1);ctx.fillRect(5,74,2,1)}
@@ -4201,7 +4282,8 @@ function drawTown(){
   var adps={};st.buildings.forEach(function(b){if(b.adapt)adps[b.adapt]=(adps[b.adapt]||0)+1});var adl=[];for(var ak in adps)adl.push(ak+' '+adps[ak]+'棟');if(adl.length)line(el,'災害への備え：'+adl.join('、'),'dim');
   var marks=st.buildings.filter(function(b){return b.mark});if(marks.length)line(el,'銘のある建物：'+marks.length+'棟（'+marks.slice(-2).map(function(b){return b.mark+'の銘'}).join('、')+'）','dim');
   var mems=st.buildings.filter(function(b){return b.name==='記念碑'});if(mems.length)line(el,'記念碑：'+mems.map(function(b){return b.forWhom?b.forWhom+'を悼んで':'故人を悼んで'}).join('、'),'dim');
-  if(st.plan){var pb=findLife(st.plan.builderId);line(el,'建築中： '+st.plan.fac+'（'+st.plan.stage+(st.plan.stage==='資材集め'?' '+st.plan.gotMat+'/'+st.plan.needMat:' '+st.plan.progress+'%')+' ／ 建築：'+(pb?pb.name:'引き継ぎ待ち')+' ／ 理由：'+st.plan.need+'）','dim')}
+  if(st.plan){var pb=findLife(st.plan.builderId);line(el,'建築中： '+st.plan.fac+'（'+st.plan.stage+(st.plan.stage==='資材集め'?' '+st.plan.gotMat+'/'+st.plan.needMat:'・'+['基礎工事','柱と壁','屋根がけ'][planPhaseOf(st.plan)-1]+' '+st.plan.progress+'%')+' ／ 建築：'+(pb?pb.name:'引き継ぎ待ち')+' ／ 理由：'+st.plan.need+'）','dim')}
+  if(st.farm){var pf2=findLife(st.farm.byId);line(el,'畑：成長 '+st.farm.growth+'%（農夫：'+(pf2?pf2.name:'不在')+' ／ これまでの収穫 '+st.farm.harvests+'回）','dim')}
   if(st.lostTech){var lk=Object.keys(st.lostTech);if(lk.length)line(el,'途絶えた技：'+lk.map(function(f){return TECH_JP[f]+'（第'+st.lostTech[f]+'日に最後の担い手を失った）'}).join('、'),'dim')}
   if(st.culture&&st.culture.name)line(el,'文化：'+st.culture.name,'dim');
   line(el,'文明の個性：'+civTypeOf(st),'dim');
@@ -4277,7 +4359,10 @@ var ACTION_GLYPHS={
  warn:{c:'#facc15',g:['0001000','0011100','0011100','0111110','0111110','1111111','0001000']},
  flee:{c:'#f87171',g:['0110000','0011000','0001110','0000111','0001110','0011000','0110000']},
  home:{c:'#fbbf24',g:['0001000','0011100','0111110','1111111','0101010','0101010','0111110']},
- move:{c:'#7dd3fc',g:['0001000','0000110','1111111','1111111','0000110','0001000','0000000']}
+ move:{c:'#7dd3fc',g:['0001000','0000110','1111111','1111111','0000110','0001000','0000000']},
+ build:{c:'#f59e0b',g:['0111110','0111111','0000110','0001100','0011000','0110000','1100000']},
+ farm:{c:'#84cc16',g:['0001000','0101001','0011100','0001000','0001000','0111000','0000000']},
+ fish:{c:'#38bdf8',g:['0011110','0111111','1111111','0111110','0011110','0100110','1000010']}
 };
 function actionIconOf(cr){
  if(!cr||cr.alive===false)return null;
@@ -4289,6 +4374,7 @@ function actionIconOf(cr){
   case '食事中':return 'eat';case '睡眠中':return 'sleep';case '交流中':return 'social';
   case '探索中':return 'search';case '遠征中':return 'exped';case '休息中':return 'rest';
   case '遊び中':return 'play';case '警戒中':return 'guard';
+  case '建築中':return 'build';case '農作業中':return 'farm';case '釣り中':return 'fish';
  }
  return null;
 }
@@ -4451,7 +4537,7 @@ function drawMapLifePanel(){
  line(el,cr.name+'（'+cr.species+'）'+(isSoraCr(cr)?' ★SORA':''),'');
  line(el,'現在地：'+world.regions[cr.region].name+' ／ 行動：'+cr.state+(cr.transit?'（移動中）':''),'dim');
  line(el,'体力 '+Math.round(cr.hp)+' ／ 空腹 '+Math.round(cr.hunger)+' ／ 疲労 '+Math.round(cr.fatigue),'dim');
- var pur='';if(cr.state==='食事中')pur='食料の確保';else if(cr.state==='探索中')pur='探索';else if(cr.state==='交流中')pur='交流';else if(cr.state==='遊び中')pur='遊び';else if(cr.hunger>=70)pur='空腹への対処';else if(cr.fatigue>=75)pur='休息';else if(cr.transit)pur='移動';
+ var pur='';if(cr.state==='食事中')pur='食料の確保';else if(cr.state==='建築中')pur='建築';else if(cr.state==='農作業中')pur='農作業';else if(cr.state==='釣り中')pur='漁';else if(cr.state==='探索中')pur='探索';else if(cr.state==='交流中')pur='交流';else if(cr.state==='遊び中')pur='遊び';else if(cr.hunger>=70)pur='空腹への対処';else if(cr.fatigue>=75)pur='休息';else if(cr.transit)pur='移動';
  if(pur)line(el,'目的の推定：'+pur+'（現在の状態からの推定です）','dim');
  if(cr.transit&&isNum(cr.transit.to)&&world.regions[cr.transit.to])line(el,'移動先：'+world.regions[cr.transit.to].name,'dim');
  else if(isNum(cr.fleeTo)&&world.regions[cr.fleeTo])line(el,'移動先：'+world.regions[cr.fleeTo].name+'（危険から退避）','dim');
@@ -4887,7 +4973,7 @@ function civDailyV14(p,wt){
   var r=world.regions[st.region],pop=0;
   for(j=0;j<world.life.length;j++)if(world.life[j].alive!==false&&world.life[j].home===st.region)pop++;
   /* 資源：地域の食料と施設で生産し、人口が消費する。時間だけでは成長しない */
-  var prod=r.food*0.08+(civHas(st,'農園')?6:0);
+  var prod=r.food*0.08+(civHas(st,'農園')?2:0); /* CIV1：農園の主たる収穫は farmDaily の実作業から（ここは小さな自家菜園分） */
   st.foodStock=clamp(Math.round((st.foodStock+prod-pop*0.9)*10)/10,0,300);
   st.materials=clamp(st.materials+(civHas(st,'工房')?2:1)+(r.danger<40?1:0),0,300);
   st.knowledge=Math.round((st.knowledge+(civHas(st,'学習施設')?1.2:civHas(st,'研究所')?1.6:0.2)+(world.knowledge?world.knowledge.length*0.02:0))*10)/10;
@@ -4899,6 +4985,7 @@ function civDailyV14(p,wt){
   }
   /* 建設：必要性から計画が生まれ、資材集めと建築を経て完成する（PHASE I 自律建築） */
   buildDaily(st,p,wt,pop);
+  farmDaily(st,p,wt,pop);
   teachDaily(st,p,wt);
   /* 失敗・災害：建物の被害と衰退を歴史に残す */
   if(isNum(world.lastDisasterDay)&&world.lastDisasterDay===p.day&&world.lastDisasterRegion===st.region&&st.buildings.length){
@@ -5755,6 +5842,10 @@ function pxDrawCreature(ctx,cr){
  /* 模様（個体差） */
  var pat=idHash(cr.id+'#pat')%3;ctx.fillStyle='rgba(0,0,0,0.28)';
  if(pat===0)ctx.fillRect(x-1,yy-1,2,2);else if(pat===1)ctx.fillRect(x-Math.floor(wpx/2)+1,yy,1,hpx-1);else ctx.fillRect(x+1,yy-Math.floor(hpx/2)+1,2,1);
+ /* CIV1：仕事の道具は、実際の状態のときだけ手に現れる */
+ if(cr.state==='釣り中'){ctx.fillStyle='#92400e';ctx.fillRect(x+Math.floor(wpx/2),yy-3,2,1);ctx.fillRect(x+Math.floor(wpx/2)+2,yy-4,2,1);ctx.fillRect(x+Math.floor(wpx/2)+4,yy-5,1,1);ctx.fillStyle='rgba(224,242,254,0.8)';ctx.fillRect(x+Math.floor(wpx/2)+4,yy-4,1,4);ctx.fillStyle=(pxFrame%6<3)?'#ef4444':'#f8fafc';ctx.fillRect(x+Math.floor(wpx/2)+4,yy+((pxFrame%6<3)?0:1),1,1)} /* 竿と糸と、上下する浮き */
+ if(cr.state==='建築中'){ctx.fillStyle='#d6a860';ctx.fillRect(x-Math.floor(wpx/2)-3,yy+1,3,2);if(pxFrame%4<2){ctx.fillStyle='#9ca3af';ctx.fillRect(x+Math.floor(wpx/2)+1,yy-4,2,2)}} /* 材木と、振るわれる槌 */
+ if(cr.state==='農作業中'){ctx.fillStyle='#92400e';ctx.fillRect(x+Math.floor(wpx/2),yy,1,4);ctx.fillRect(x+Math.floor(wpx/2)+1,yy+3,2,1);if(pxFrame%4<2){ctx.fillStyle='rgba(120,72,20,0.7)';ctx.fillRect(x+Math.floor(wpx/2)+2,yy+4,2,1)}} /* 鍬と、耕される土 */
  /* 種族シルエット（種族で固定：耳／ツノ／ヒレ／長い尾） */
  var sv=speciesIdxOf(cr.species)%4;ctx.fillStyle=col;
  if(sv===0){ctx.fillRect(x-Math.floor(wpx/2),yy-Math.floor(hpx/2)-2,2,2);ctx.fillRect(x+Math.floor(wpx/2)-2,yy-Math.floor(hpx/2)-2,2,2)}
@@ -6379,6 +6470,15 @@ function init(){
   b.className='on';$(b.getAttribute('data-s')).className='active';
   if(world&&world.seed&&!readOnly)draw();
  }});
+ /* NAV2：入口の再構成（6エリア＋歯車）。内部の data-s ボタンとセクションは不変で、エリア/チップは元のボタンの click を呼ぶだけの互換レイヤー。保存データには一切触れない */
+ var AREAS=[{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[]},{id:'town',def:'town',subs:[]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
+ var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
+ function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
+ function navBtnOf(s){var bs=$('nav').children;for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-s')===s)return bs[i];return null}
+ function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
+ Array.prototype.forEach.call(document.querySelectorAll('#areaNav button'),function(b){b.onclick=function(){var a=null;for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===b.getAttribute('data-area'))a=AREAS[i];if(!a)return;var t=navBtnOf(AREA_CUR[a.id]||a.def);if(t)t.click()}});
+ $('nav').addEventListener('click',function(ev){var s=ev.target&&ev.target.getAttribute?ev.target.getAttribute('data-s'):null;if(s)syncArea(s)},false);
+ syncArea('main');
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
  $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{removeKey(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
