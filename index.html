@@ -267,6 +267,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="panel"><h2>LANGUAGE / ことばの変化</h2><div class="small">危険・食べ物・水——命に関わる呼びかけが、実際の出来事の中で使われ、世代ごとに少しずつ形を変えていく記録です。2つ以上前の形は、今の世代には通じません。</div><div id="langBody"></div></div>
 <div class="panel"><h2>GRAVES / 墓標</h2><div class="small">集落の土地に残る、住民たちの墓標です。悲しみの中にいる親しい者は、墓のある土地で暮らす日に墓参りをします。遠い未来の誰かが、知らない誰かの墓を見つけることもあります。</div><div id="graveBody"></div></div>
 <div class="panel"><h2>CUSTOMS / 集落の慣習</h2><div class="small">実際に起きた災害の積み重ねから生まれる、集落の暮らしの決まりです。親が子に教え、根拠になる出来事が長く途絶えると、少しずつ忘れられていきます。</div><div id="customBody"></div></div>
+<div class="panel"><h2>HISTORICAL FIGURES / 歴史に残る者たち</h2><div class="small">発明・建築・発見・作品・弟子・旅・長寿——すべて実際の記録から数えた実績です。ここに名前のない生涯も、世界にとって等しく大切です。</div><div id="figureBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
 <div class="panel"><h2>WORLD CHRONICLE / 惑星の歴史</h2>
 <div class="small">記録は削除・上書きしません。訂正は新しい記録として追加します。</div>
@@ -1940,6 +1941,7 @@ function dailyEcosystem(p,wt){
    while(world.graves.length>120){var gi0=-1;for(var gj0=0;gj0<world.graves.length;gj0++)if(world.graves[gj0].lifeId.indexOf('sora')!==0){gi0=gj0;break}if(gi0<0)break;world.graves.splice(gi0,1)}}
   onDeathMourn(dc,p,wt);
   buildLegacy(dc,p,causeDesc);
+  if(!dc.honored){var fg0=figureOf(dc);if(fg0.pts>=40){dc.honored=true;add('legacy',dc.name+'の生涯は、世界の歴史に残る（'+fg0.tags.slice(0,3).join('、')+'）',wt,dc.id)}} /* HISTORICAL FIGURES：実績ある生涯の顕彰 */
   /* 長老の記憶の継承：集落でいちばん長く生きた者の死に際し、その生涯の大きな出来事が集落の知識として残る */
   var est0=settlementOf(dc);if(est0&&(dc.ageDays||0)>=300&&world.knowledge&&world.knowledge.length<60){var olderAlive=false;world.life.forEach(function(o){if(o.alive!==false&&o.id!==dc.id&&o.home===est0.region&&(o.ageDays||0)>(dc.ageDays||0))olderAlive=true});
    if(!olderAlive&&dc.lifeEvents){var evs9=dc.lifeEvents.filter(function(e){return e.level>=3}).slice(0,2);evs9.forEach(function(e){world.knowledge.push({title:'長老の記憶：'+dc.name+' ― '+e.text,source:est0.name,day:p.day,elderId:dc.id})});if(evs9.length)add('legacy',est0.name+'の長老 '+dc.name+' の記憶が、集落の記録に残された',wt,dc.id)}}
@@ -2783,7 +2785,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves();drawCustoms()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves();drawCustoms();drawFigures()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -2893,6 +2895,19 @@ function drawGraves(){var el=$('graveBody');if(!el)return;el.innerHTML='';
  gs.slice(0,12).forEach(function(g){var cz=g.cause?(g.cause.length>40?g.cause.slice(0,40)+'…':g.cause):'';line(el,'† '+g.name+'（'+g.species+'）― '+world.regions[g.region].name+' ／ 世界第'+g.day+'日'+(cz?' ／ '+cz:''),'dim');if(g.visits)line(el,'　墓参り '+g.visits+' 回','dim')});
 }
 /* CUSTOMS：慣習パネル — 集落ごとの現在の慣習（根拠つき）と、忘れられた慣習を表示する */
+/* HISTORICAL FIGURES：実績は実記録からのみ数える（発明・建築・発見・作品・弟子・旅・長寿）。英雄は用意しない */
+function figureOf(cr){var pts=0,tags=[];
+ var inv=0;world.settlements.forEach(function(st){(st.inventions||[]).forEach(function(x){if(x.byId===cr.id)inv++})});if(inv){pts+=inv*40;tags.push('発明'+inv+'件')}
+ var bld=0;world.settlements.forEach(function(st){(st.buildings||[]).forEach(function(b){if(b.builderId===cr.id)bld++})});if(bld){pts+=bld*12;tags.push('建築'+bld+'棟')}
+ var dis=0;world.settlements.forEach(function(st){(st.placeKnow||[]).forEach(function(pk){if(pk.byId===cr.id)dis++})});if(dis){pts+=dis*15;tags.push('場所の発見'+dis+'件')}
+ var wrk=0;world.settlements.forEach(function(st){(st.works||[]).forEach(function(w2){if(w2.byId===cr.id)wrk++})});if(wrk){pts+=wrk*10;tags.push('作品'+wrk+'作')}
+ var dsc=0;world.life.forEach(function(c){if(c.mentor&&c.mentor.id===cr.id)dsc++});if(dsc){pts+=dsc*8;tags.push('弟子'+dsc+'人')}
+ var jn=0;(cr.lifeEvents||[]).forEach(function(e){if(e.type==='journey'&&e.level>=2)jn++});if(jn){pts+=Math.min(20,jn*4);tags.push('旅の記録'+jn+'件')}
+ var age=cr.ageDays||0;if(age>=1200){pts+=25;tags.push('大長寿（'+age+'日）')}else if(age>=800){pts+=15;tags.push('長寿（'+age+'日）')}
+ return {cr:cr,pts:pts,tags:tags}}
+function drawFigures(){var el=$('figureBody');if(!el)return;el.innerHTML='';var fs=world.life.map(figureOf).filter(function(f){return f.pts>=40});fs.sort(function(a,b){return b.pts-a.pts});fs=fs.slice(0,10);
+ if(!fs.length){line(el,'まだ歴史に残るほどの実績を持つ者はいません。日々の営みが、いつか歴史になります','dim');return}
+ fs.forEach(function(f){line(el,(f.cr.alive===false?'† ':'')+f.cr.name+'（'+f.cr.species+'） ― '+f.tags.join('、'),'')})}
 function drawCustoms(){var el=$('customBody');if(!el)return;el.innerHTML='';
  var any=false;
  (world.settlements||[]).forEach(function(st){
