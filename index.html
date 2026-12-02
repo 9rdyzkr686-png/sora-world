@@ -2120,7 +2120,7 @@ function simulate(){
      var fr1=frontierRegions();var ni=fr1.length?fr1[Math.floor(Math.random()*fr1.length)]:undis[Math.floor(Math.random()*undis.length)];
      if(!cr.transit&&(cr.hunger>=80||cr.hp<=30||cr.fatigue>=90)){if(cr.lastPrepDay!==p.day){cr.lastPrepDay=p.day;logLife(cr,'体調が整わず、遠征の出発を見送った',wt)}}
      else if(!cr.transit&&!(cr.injury&&cr.injury.level>=2&&p.day<cr.injury.until)){
-      var td1=Math.max(1,Math.round(regionDist(cr.region,ni)/6));if(world.regions[ni].far)td1+=2;
+      var td1=Math.max(1,Math.round(regionDist(cr.region,ni)/6));if(world.regions[ni].far)td1+=2;if(routeUseOf(cr.region,ni)>=10)td1=Math.max(1,td1-1); /* 踏み固められた道は、旅を少し速くする */
       cr.transit={to:ni,from:cr.region,daysLeft:td1,total:td1,kind:'explore'};cr.state='遠征中';
       logLife(cr,'未知の地域を目指して遠征に出発した（約'+td1+'日の行程）',wt);
       if(grp)for(var gv2=0;gv2<grp.memberIds.length;gv2++){var gm2=findLife(grp.memberIds[gv2]);if(gm2&&gm2.id!==cr.id&&gm2.alive!==false&&gm2.region===cr.region&&!gm2.transit&&!(gm2.injury&&gm2.injury.level>=2&&p.day<gm2.injury.until)&&Math.random()<0.5){gm2.transit={to:ni,from:gm2.region,daysLeft:td1,total:td1,kind:'explore'};gm2.state='遠征中';logLife(gm2,cr.name+'と共に遠征に出発した',wt)}}
@@ -2200,6 +2200,7 @@ function neighborsOf(idx){var out=[];for(var i=0;i<world.regions.length;i++){if(
 /* 地形の連続性検査（仕様2-2）：隣接地域どうしの標高段差と水域の断絶を数える。報告専用で、世界は直さない */
 function terrainContinuity(){var issues=[],i,j;for(i=0;i<world.regions.length;i++){var ns=neighborsOf(i);for(j=0;j<ns.length;j++){var a=world.regions[i],b=world.regions[ns[j].idx];if(!a||!b)continue;var ha=TER_H[a.terrain],hb=TER_H[b.terrain];if(isNum(ha)&&isNum(hb)&&Math.abs(ha-hb)>=4)issues.push({a:i,b:ns[j].idx,kind:'標高段差',detail:a.name+'（'+a.terrain+'）と'+b.name+'（'+b.terrain+'）の標高差が大きい'});var aw=(a.terrain==='湖'||a.terrain==='河川'),bw=(b.terrain==='湖'||b.terrain==='河川');if(aw!==bw&&(ha===0||hb===0)&&(Math.max(ha||0,hb||0)>=4))issues.push({a:i,b:ns[j].idx,kind:'水域の断絶',detail:a.name+'と'+b.name+'で水域と高地が直接接している'})}}return issues}
 function transitText(cr){if(!cr.transit)return null;if(cr.transit.kind==='return')return '帰還中：'+(world.regions[cr.transit.to]?world.regions[cr.transit.to].name:'')+'へ戻っています（あと約'+cr.transit.daysLeft+'日）';return '遠征中：未知の地域を目指して移動しています（到着まで約'+cr.transit.daysLeft+'日）'}
+function routeUseOf(a,b){if(!world.routeUse)return 0;return world.routeUse[a<b?a+'-'+b:b+'-'+a]||0}
 function dailyTransit(p,wt){
  world.life.forEach(function(cr){
   if(!cr.transit)return;
@@ -2213,6 +2214,7 @@ function dailyTransit(p,wt){
   }
   if(tr.daysLeft>0)return;
   var dest=tr.to;cr.transit=null;
+  if(isNum(tr.from)&&tr.from!==dest){if(!world.routeUse)world.routeUse={};var rk2=tr.from<dest?tr.from+'-'+dest:dest+'-'+tr.from;world.routeUse[rk2]=(world.routeUse[rk2]||0)+1} /* TRANSPORT：往来の蓄積が、やがて道になる */
   if(tr.kind==='return'){cr.region=dest;cr.state='休息中';arriveRegion(cr,wt);logLife(cr,world.regions[dest].name+'へ帰還した',wt);return}
   cr.region=dest;var r=world.regions[dest];
   if(!r.discovered){r.discovered=true;r.foundBy=cr.id;r.foundDay=p.day;r.foundFrom=tr.from;
@@ -4831,6 +4833,7 @@ function drawMapPx(){
  if(sora){var sr=world.regions[sora.region];var cx2=sr.x*12+5,cy2=sr.y*20+9;ctx.fillStyle=(pxFrame%2===0)?'#fbbf24':'#fde047';ctx.beginPath();ctx.arc(cx2,cy2,3.4,0,6.3);ctx.fill();ctx.fillStyle='#021207';ctx.beginPath();ctx.arc(cx2+1.6,cy2-1,2.7,0,6.3);ctx.fill()} /* SORAは三日月マーカー（現在の世代） */
  if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*20+0.5,10,17);
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
+ if(world.routeUse){var rk=Object.keys(world.routeUse);for(var ri9=0;ri9<rk.length;ri9++){var cnt=world.routeUse[rk[ri9]];if(cnt<5)continue;var pp=rk[ri9].split('-');var ra=world.regions[+pp[0]],rb=world.regions[+pp[1]];if(!ra||!rb||!ra.discovered||!rb.discovered)continue;ctx.strokeStyle='rgba(216,180,120,'+Math.min(0.65,0.2+cnt*0.02)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ra.x*12+6,ra.y*20+10);if(ctx.quadraticCurveTo)ctx.quadraticCurveTo((ra.x*12+6+rb.x*12+6)/2,(ra.y*20+10+rb.y*20+10)/2-3,rb.x*12+6,rb.y*20+10);else ctx.lineTo(rb.x*12+6,rb.y*20+10);ctx.stroke()}} /* TRANSPORT：往来の多い土地には、踏み固められた道が見える */
  {world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');var ds2=v.s>=2.2?3:2;ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2,ds2,ds2);if(cr.state!=='睡眠中'&&cr.state!=='休息中'&&pxFrame%2===0)ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2-1,1,1);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr)||OBS_FOCUS==='behavior'||v.s>=4.2)drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})} /* 生命の点は全ズームで表示（遠景は2px、近景は3px）。位置は mapLifePos の実データ連動 */
  /* SMART LIFE Slice 5：SOCIAL フォーカス — 同じ地域にいる強いつながり（相互関係60以上）を結ぶ。最大40組まで（密度と負荷の制御） */
  if(OBS_FOCUS==='social'){var pairN=0;for(var si=0;si<world.life.length&&pairN<40;si++){var sa=world.life[si];if(sa.alive===false)continue;for(var sj=si+1;sj<world.life.length&&pairN<40;sj++){var sb=world.life[sj];if(sb.alive===false||sb.region!==sa.region)continue;var rab=(sa.relations&&sa.relations[sb.id])||0,rba=(sb.relations&&sb.relations[sa.id])||0;if(Math.min(rab,rba)>=60){var pa=mapLifePos(sa),pb=mapLifePos(sb);dottedLine(ctx,pa.x,pa.y,pb.x,pb.y,'rgba(244,114,182,0.5)');pairN++}}}}
