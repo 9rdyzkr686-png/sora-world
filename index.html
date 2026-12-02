@@ -5114,9 +5114,7 @@ function activitiesOf(){var out=[];var today=parts(elapsedNow()).day;
 /* ONE-SCREEN：発見済みの地域を矢印で辿る（集落のある土地を先に）。地図はエリアボタンから開けるので、ここは「見たまま巡る」ための導線 */
 var PX_STOP_IDX=-1;
 function pxStops(){var out=[],seen={};world.settlements.forEach(function(st){if(world.regions[st.region].discovered&&!seen[st.region]){seen[st.region]=1;out.push(st.region)}});world.regions.forEach(function(r,i){if(r.discovered&&!seen[i]){seen[i]=1;out.push(i)}});return out}
-function pxGoStop(d){var stops=pxStops();if(!stops.length)return;PX_STOP_IDX=((PX_STOP_IDX+d)%stops.length+stops.length)%stops.length;var ri=stops[PX_STOP_IDX];var inf=$('pxStopInfo');if(inf)inf.textContent=world.regions[ri].name+'（'+world.regions[ri].terrain+'）';actJump(ri);
- /* 一枚絵への着地：その地域の風景をそのまま開く（1ページ1エリア） */
- REGION_VIEW=ri;REGION_SCENE=true;var rsc2=$('regionScene');if(rsc2)rsc2.textContent='一枚絵：ON';var nb=document.querySelectorAll('#nav button');for(var i=0;i<nb.length;i++){if(nb[i].getAttribute('data-s')==='map')nb[i].click()}drawRegionView()}
+function pxGoStop(d){var stops=pxStops();if(!stops.length)return;PX_STOP_IDX=((PX_STOP_IDX+d)%stops.length+stops.length)%stops.length;var ri=stops[PX_STOP_IDX];var inf=$('pxStopInfo');if(inf)inf.textContent=world.regions[ri].name+'（'+world.regions[ri].terrain+'）';actJump(ri)}
 function actJump(ri,fid){var r=world.regions[ri];if(!r)return;if(PX_TOUR){PX_TOUR=null;tourSync()}if(typeof lifeReplayStop==='function')lifeReplayStop();PX_CAM.cx=(r.x+0.5)*10;PX_CAM.cy=(r.y*1.5+0.75)*10;PX_CAM.z=2.2;PX_CAM.follow=fid||null;pxClampCam();pxFollowBtnSync();var nb=document.querySelector('button[data-s="main"]');if(nb)nb.click();drawPxWorld()}
 var ACT_SIG='';
 function drawActivity(){var el=$('actBody');if(!el)return;var acts=activitiesOf();var sig=acts.map(function(a){return a.t}).join('|');if(sig===ACT_SIG)return;ACT_SIG=sig;el.innerHTML='';
