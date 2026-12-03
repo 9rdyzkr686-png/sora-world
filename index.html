@@ -4561,6 +4561,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
 /* TOWN 住民の位置：家の前を基点に、個体ごとの位相でゆっくり行き来する（観測表示のみ・決定性あり）。睡眠中は家の前に留まる */
 /* 地域一枚絵（本番）：タイル格子を見せず、その地域の実データ（水・標高・植生・橋）から一枚の風景を起こす。家・畑・計画地・住民は通常描画と共通（同じ世界の同じ場所） */
 function drawSceneTree(ctx,x,y,big){var s=big?1.35:1;ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(x+1,y+11*s,8*s,2);ctx.fillStyle='#5b3a1e';ctx.fillRect(x+4*s,y+8*s,2*s,4*s);
+ if(big&&idHash('pine'+x+','+y)%4===0){ctx.fillStyle='#14532d';ctx.fillRect(x+1*s,y+6*s,10*s,2.5*s);ctx.fillRect(x+2.5*s,y+3.5*s,7*s,2.5*s);ctx.fillRect(x+4*s,y+1*s,4*s,2.5*s);ctx.fillStyle='#1d6b35';ctx.fillRect(x+4*s,y+1*s,2*s,2.5*s);ctx.fillRect(x+2.5*s,y+3.5*s,2*s,2.5*s);ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(x+8*s,y+3*s,2*s,6*s);return} /* 針葉樹 */
  ctx.fillStyle='#0d4023';ctx.fillRect(x,y+3*s,10*s,6*s);ctx.fillRect(x+1*s,y+1*s,8*s,3*s);
  ctx.fillStyle='#176533';ctx.fillRect(x+1*s,y+2*s,7*s,4*s);ctx.fillRect(x+2*s,y,5*s,2*s);
  ctx.fillStyle='#2f9e4f';ctx.fillRect(x+2*s,y+1*s,3*s,2*s);
@@ -4577,6 +4578,7 @@ function drawRegionSceneBase(ctx,ri,terr,r,st,p){var TS=18,veg=r.vegetation||50,
    if(h%7===0){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(x+1,y+2+((pxFrame>>1)%3),4,1)}
    if(vq()!=='lite'&&h%4===0){ctx.fillStyle='rgba(125,211,252,0.30)';ctx.fillRect(x+1,y+1+(h%4),4,1)} /* 流れの筋 */
    if(vq()!=='lite'&&h%9===0){ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(x+2,y+2+((pxFrame>>1)%3),2,1)} /* きらめき */
+   if(!deep){ctx.fillStyle='rgba(56,189,248,0.16)';ctx.fillRect(x,y,6,6);if(((gx+gy+(pxFrame>>2))%7)<3){ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x+1,y+2,3,1)}} /* 浅瀬＋岸の泡 */
    continue}
   var shore=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
   ctx.fillStyle=shore&&terr!=='雪原'&&terr!=='洞窟'&&terr!=='鉱脈洞'&&h%3!==0?'#c9a35f':(h%5===0?landM:landB);ctx.fillRect(x,y,6,6);
@@ -4588,8 +4590,16 @@ function drawRegionSceneBase(ctx,ri,terr,r,st,p){var TS=18,veg=r.vegetation||50,
   var shore2=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
   if(shore2&&th%3===0&&terr!=='雪原'){ctx.fillStyle='#65a30d';ctx.fillRect(X+3,Y+9,1,6);ctx.fillRect(X+5,Y+11,1,4)}
   var isSlot=st&&gy>=5&&gy<=10&&gx>=1&&gx<=14;
-  if(!isSlot){if(terr==='森林'&&th%100<veg*0.9){drawSceneTree(ctx,X+1,Y,th%7===0);SCENE_TREES.push({x:X+5,y:Y+6});if(th%3===0){drawSceneTree(ctx,X+8,Y+5,false);SCENE_TREES.push({x:X+12,y:Y+11})}}
-   else if((terr==='草原'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地'||terr==='遺跡周辺')&&th%100<veg*0.22){drawSceneTree(ctx,X+3,Y+2,th%9===0);SCENE_TREES.push({x:X+7,y:Y+8})}}}
+  if(!isSlot){if(terr==='森林'&&th%100<veg*1.25){drawSceneTree(ctx,X+1,Y,th%7===0);SCENE_TREES.push({x:X+5,y:Y+6});if(th%100<veg*0.7){drawSceneTree(ctx,X+8,Y+5,false);SCENE_TREES.push({x:X+12,y:Y+11})}}
+   else if((terr==='草原'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地'||terr==='遺跡周辺')&&th%100<veg*0.38){drawSceneTree(ctx,X+3,Y+2,th%9===0);SCENE_TREES.push({x:X+7,y:Y+8})}
+   if(vq()!=='lite'){var dh2=idHash(ri+'dt'+gx+','+gy); /* 地面の小物（密度） */
+    if(dh2%11===0){ctx.fillStyle='#14532d';ctx.fillRect(X+5,Y+10,10,5);ctx.fillStyle='#166534';ctx.fillRect(X+6,Y+8,8,3);ctx.fillStyle='rgba(190,255,200,0.3)';ctx.fillRect(X+8,Y+8,3,1)} /* 茂み */
+    else if(dh2%13===0){ctx.fillStyle=terr==='砂漠'?'#a8a29e':'#22c55e';ctx.fillRect(X+4,Y+9,1,4);ctx.fillRect(X+7,Y+8,1,5);ctx.fillRect(X+10,Y+9,1,4)} /* 草の群れ */
+    else if(dh2%37===0&&(terr==='草原'||terr==='河川'||terr==='湖')){ctx.fillStyle='#2f9e4f';ctx.fillRect(X+6,Y+11,6,2);ctx.fillStyle='#fef08a';ctx.fillRect(X+7,Y+9,2,2);ctx.fillStyle='#fda4af';ctx.fillRect(X+10,Y+10,2,1)} /* 小花の群れ */
+    else if(dh2%41===0){ctx.fillStyle='#9ca3af';ctx.fillRect(X+6,Y+11,6,3);ctx.fillStyle='#d1d5db';ctx.fillRect(X+6,Y+11,3,1)} /* 小石 */
+    else if(dh2%53===0&&terr==='森林'){ctx.fillStyle='#6b4423';ctx.fillRect(X+3,Y+11,13,3);ctx.fillStyle='#92400e';ctx.fillRect(X+3,Y+11,13,1);ctx.fillStyle='#d6a860';ctx.fillRect(X+14,Y+11,2,3)} /* 倒木 */
+    else if(dh2%59===0&&terr==='森林'){ctx.fillStyle='#8a5a2b';ctx.fillRect(X+7,Y+10,5,4);ctx.fillStyle='#d6a860';ctx.fillRect(X+7,Y+10,5,1)}}} /* 切り株 */
+  }
 }
 function townLifePos(cr,i2,st){
  var bl=(st&&st.buildings)||[];
@@ -6459,7 +6469,9 @@ function drawSceneRiver(ctx){var W=288,H=216,y,x;
   ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(cx-wd/2-3,y,2,3);ctx.fillRect(cx+wd/2+1,y,2,3);
   var sp=idHash('sp'+y);if(sp%3===0){ctx.fillStyle='rgba(186,230,253,0.55)';ctx.fillRect(cx-wd/4+((sp>>3)%(wd/2)),y+1,5,1)}
   if(sp%2===0){ctx.fillStyle='rgba(125,211,252,0.35)';ctx.fillRect(cx-wd/3+((sp>>4)%Math.max(2,Math.floor(wd/1.5))),y,4,1)} /* 流れの筋 */
-  if(sp%5===0){ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(cx+((sp>>5)%Math.max(2,Math.floor(wd)))-wd/2,y+((pxFrame>>1)%2),2,1)}} /* 水面のきらめき */
+  if(sp%5===0){ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(cx+((sp>>5)%Math.max(2,Math.floor(wd)))-wd/2,y+((pxFrame>>1)%2),2,1)} /* 水面のきらめき */
+  ctx.fillStyle='rgba(186,230,253,0.30)';ctx.fillRect(cx-wd/2,y,3,1);ctx.fillRect(cx+wd/2-3,y,3,1); /* 浅瀬の明るい縁 */
+  if(((y+(pxFrame>>2))%7)<3){ctx.fillStyle='rgba(255,255,255,0.65)';ctx.fillRect(cx-wd/2+1,y,2,1);ctx.fillRect(cx+wd/2-3,y,2,1)}} /* 岸の泡（ゆっくり流れる） */
  /* 橋（道が川を渡る場所だけ板と杭） */
  ctx.fillStyle='#6b4423';ctx.fillRect(rcx(151)-rwid(151)/2-6,146,4,11);ctx.fillRect(rcx(151)+rwid(151)/2+2,146,4,11);
  ctx.fillStyle='#92400e';ctx.fillRect(rcx(151)-rwid(151)/2-7,147,rwid(151)+14,3);ctx.fillRect(rcx(151)-rwid(151)/2-7,152,rwid(151)+14,2);
@@ -6470,15 +6482,24 @@ function drawSceneRiver(ctx){var W=288,H=216,y,x;
  for(y=6;y<H;y+=9){var cx2=rcx(y),wd2=rwid(y),h2=idHash('rd'+y);
   ctx.fillStyle='#65a30d';ctx.fillRect(cx2-wd2/2-6,y,1,5);ctx.fillRect(cx2-wd2/2-4,y+1,1,4);ctx.fillRect(cx2+wd2/2+4,y,1,5);
   if(h2%4===0){ctx.fillStyle='#78716c';ctx.fillRect(cx2+wd2/2+6,y+3,4,3);ctx.fillStyle='#a8a29e';ctx.fillRect(cx2+wd2/2+7,y+2,2,1)}}
+ /* 地面の小物：花・小石・茂み（川と道から離れた場所だけ） */
+ for(y=6;y<H-6;y+=6)for(x=6;x<W-6;x+=6){var dh=idHash('dt'+x+','+y);var dd=Math.abs(x-rcx(y))-rwid(y)/2;if(dd<14||Math.abs(y-151)<9)continue;
+  if(dh%37===0){ctx.fillStyle='#2f9e4f';ctx.fillRect(x+1,y+3,5,2);ctx.fillStyle='#fef08a';ctx.fillRect(x+2,y+2,2,2);ctx.fillStyle='#fda4af';ctx.fillRect(x+4,y+3,2,1)} /* 小花の群れ */
+  else if(dh%41===0){ctx.fillStyle='#9ca3af';ctx.fillRect(x+1,y+3,4,2);ctx.fillStyle='#d1d5db';ctx.fillRect(x+1,y+3,2,1)} /* 小石 */
+  else if(dh%11===0){ctx.fillStyle='#14532d';ctx.fillRect(x,y+2,7,4);ctx.fillStyle='#166534';ctx.fillRect(x+1,y+1,5,2);ctx.fillStyle='rgba(190,255,200,0.3)';ctx.fillRect(x+2,y+1,2,1)} /* 茂み */
+  else if(dh%13===0){ctx.fillStyle='#22c55e';ctx.fillRect(x+1,y+2,1,3);ctx.fillRect(x+3,y+1,1,4);ctx.fillRect(x+5,y+2,1,3)} /* 草の群れ */
+  else if(dh%53===0){ctx.fillStyle='#6b4423';ctx.fillRect(x-2,y+3,11,3);ctx.fillStyle='#92400e';ctx.fillRect(x-2,y+3,11,1);ctx.fillStyle='#d6a860';ctx.fillRect(x+7,y+3,2,3)} /* 倒木 */
+  else if(dh%59===0){ctx.fillStyle='#8a5a2b';ctx.fillRect(x+1,y+3,5,3);ctx.fillStyle='#d6a860';ctx.fillRect(x+1,y+3,5,1)}} /* 切り株 */
  /* 木の群れ：左岸は森の縁、右岸はまばら */
  function sTree(tx2,ty2,h,big){var s=big?1.4:1;ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(tx2+1,ty2+11*s,8*s,2);ctx.fillStyle='#5b3a1e';ctx.fillRect(tx2+4*s,ty2+8*s,2*s,4*s);
+  if(big&&h%4===0){ctx.fillStyle='#14532d';ctx.fillRect(tx2+1*s,ty2+6*s,10*s,2.5*s);ctx.fillRect(tx2+2.5*s,ty2+3.5*s,7*s,2.5*s);ctx.fillRect(tx2+4*s,ty2+1*s,4*s,2.5*s);ctx.fillStyle='#1d6b35';ctx.fillRect(tx2+4*s,ty2+1*s,2*s,2.5*s);ctx.fillRect(tx2+2.5*s,ty2+3.5*s,2*s,2.5*s);ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx2+8*s,ty2+3*s,2*s,6*s);return} /* 針葉樹 */
   ctx.fillStyle='#0d4023';ctx.fillRect(tx2,ty2+3*s,10*s,6*s);ctx.fillRect(tx2+1*s,ty2+1*s,8*s,3*s);
   ctx.fillStyle='#176533';ctx.fillRect(tx2+1*s,ty2+2*s,7*s,4*s);ctx.fillRect(tx2+2*s,ty2,5*s,2*s);
   ctx.fillStyle='#2f9e4f';ctx.fillRect(tx2+2*s,ty2+1*s,3*s,2*s);if(h%3===0){ctx.fillStyle='#7ddb8f';ctx.fillRect(tx2+6*s,ty2+3*s,1.5*s,1.5*s)}
   ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(tx2+8*s,ty2+3*s,2*s,6*s); /* 右側の陰 */
   ctx.fillStyle='rgba(190,255,200,0.35)';ctx.fillRect(tx2+1*s,ty2+2*s,1.5*s,1);ctx.fillRect(tx2+4*s,ty2+4*s,1.5*s,1)} /* 葉の粒 */
- for(var t=0;t<26;t++){var th=idHash('st'+t),tx2=8+(th%110),ty2=6+((th>>4)%200);if(tx2>rcx(ty2)-rwid(ty2)/2-16)continue;sTree(tx2,ty2,th,t%3===0)}
- for(var t2=0;t2<8;t2++){var th2=idHash('st2'+t2),tx3=216+(th2%60),ty3=10+((th2>>4)%190);if(tx3<rcx(ty3)+rwid(ty3)/2+14)continue;sTree(tx3,ty3,th2,false)}
+ for(var t=0;t<46;t++){var th=idHash('st'+t),tx2=4+(th%124),ty2=4+((th>>4)%204);if(tx2>rcx(ty2)-rwid(ty2)/2-16)continue;sTree(tx2,ty2,th,t%3===0)}
+ for(var t2=0;t2<24;t2++){var th2=idHash('st2'+t2),tx3=204+(th2%76),ty3=6+((th2>>4)%198);if(tx3<rcx(ty3)+rwid(ty3)/2+14)continue;sTree(tx3,ty3,th2,t2%4===0)}
  /* 岸辺の生活（見本）：釣りをする者と、道を歩く者 */
  function fig(cx3,cy3,col){var bob=(pxFrame%2);ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(cx3-2,cy3+6,6,1);ctx.fillStyle='#292524';ctx.fillRect(cx3-2,cy3+4-bob,2,3);ctx.fillRect(cx3+1,cy3+4-(1-bob),2,3);ctx.fillStyle=col;ctx.fillRect(cx3-2,cy3-1,5,5);ctx.fillStyle='#fde68a';ctx.fillRect(cx3-1,cy3-5,4,4)}
  var fx=rcx(96)-rwid(96)/2-9;fig(fx,96,'#38bdf8');
