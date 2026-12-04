@@ -2395,7 +2395,7 @@ function drawClock(){
   else if(_load<9&&_load>0){PERF.fast++;PERF.slow=0;if(PERF.fast>=20&&AUTO_TIER==='lite'){AUTO_TIER='standard';PERF.fast=0}}
   else{PERF.slow=0;PERF.fast=0}
  }
- var p=parts(elapsedNow()),h=p.h/world.seed.calendar.hours;
+ var p=parts(world.timeHold?Math.max(0,world.lastSim-world.seed.epoch):elapsedNow()),h=p.h/world.seed.calendar.hours;
  $('date').textContent=p.year+'年 '+p.season+' '+p.sday+'日（'+p.week+'）';
  $('clock').textContent=('0'+p.h).slice(-2)+':'+('0'+p.m).slice(-2);
  $('phase').textContent=(h<0.2||h>=0.8?'夜':h<0.45?'朝':h<0.7?'昼':'夕方')+' / '+moonName(p.day);
@@ -7234,7 +7234,7 @@ function buildReport(baseRt){
  var dayNow=parts(elapsedNow()).day;
  var dayBase=Math.max(0,Math.floor((baseRt-world.seed.epoch)/world.seed.calendar.dayMs));
  var evIds=[];for(var i=0;i<world.chronicle.length;i++){var e=world.chronicle[i];if(e.rt>baseRt&&impTier(e)>=2&&e.id)evIds.push(e.id);if(evIds.length>=10)break}
- var rep={id:'rep-'+dayNow+'-'+(world.reports.length+1),day:dayNow,rt:Date.now(),elapsedDays:Math.max(0,dayNow-dayBase),total:vs.total||0,birth:vs.birth||0,death:vs.death||0,disc:vs.disc||0,dis:vs.dis||0,cul:vs.cul||0,eco:vs.eco||0,inh:vs.inh||0,leg:vs.leg||0,heads:vs.heads||[],soraHead:vs.soraHead||null,closing:reportClosing(vs),evIds:evIds,read:false};
+ var rep={id:'rep-'+dayNow+'-'+(world.reports.length+1),day:dayNow,rt:Date.now(),realMins:Math.max(0,Math.round((Date.now()-baseRt)/60000)),elapsedDays:Math.max(0,dayNow-dayBase),total:vs.total||0,birth:vs.birth||0,death:vs.death||0,disc:vs.disc||0,dis:vs.dis||0,cul:vs.cul||0,eco:vs.eco||0,inh:vs.inh||0,leg:vs.leg||0,heads:vs.heads||[],soraHead:vs.soraHead||null,closing:reportClosing(vs),evIds:evIds,read:false};
  world.reports.push(rep);while(world.reports.length>100)world.reports.shift();
  return rep;
 }
@@ -7243,16 +7243,18 @@ function drawWorldReport(){
  body.innerHTML='';
  if(world.timeHold){panel.style.display='block';if(btns)btns.style.display='none';
   line(body,'！ 時刻の大きなずれを検知しました','warn');
-  line(body,'未処理の世界時間が約'+world.timeHold.days+'日分あります。通常の不在より大きいため、自動では進めていません。世界の記録はそのまま保たれています。');
-  var b1=document.createElement('button');b1.textContent='長い時間をまとめて処理する';b1.onclick=function(){var base=isNum(world.lastVisitRt)?world.lastVisitRt:0;world.catchUpOk=true;world.timeHold=null;simulate();if(world.catchUp){world._pendingReportBase=base;visitSummary=null}else{visitSummary=computeVisit(base);world.lastVisitRt=Date.now();buildReport(base);world._pendingReportBase=null}save();draw()};body.appendChild(b1);
-  var b2=document.createElement('button');b2.textContent='要約で受け入れる';b2.onclick=function(){var base=isNum(world.lastVisitRt)?world.lastVisitRt:0;world.useSummary=true;world.timeHold=null;simulate();visitSummary=computeVisit(base);world.lastVisitRt=Date.now();buildReport(base);save();draw()};body.appendChild(b2);
+  line(body,'未処理の世界時間が約'+world.timeHold.days+'日分あります（現実の時間では約'+Math.max(1,Math.round(world.timeHold.days/24))+'日分）。通常の不在より大きいため、自動では進めていません。世界の記録はそのまま保たれています。');
+  line(body,'処理を選ぶと、町の発展も生命の成長も、開いている時とまったく同じ計算でその時間分進みます（年齢だけ進む要約処理は廃止しました）','dim');
+  var b1=document.createElement('button');b1.textContent='すべての時間を通常どおり処理する';b1.onclick=function(){var base=isNum(world.lastVisitRt)?world.lastVisitRt:0;world.catchUpOk=true;world.timeHold=null;simulate();if(world.catchUp){world._pendingReportBase=base;visitSummary=null}else{visitSummary=computeVisit(base);world.lastVisitRt=Date.now();buildReport(base);world._pendingReportBase=null}save();draw()};body.appendChild(b1);
   return}
  if(btns)btns.style.display='';
  if(world.catchUp){panel.style.display='block';var remain=Math.max(0,Math.floor((Date.now()-world.lastSim)/world.seed.calendar.dayMs));line(body,'世界の時間を追いつき中です…（残り約'+remain+'日分）');return}
  var reps=world.reports||[];var rep=reps.length?reps[reps.length-1]:null;
  if(!rep||rep.read){panel.style.display='none';return}
  panel.style.display='block';
- line(body,'前回の観測から、世界では '+rep.elapsedDays+' 日が経過しました。（現在：世界第'+rep.day+'日）');
+ var rm9=isNum(rep.realMins)?rep.realMins:null,rtx9=rm9==null?'':('現実では約 '+(rm9>=120?(Math.floor(rm9/60)+'時間'+(rm9%60?(' '+rm9%60+'分'):'')):(rm9+'分'))+' が経過し、');
+ line(body,'前回の観測から、'+rtx9+'世界では '+rep.elapsedDays+' 日が経過しました。（現在：世界第'+rep.day+'日）');
+ line(body,'その間も町は発展し、生命は成長しています（不在中も通常と同じ計算で世界は進みます）','dim');
  if(rep.total)line(body,'誕生 '+rep.birth+' / 死 '+rep.death+' / 発見 '+rep.disc+' / 災害 '+rep.dis+' / 文明・文化 '+rep.cul+' / 生態 '+rep.eco+' / 継承 '+rep.inh);
  if(rep.soraHead)line(body,'SORA-01： '+rep.soraHead);
  (rep.heads||[]).forEach(function(t){line(body,t,'dim')});
