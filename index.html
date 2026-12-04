@@ -1745,6 +1745,130 @@ function hasLivingDescendant(id){
  while(stack.length){var cur=stack.pop(),ks=kids[cur]||[];for(var i=0;i<ks.length;i++){if(seen[ks[i].id])continue;seen[ks[i].id]=1;if(ks[i].alive!==false)return true;stack.push(ks[i].id)}}
  return false;
 }
+function raidDaily(p,wt){ /* 野生動物の集落襲撃：近隣に棲む空腹の肉食獣が、集落の食料と気配に惹かれて入り込む。住民の結束が本物なら追い払える。襲う側も住民ではなく、近隣地域から来た野生の個体だけ */
+ (world.settlements||[]).forEach(function(st){
+  if(st.lastRaidDay&&p.day-st.lastRaidDay<25)return;
+  var r=world.regions[st.region];if(!r||!st.buildings||!st.buildings.length)return;
+  var chance=0.02+((r.danger||0)>=50?0.02:0)+((st.foodStock||0)>=40?0.015:0);
+  if(Math.random()>chance)return;
+  var nbR={};for(var nbi=0;nbi<world.regions.length;nbi++)if(regionDist(nbi,st.region)<=8)nbR[nbi]=1;var preds=[];world.life.forEach(function(c){if(c.alive!==false&&c.home!==st.region&&roleOf(c.species)==='肉食'&&(c.hunger||0)>=50&&(nbR[c.home]||nbR[c.region]||c.region===st.region))preds.push(c)});
+  if(!preds.length)return;
+  var pred=preds[Math.floor(Math.random()*preds.length)],fromR=pred.region;
+  pred.region=st.region;arriveRegion(pred,wt);st.lastRaidDay=p.day;
+  var defs=world.life.filter(function(c){return c.alive!==false&&c.home===st.region&&stageOf(c)!=='幼体'&&c.hp>40&&!c.transit});
+  var weak=null;world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region&&(!weak||c.hp<weak.hp))weak=c});
+  if(defs.length>=3){
+   pred.hp=clamp(pred.hp-15,5,100);pred.hunger=clamp(pred.hunger+10,0,100);
+   var dests=[];for(var di=0;di<world.regions.length;di++)if(di!==st.region&&world.regions[di].discovered)dests.push(di);
+   if(dests.length)pred.fleeTo=dests[Math.floor(Math.random()*dests.length)];
+   var hurt=null;if(Math.random()<0.35&&defs.length){hurt=defs[Math.floor(Math.random()*defs.length)];hurt.injury={level:1,until:p.day+3,from:'集落を襲った野生動物'};hurt.hp=clamp(hurt.hp-10,10,100);lifeEvent(hurt,'crisis',2,'集落の防衛で怪我をした',p.day,[pred.id])}
+   defs.slice(0,4).forEach(function(d){logLife(d,'集落に近づいた'+pred.species+'を皆で追い払った',wt);lifeEvent(d,'crisis',2,'集落を野生動物から守った',p.day,[pred.id])});
+   logLife(pred,st.name+'に近づいたが、住民たちに追い払われた',wt);addMemory(pred,'集落に追い払われた：'+st.name,wt);
+   add('crisis',st.name+'が野生の'+pred.species+'（'+pred.name+'）に襲われたが、住民'+defs.length+'体が協力して追い払った'+(hurt?('（'+hurt.name+'が軽傷）'):''),wt,pred.id,null,{description:'野生動物の集落襲撃（'+world.regions[fromR].name+'から侵入）：住民の防衛が成功',targetIds:[pred.id].concat(defs.slice(0,4).map(function(d){return d.id}))});
+  }else{
+   var stolen=Math.min(st.foodStock||0,8+Math.floor(Math.random()*10));st.foodStock-=stolen;pred.hunger=clamp(pred.hunger-40,0,100);
+   var hurtTxt='';
+   if(weak){weak.injury={level:Math.random()<0.4?2:1,until:p.day+(Math.random()<0.4?7:3),from:'集落を襲った野生動物'};weak.hp=clamp(weak.hp-(weak.injury.level===2?25:12),10,100);hurtTxt='、'+weak.name+'が怪我をした';lifeEvent(weak,'crisis',3,'集落の襲撃で怪我をした',p.day,[pred.id]);logLife(weak,'集落を襲った'+pred.species+'に襲われ、怪我をした',wt);addMemory(weak,'集落で野生動物に襲われた',wt)}
+   world.life.forEach(function(c){if(c.alive!==false&&c.home===st.region)c.fatigue=clamp(c.fatigue+15,0,100)});
+   logLife(pred,st.name+'で食料を奪った',wt);
+   add('crisis',st.name+'が野生の'+pred.species+'（'+pred.name+'）に襲われた。備蓄食料'+stolen+'が奪われた'+hurtTxt,wt,pred.id,null,{description:'野生動物の集落襲撃（'+world.regions[fromR].name+'から侵入）：守る住民が少なく、防衛できなかった',targetIds:[pred.id]});
+  }
+  if(world.newsExtra){world.newsExtra.push({wt:wt,text:'襲撃：'+st.name+'に野生の'+pred.species+'が現れた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+ });
+}
+function banditDaily(p,wt){ /* 盗賊団と海賊：集落を持たない群れが、飢えと豊かな備蓄に引き寄せられて集落を襲う。沿岸・島の集落を海の向こうの群れが襲えば海賊として記録される。襲う側も実在の群れだけ */
+ (world.groups||[]).forEach(function(g){
+  if(!g.memberIds||g.memberIds.length<3)return;if(g.lastRaidDay&&p.day-g.lastRaidDay<40)return;
+  var mem=[],homeSet={};g.memberIds.forEach(function(id){var c=findLife(id);if(c&&c.alive!==false&&stageOf(c)!=='幼体')mem.push(c);if(c)homeSet[c.home]=1});
+  if(mem.length<3)return;var homeR=mem[0].home;if(world.settlements.some(function(s2){return s2.region===homeR}))return; /* 自分の集落がある群れは盗賊にならない */
+  var avgH=0;mem.forEach(function(c){avgH+=(c.hunger||0)});avgH/=mem.length;if(avgH<55)return;
+  var tgt=null,tgtD=1e9;(world.settlements||[]).forEach(function(st){if(st.region===homeR)return;if(st.lastBanditDay&&p.day-st.lastBanditDay<35)return;if((st.foodStock||0)<45&&(st.materials||0)<40)return;var d=regionDist(homeR,st.region);if(d<=9&&d<tgtD){tgtD=d;tgt=st}});
+  if(!tgt||Math.random()>0.05)return;
+  g.lastRaidDay=p.day;tgt.lastBanditDay=p.day;
+  var tr=world.regions[tgt.region],pirate=(tr.terrain==='海岸'||tr.far)&&tgtD>=4;
+  var label=pirate?'海賊団':'盗賊団',arrive=pirate?'海の向こうから船で現れた':'近隣を放浪していた群れが夜陰に乗じて現れた';
+  var defs=world.life.filter(function(c){return c.alive!==false&&c.home===tgt.region&&stageOf(c)!=='幼体'&&c.hp>40&&!c.transit});
+  mem.forEach(function(c){c.region=tgt.region;arriveRegion(c,wt);logLife(c,tgt.name+'を襲う側に加わった（'+label+'）',wt)});
+  if(defs.length>=4){
+   var hurtB=mem[Math.floor(Math.random()*mem.length)];hurtB.injury={level:1,until:p.day+3,from:'集落の防衛'};hurtB.hp=clamp(hurtB.hp-12,10,100);
+   var hurtD=null;if(Math.random()<0.4){hurtD=defs[Math.floor(Math.random()*defs.length)];hurtD.injury={level:1,until:p.day+3,from:label+'との争い'};hurtD.hp=clamp(hurtD.hp-10,10,100);lifeEvent(hurtD,'crisis',2,label+'との争いで怪我をした',p.day,[])}
+   mem.forEach(function(c){var ds=[];for(var di=0;di<world.regions.length;di++)if(di!==tgt.region&&world.regions[di].discovered)ds.push(di);if(ds.length)c.fleeTo=ds[Math.floor(Math.random()*ds.length)]});
+   defs.slice(0,4).forEach(function(d){logLife(d,label+'を皆で追い払った',wt);lifeEvent(d,'crisis',2,'集落を'+label+'から守った',p.day,[])});
+   add('crisis',tgt.name+'が'+label+'に襲われたが、住民'+defs.length+'体が協力して追い払った'+(hurtD?('（'+hurtD.name+'が軽傷）'):''),wt,null,null,{description:label+'の襲撃：'+arrive+'。住民の防衛が成功',targetIds:[tgt.id]});
+  }else{
+   var stealF=Math.min(tgt.foodStock||0,10+Math.floor(Math.random()*10)),stealM=Math.min(tgt.materials||0,6);tgt.foodStock-=stealF;tgt.materials-=stealM;
+   mem.forEach(function(c){c.hunger=clamp(c.hunger-35,0,100)});
+   var weak=null;world.life.forEach(function(c){if(c.alive!==false&&c.home===tgt.region&&(!weak||c.hp<weak.hp))weak=c});var hurtTxt='';
+   if(weak){weak.injury={level:Math.random()<0.35?2:1,until:p.day+(Math.random()<0.35?7:3),from:label};weak.hp=clamp(weak.hp-(weak.injury.level===2?22:12),10,100);hurtTxt='、'+weak.name+'が怪我をした';lifeEvent(weak,'crisis',3,label+'の襲撃で怪我をした',p.day,[]);logLife(weak,label+'に襲われ、怪我をした',wt)}
+   world.life.forEach(function(c){if(c.alive!==false&&c.home===tgt.region)c.fatigue=clamp(c.fatigue+15,0,100)});
+   add('crisis',tgt.name+'が'+label+'に襲われた。備蓄食料'+stealF+'と資材'+stealM+'が奪われた'+hurtTxt,wt,null,null,{description:label+'の襲撃：'+arrive+'。守る住民が少なく、防衛できなかった',targetIds:[tgt.id]});
+  }
+  if(world.newsExtra){world.newsExtra.push({wt:wt,text:'襲撃：'+tgt.name+'に'+label+'が現れた'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+ });
+}
+function conflictDaily(p,wt){ /* 集落間の略奪：飢えた集落が、豊かな近隣集落から奪う。食料は実際に奪う側へ移り、建物被害と怪我と、集落同士のわだかまりが残る。豊かさと飢えの落差がなければ起きない */
+ var sts=world.settlements||[];if(sts.length<2)return;
+ for(var ai=0;ai<sts.length;ai++){var atk=sts[ai];
+  if(atk.lastRaidOutDay&&p.day-atk.lastRaidOutDay<60)continue;
+  if(!((atk.foodStock||0)<=8&&(world.regions[atk.region].food||0)<30))continue;
+  var tgt=null,tgtD=1e9;for(var ti=0;ti<sts.length;ti++){var cand=sts[ti];if(cand===atk)continue;if((cand.foodStock||0)<60)continue;var d=regionDist(atk.region,cand.region);if(d<=11&&d<tgtD){tgtD=d;tgt=cand}}
+  if(!tgt||Math.random()>((atk.foodStock||0)<=3?0.08:0.03))continue;
+  var raiders=world.life.filter(function(c){return c.alive!==false&&c.home===atk.region&&stageOf(c)==='成体'&&c.hp>50&&!c.transit}).slice(0,5);
+  if(raiders.length<3)continue;
+  var defs=world.life.filter(function(c){return c.alive!==false&&c.home===tgt.region&&stageOf(c)!=='幼体'&&c.hp>40&&!c.transit});
+  atk.lastRaidOutDay=p.day;if(!atk.hostile)atk.hostile={};if(!tgt.hostile)tgt.hostile={};atk.hostile[tgt.id]=(atk.hostile[tgt.id]||0)+1;tgt.hostile[atk.id]=(tgt.hostile[atk.id]||0)+1;
+  if(defs.length>raiders.length+2){
+   raiders.slice(0,2).forEach(function(c){c.injury={level:1,until:p.day+4,from:tgt.name+'の防衛'};c.hp=clamp(c.hp-14,10,100);lifeEvent(c,'crisis',2,'略奪に失敗し、怪我をして帰った',p.day,[])});
+   add('battle',atk.name+'の住民が食料を求めて'+tgt.name+'を襲ったが、防衛に阻まれて退いた',wt,null,null,{description:'集落間の略奪（飢餓が原因）：防衛側が勝利。両集落の間にわだかまりが残った',targetIds:[atk.id,tgt.id]});
+  }else{
+   var steal=Math.min(tgt.foodStock||0,15+Math.floor(Math.random()*16));tgt.foodStock-=steal;atk.foodStock=(atk.foodStock||0)+steal;
+   raiders.forEach(function(c){c.hunger=clamp(c.hunger-30,0,100);logLife(c,tgt.name+'から食料を奪って帰った',wt)});
+   var hurtT=null;if(defs.length){hurtT=defs[Math.floor(Math.random()*defs.length)];hurtT.injury={level:Math.random()<0.3?2:1,until:p.day+5,from:atk.name+'の襲撃'};hurtT.hp=clamp(hurtT.hp-16,10,100);lifeEvent(hurtT,'crisis',3,'他の集落の襲撃で怪我をした',p.day,[])}
+   var hurtA=raiders[Math.floor(Math.random()*raiders.length)];hurtA.injury={level:1,until:p.day+3,from:tgt.name+'の防衛'};hurtA.hp=clamp(hurtA.hp-10,10,100);
+   var dmgTxt='';if(Math.random()<0.25&&tgt.buildings&&tgt.buildings.length){var vb=null;for(var vi=0;vi<tgt.buildings.length;vi++)if(tgt.buildings[vi].status==='ok'){vb=tgt.buildings[vi];break}if(vb){vb.status='damaged';vb.damagedDay=p.day;dmgTxt='、'+vb.name+'が壊された'}}
+   add('battle',atk.name+'の住民が食料を求めて'+tgt.name+'を襲い、備蓄食料'+steal+'を奪った'+(hurtT?('（'+hurtT.name+'が怪我）'):'')+dmgTxt,wt,null,null,{description:'集落間の略奪（飢餓が原因）：食料は実際に'+atk.name+'へ移された。両集落の間にわだかまりが残った',targetIds:[atk.id,tgt.id]});
+  }
+  if(world.newsExtra){world.newsExtra.push({wt:wt,text:'争い：'+atk.name+'が'+tgt.name+'を襲った'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+  break;
+ }
+}
+function growthProblemsDaily(p,wt){ /* 発展が連れてくる問題：人口が増え、集落が大きくなるほど起きやすくなる。どれも条件が揃ったときだけ起き、起きなかった集落では起きない */
+ (world.settlements||[]).forEach(function(st){
+  var res=world.life.filter(function(c){return c.alive!==false&&c.home===st.region});
+  var houses=0;(st.buildings||[]).forEach(function(b){if(b.name==='住居'&&b.status==='ok')houses++});
+  /* 感染症の広がり：密集した集落では、病気が仲間へうつる。看護と病院の助けは既存の回復に効く */
+  var sick=res.filter(function(c){return c.ill});
+  if(sick.length&&res.length>=8&&res.length>houses*4){
+   var newInf=0;res.forEach(function(c){if(c.ill||c.injury||newInf>=2)return;if(Math.random()<0.06){c.ill={until:p.day+3+Math.floor(Math.random()*4),from:'仲間からの感染'};logLife(c,'集落で広がる病気にかかった',wt);newInf++}});
+   if(newInf&&(!st.lastOutbreakDay||p.day-st.lastOutbreakDay>=20)){st.lastOutbreakDay=p.day;add('crisis',st.name+'で病気が広がっている（人口の密集が原因とみられる）。看護し合う住民たちが回復を支えている',wt,null,null,{description:'感染症の広がり：住民'+res.length+'体に対して住居'+houses+'軒の密集状態が続いたため',targetIds:[st.id]});if(world.newsExtra){world.newsExtra.push({wt:wt,text:'流行：'+st.name+'で病気が広がっている'});while(world.newsExtra.length>20)world.newsExtra.shift()}}
+  }
+  /* 集落の火災：乾いた土地と建物の密集から、まれに火が出る。壊れた建物は既存の復興の仕組みで直されていく */
+  var r=world.regions[st.region];
+  if(st.buildings&&st.buildings.length>=3&&(!st.lastFireDay||p.day-st.lastFireDay>=45)&&r&&(r.waterLevel||50)<30&&Math.random()<0.010){
+   var cands=st.buildings.filter(function(b){return b.status==='ok'});if(cands.length){var vb=cands[Math.floor(Math.random()*cands.length)];vb.status='damaged';vb.damagedDay=p.day;st.lastFireDay=p.day;
+    var hurtF=null;if(res.length&&Math.random()<0.5){hurtF=res[Math.floor(Math.random()*res.length)];hurtF.injury={level:1,until:p.day+3,from:'火災'};hurtF.hp=clamp(hurtF.hp-10,10,100);lifeEvent(hurtF,'crisis',2,'火災で怪我をした',p.day,[])}
+    add('crisis',st.name+'の'+vb.name+'で火災が起き、建物が損傷した'+(hurtF?('（'+hurtF.name+'が軽傷）'):''),wt,null,null,{description:'集落の火災：乾燥した気候と建物の密集が重なった。復興は住民の資材と労働に委ねられる',targetIds:[st.id]});if(world.newsExtra){world.newsExtra.push({wt:wt,text:'火災：'+st.name+'の'+vb.name+'が損傷'});while(world.newsExtra.length>20)world.newsExtra.shift()}}
+  }
+  /* 備蓄の腐敗と小動物の被害：貯めるだけではダメ。暑い季節は傷み、倉庫がなければ小動物に食い荒らされる */
+  if((st.foodStock||0)>=40&&(p.season==='光の季'||p.season==='実りの季')){
+   var hasStore=(st.buildings||[]).some(function(b){return b.name==='倉庫'&&b.status==='ok'});
+   var spoil=Math.min(3,Math.max(1,Math.round((st.foodStock||0)*0.01)));if(hasStore)spoil=Math.max(0,Math.floor(spoil/2));
+   if(spoil>0){st.foodStock-=spoil;if(!st.lastSpoilDay||p.day-st.lastSpoilDay>=30){st.lastSpoilDay=p.day;add('culture',st.name+'の備蓄食料の一部が暑さで傷んだ'+(hasStore?'（倉庫のおかげで被害は小さかった）':'（倉庫があれば被害は抑えられたかもしれない）'),wt,null,null,{description:'備蓄の腐敗：暑い季節に保存が追いつかなかった',targetIds:[st.id]})}}
+  }
+  if((st.foodStock||0)>=30&&!(st.buildings||[]).some(function(b){return b.name==='倉庫'&&b.status==='ok'})&&Math.random()<0.4){
+   st.foodStock-=1;if(!st.lastPestDay||p.day-st.lastPestDay>=30){st.lastPestDay=p.day;add('culture',st.name+'の備蓄が小動物に食い荒らされている形跡がある',wt,null,null,{description:'備蓄の小動物被害：倉庫のない集落で起きやすい',targetIds:[st.id]})}
+  }
+  /* 備蓄の盗み：飢えた住民が備蓄に手を伸ばすことがある。繰り返せば信頼を失い、集落を出る */
+  if((st.foodStock||0)>=10&&(!st.lastTheftDay||p.day-st.lastTheftDay>=15)){
+   var thief=null;res.forEach(function(c){if(c.hunger>=70&&stageOf(c)==='成体'&&((c.personality&&c.personality.independence>=65)||(c.personality&&c.personality.territorial>=65))&&(!thief||c.hunger>thief.hunger))thief=c});
+   if(thief&&Math.random()<0.10){st.lastTheftDay=p.day;var amt=Math.min(st.foodStock,3+Math.floor(Math.random()*4));st.foodStock-=amt;thief.hunger=clamp(thief.hunger-30,0,100);thief.thefts=(thief.thefts||0)+1;logLife(thief,'飢えに耐えかねて、集落の備蓄を盗み食いした',wt);addMemory(thief,'備蓄を盗み食いした',wt);
+    if(Math.random()<0.6){res.forEach(function(c){if(c.id!==thief.id){c.relations[thief.id]=clamp((c.relations[thief.id]||50)-12,0,100);thief.relations[c.id]=clamp((thief.relations[c.id]||50)-6,0,100)}});
+     if(thief.thefts>=3){var away=[];for(var adi=0;adi<world.regions.length;adi++)if(adi!==st.region&&world.regions[adi].discovered&&!world.regions[adi].underground)away.push(adi);if(away.length){thief.home=away[Math.floor(Math.random()*away.length)];thief.fleeTo=thief.home;add('crisis',thief.name+'は備蓄の盗みを繰り返し、集落の信頼を失って'+st.name+'を出た',wt,thief.id,null,{description:'窃盗の繰り返しによる追放同然の離脱：住民との関係が悪化したため',targetIds:[thief.id]})}}
+     else add('culture',st.name+'で、'+thief.name+'が備蓄を盗み食いしたことが知れ渡った',wt,thief.id,null,{description:'集落内の窃盗：飢えが原因。住民との関係が少し悪化した',targetIds:[thief.id]})}
+   }
+  }
+ });
+}
 function dailyCivilization(p,wt){
  var i,j;
  for(i=0;i<world.regions.length;i++){
@@ -2022,7 +2146,7 @@ function dailyEcosystem(p,wt){
  }
  var pop=aliveCount();
  if(p.day>world.healthHist.lastDay){world.healthTrend=pop-world.healthHist.lastPop;world.healthHist.lastPop=pop;world.healthHist.lastDay=p.day}
- dailyCivilization(p,wt);
+ dailyCivilization(p,wt);raidDaily(p,wt);banditDaily(p,wt);conflictDaily(p,wt);growthProblemsDaily(p,wt);
  pushSnap(p);
 }
 
@@ -4219,9 +4343,10 @@ function initV50(w){initV49(w);if(!w.visual6)w.visual6={};w.visual6.pxAnim=true}
 function initV49(w){initV48(w);if(!w.visual6)w.visual6={};w.visual6.interiorLife=true}
 var INT_POS={};
 function intSpotFor(cr,b,cnt){
- if(cr.state==='睡眠中')return b.name==='住居'?[2,2]:[2,6];
+ if(cr.state==='睡眠中'){if(b.name==='住居'){var hh2=idHash(b.id||(b.name+b.builtDay));return (hh2>>2)%2===1?[13,2]:[2,2]}return[2,6]}
  if(cr.state==='食事中')return[7,4];
- var spots=[[3,3],[11,3],[5,6],[10,6],[7,2],[4,4],[12,5]];
+ if(cr.state==='建築中'||cr.state==='農作業中'){if(b.name==='工房')return[3,3];if(b.name==='農園'||b.name==='倉庫')return[2,2];if(b.name==='研究所')return[2,1];if(b.name==='発電施設')return[4,3]}
+ var spots=b.name==='住居'?[[3,3],[11,3],[5,6],[10,6],[7,5],[4,4],[12,5],[7,2]]:[[3,3],[11,3],[5,6],[10,6],[7,2],[4,4],[12,5]];
  return spots[idHash(cr.id+'isp'+cnt)%spots.length]}
 function initV48(w){initV47(w);if(!w.visual6)w.visual6={};w.visual6.townStyle=true}
 function cultureRoof(st,def){if(st&&st.culture&&st.culture.name){var pals=['#78350f','#7f1d1d','#365314','#713f12'];return pals[idHash(st.culture.name)%4]}return def}
@@ -4408,8 +4533,9 @@ function centerCamOnSora(){var vw=Math.round(288/(RZ_TARGET||REGION_ZOOM)),vh=Ma
 var TILE_POS={};
 function tileWalkable(ri,terr,gx,gy,st){if(gx<0||gy<0||gx>=16||gy>=12)return false;if(tileWater(ri,terr,gx,gy)&&!tileBridge(ri,terr,gx,gy))return false;var r=world.regions[ri],h=idHash(ri+'g'+gx+'x'+gy)%100;if((terr==='森林'||terr==='遺跡周辺')&&h<(r.vegetation||50)*0.8)return false;if((terr==='火山'||terr==='山脈')&&h<22)return false;if(st){var bl=st.buildings||[];for(var i=0;i<Math.min(8,bl.length);i++){var bx=(1+(i%4)*4),by=(i<4?5:9);if(gx>=bx&&gx<bx+2&&gy>=by&&gy<=by+1)return false}}return true}
 function tileBFS(ri,terr,st,sx,sy,tx,ty){if(sx===tx&&sy===ty)return[];function key(x,y){return y*16+x}var prev={},seen={},q=[[sx,sy]];seen[key(sx,sy)]=1;while(q.length){var cur=q.shift();if(cur[0]===tx&&cur[1]===ty)break;var dirs=[[1,0],[-1,0],[0,1],[0,-1]];for(var d=0;d<4;d++){var nx=cur[0]+dirs[d][0],ny=cur[1]+dirs[d][1];if(seen[key(nx,ny)]||!tileWalkable(ri,terr,nx,ny,st))continue;seen[key(nx,ny)]=1;prev[key(nx,ny)]=cur;q.push([nx,ny])}}if(!seen[key(tx,ty)])return null;var path=[],c=[tx,ty];while(!(c[0]===sx&&c[1]===sy)){path.unshift(c);c=prev[key(c[0],c[1])];if(!c)break}return path}
+function homeDoorFor(cr,ri,st){if(!st||cr.home!==ri)return null;var hs=[],bl=st.buildings||[];for(var i=0;i<Math.min(8,bl.length);i++)if(bl[i].name==='住居'&&bl[i].status==='ok')hs.push(i);if(!hs.length)return null;var bi=hs[idHash(cr.id+'home')%hs.length];var gx=(1+(bi%4)*4)+1,gy=(bi<4?5:9)+2;return{bi:bi,x:gx,y:gy}}
 function tileTargetFor(cr,ri,terr,st,cnt){var r=world.regions[ri];
- if(cr.state==='睡眠中'||cr.state==='休息中'){if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest===ri){var nx=(idHash('nv'+cr.id)%14)+1,ny=(idHash('nv2'+cr.id)%10)+1;if(tileWalkable(ri,terr,nx,ny,st))return[nx,ny]}return null}
+ if(cr.state==='睡眠中'||cr.state==='休息中'){var hd9=homeDoorFor(cr,ri,st);if(hd9&&tileWalkable(ri,terr,hd9.x,hd9.y,st))return[hd9.x,hd9.y];if(world.living&&world.living.habitats&&world.living.habitats[cr.id]&&world.living.habitats[cr.id].nest===ri){var nx=(idHash('nv'+cr.id)%14)+1,ny=(idHash('nv2'+cr.id)%10)+1;if(tileWalkable(ri,terr,nx,ny,st))return[nx,ny]}return null}
  if(cr.state==='建築中'&&st&&st.plan){var pbl=st.buildings||[];if(pbl.length<8){var pgx=1+(pbl.length%4)*4,py2=(pbl.length<4?5:9)+2;if(py2<12&&tileWalkable(ri,terr,pgx+1,py2,st))return[pgx+1,py2];if(py2<12&&tileWalkable(ri,terr,pgx,py2,st))return[pgx,py2]}}
  if(cr.state==='農作業中'&&st){var abl=st.buildings||[];for(var afi=0;afi<Math.min(8,abl.length);afi++){if(abl[afi].name!=='農園')continue;var agx=(1+(afi%4)*4)+1,agy=(afi<4?5:9)-1;if(agy>=1&&tileWalkable(ri,terr,agx,agy,st))return[agx,agy]}}
  if(cr.state==='釣り中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}return null}
@@ -4547,6 +4673,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(tp.path.length){var np=tp.path[0],nxp=np[0]*TS+4,nyp=np[1]*TS+5,dx=nxp-tp.x,dy=nyp-tp.y,spd=(cr.state==='遊び中'||(cr.fleeTo!==null&&cr.fleeTo!==undefined))?7:4.5;
    if(Math.abs(dx)<=spd&&Math.abs(dy)<=spd){tp.x=nxp;tp.y=nyp;tp.tx=np[0];tp.ty=np[1];tp.path.shift();if(!tp.path.length)tp.wait=cr.state==='睡眠中'?40:((cr.personality&&cr.personality.caution>=70)?12:4)}
    else{tp.x+=Math.abs(dx)>spd?(dx>0?spd:-spd):dx;tp.y+=Math.abs(dy)>spd?(dy>0?spd:-spd):dy}}
+  if(night&&cr.state==='睡眠中'&&!tp.path.length){var hdI=homeDoorFor(cr,ri,st);if(hdI&&tp.tx===hdI.x&&tp.ty===hdI.y)return} /* 夜、自分の家の玄関に着いたら中へ入る（外には描かない。家側に明かりとZzzが出る） */
   if(sora&&tp.path.length){ctx.fillStyle='rgba(250,204,21,0.55)';tp.path.forEach(function(pp2){ctx.fillRect(pp2[0]*TS+8,pp2[1]*TS+8,2,2)})}
   var cxp=Math.round(tp.x),cyp=Math.round(tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);
   if(cr.state==='食事中'&&(pxFrame%6>=3))bob+=1; /* LVE B：食事中はついばむように下を向く（MAINと統一） */
@@ -4572,6 +4699,11 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(cr.ill&&(pxFrame%8)<2){ctx.fillStyle='#7dd3fc';ctx.fillRect(cxp+w9+1,cyp+3,1,2)} /* 病気：冷や汗 */
   if(st&&cr.state!=='睡眠中'){var bl2=st.buildings||[];for(var fi=0;fi<Math.min(8,bl2.length);fi++){if(bl2[fi].name!=='農園')continue;var fbx=(1+(fi%4)*4),fby=(fi<4?5:9);if(tp.ty===fby-1&&(tp.tx===fbx||tp.tx===fbx+1)){ctx.fillStyle='#92400e';ctx.fillRect(cxp+w9+1,cyp+4,1,5);ctx.fillStyle='#a8a29e';ctx.fillRect(cxp+w9,cyp+3,3,1)}}}
   (function(){var bx9=cxp+Math.round(w9/2)-6,by9=cyp-17;ctx.fillStyle='rgba(2,6,23,0.80)';ctx.fillRect(bx9,by9,12,12);ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(bx9,by9,12,1);ctx.fillRect(bx9,by9+11,12,1);ctx.fillRect(bx9,by9,1,12);ctx.fillRect(bx9+11,by9,1,12);drawActionIcon(ctx,cr,bx9+6,by9+2.5,1.05);if(!actionIconOf(cr)&&tp.path.length){ctx.fillStyle='#e2e8f0';var wf9=pxFrame%2;ctx.fillRect(bx9+3,by9+6-(wf9?1:0),2,2);ctx.fillRect(bx9+7,by9+6-(wf9?0:1),2,2)}})(); /* アイコンの無い移動中は、吹き出しの中で足が交互に動く */}); /* 行動アイコンは白枠の吹き出しで大きく：何をしているか絵で読める */
+ if(st&&(night||true)){var blH=st.buildings||[];for(var hi2=0;hi2<Math.min(8,blH.length);hi2++){var hb=blH[hi2];if(hb.name==='農園'||hb.name==='記念碑')continue;var hslot=hi2%4,hrow=hi2<4?5:9,hbx=(1+hslot*4)*TS,hby=hrow*TS;
+   var behind=false,insideN=0;for(var ci9=0;ci9<res.length;ci9++){var cc9=res[ci9],tp9=TILE_POS[cc9.id];if(!tp9||tp9.ri!==ri)continue;if(tp9.ty===hrow-1&&tp9.tx>=hslot*4&&tp9.tx<=hslot*4+5)behind=true;if(night&&cc9.state==='睡眠中'&&!tp9.path.length){var hdO=homeDoorFor(cc9,ri,st);if(hdO&&hdO.bi===hi2&&tp9.tx===hdO.x&&tp9.ty===hdO.y)insideN++}}
+   if(night&&insideN>0&&hb.status==='ok'){ctx.fillStyle='#fde047';ctx.fillRect(hbx+6,hby+12,6,5);ctx.fillStyle='rgba(253,224,71,0.35)';ctx.fillRect(hbx+4,hby+10,10,9);ctx.fillStyle='#e0f2fe';var zr9=pxFrame%8;ctx.fillRect(hbx+26,hby-2-Math.floor(zr9/2),2,1);ctx.fillRect(hbx+27,hby-3-Math.floor(zr9/2),1,1);ctx.fillRect(hbx+26,hby-4-Math.floor(zr9/2),2,1)} /* 中で眠る家族がいる家：窓が灯り、屋根からZzz */
+   if(behind){var tallH=(hb.name==='研究所'||hb.name==='観測所'),ryH=tallH?hby-1:hby+3,roofH=hb.status==='damaged'?'#44403c':(hb.name==='文化施設'?'#b45309':tallH?'#0e7490':cultureRoof(st,'#78350f'));ctx.fillStyle=roofH;ctx.fillRect(hbx-1,ryH,38,6);ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(hbx-1,ryH,38,2);if(!tallH&&hb.status!=='damaged'){ctx.fillStyle=roofH;ctx.fillRect(hbx+5,ryH-3,28,3);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(hbx+5,ryH-3,28,1)}}} /* 家の裏にいる者は屋根に隠れる：家は「物」として手前にある */
+ }
  /* OBJECT INTERACTION：選択個体と「巣・最も親しい仲間・親」の実在の結びつきを点線で結ぶ */
  if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;var px2=ptp.x+7,py2=ptp.y+2;
   if(pc.state==='食事中'){ctx.fillStyle='#fb923c';ctx.fillRect(px2+3,py2+5+(pxFrame%6>=3?1:0),3,2);ctx.fillStyle='#65a30d';ctx.fillRect(px2+4,py2+4+(pxFrame%6>=3?1:0),1,1)} /* 食事：目の前の実をついばむ */
@@ -4802,7 +4934,14 @@ function drawInterior(){
  function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x*TS+1,y*TS+1,w*TS-2,h*TS-2)}
  function crate(x,y){box(x,y,1,1,'#b45309');ctx.fillStyle='#78350f';ctx.fillRect(x*TS+2,y*TS+8,TS-4,2)}
  var nm=b.name;
- if(nm==='住居'){box(1,1,3,2,'#1d4ed8');ctx.fillStyle='#e0f2fe';ctx.fillRect(TS+3,TS+3,TS-4,8);box(6,3,3,1,'#78350f');crate(13,1);box(11,6,3,1,'#991b1b')}
+ if(nm==='住居'){var hh=idHash(b.id||(nm+b.builtDay)),bedC=['#1d4ed8','#15803d','#991b1b','#6d28d9'][hh%4],bedR=(hh>>2)%2===1;
+   if(bedR){box(12,1,3,2,bedC);ctx.fillStyle='#e0f2fe';ctx.fillRect(12*TS+3,TS+3,TS-4,8)}else{box(1,1,3,2,bedC);ctx.fillStyle='#e0f2fe';ctx.fillRect(TS+3,TS+3,TS-4,8)}
+   box(6,3,3,1,'#78350f');crate(13,1);box(11,6,3,1,'#991b1b');
+   ctx.fillStyle=['#7f1d1d','#14532d','#1e3a8a','#713f12'][hh%4];ctx.fillRect(6*TS+2,5*TS+6,4*TS-4,TS-8); /* その家の敷物 */
+   if((hh>>3)%2){box(1,6,2,2,'#78350f');ctx.fillStyle='#f59e0b';ctx.fillRect(TS+3,6*TS+3,2,3);ctx.fillStyle='#38bdf8';ctx.fillRect(TS+7,6*TS+3,2,3);ctx.fillStyle='#f472b6';ctx.fillRect(TS+11,6*TS+3,2,3)} /* 本棚のある家 */
+   if((hh>>4)%2){ctx.fillStyle='#57534e';ctx.fillRect(13*TS+2,6*TS,TS+8,TS);ctx.fillStyle=night?'#f97316':'#78716c';ctx.fillRect(13*TS+5,6*TS+5,6,5)} /* 暖炉のある家（夜は火が灯る） */
+   if((hh>>5)%2){ctx.fillStyle='#166534';ctx.fillRect(2*TS+4,4*TS+2,3,6);ctx.fillRect(2*TS+6,4*TS,2,3);ctx.fillStyle='#92400e';ctx.fillRect(2*TS+3,4*TS+8,5,3)} /* 観葉植物のある家 */
+   if((hh>>6)%2){ctx.fillStyle='#fef3c7';ctx.fillRect(7*TS+3,TS+1,12,9);ctx.fillStyle=cultureRoof(st,'#78350f');ctx.fillRect(7*TS+5,TS+3,8,5)}} /* 壁に絵のある家 */
  else if(nm==='農園'||nm==='倉庫'){crate(1,1);crate(2,1);crate(1,2);crate(13,1);crate(14,2);crate(13,6);if(nm==='農園'){box(6,3,4,2,'#3f6212');ctx.fillStyle='#a3e635';for(var f=0;f<3;f++)ctx.fillRect(6*TS+3,3*TS+4+f*10,4*TS-6,3)}}
  else if(nm==='食堂'){box(2,3,4,1,'#78350f');box(10,3,4,1,'#78350f');box(2,6,4,1,'#78350f');box(10,6,4,1,'#78350f');box(6,1,4,1,'#57534e');ctx.fillStyle='#f97316';ctx.fillRect(7*TS+4,TS+8,8,4)}
  else if(nm==='工房'){box(2,2,4,2,'#57534e');box(11,2,3,1,'#78350f');crate(13,6);box(6,6,3,1,'#44403c')}
