@@ -142,6 +142,23 @@ section.active{animation:tabin .12s steps(2)}
 #subNav{margin:0 0 4px}
 #subNav button{min-height:32px;padding:4px 12px;margin:0 4px 2px 0;font-size:12px;opacity:0.8}
 #subNav button.on{opacity:1}
+/* ONE PAGE OBSERVATION（2026-12-04）：土台は観察画面だけ。下ドック4つ＋詳細はシート。ページ全体はスクロールしない */
+header{display:none}
+#warn{position:fixed;top:38px;left:4px;right:4px;z-index:60}
+#clockPanel{position:fixed;top:0;left:0;right:0;z-index:50;margin:0;padding:2px 8px;display:flex;align-items:center;gap:10px;height:34px;overflow:hidden;box-sizing:border-box}
+#clockPanel>.small:first-child{display:none}
+#clockPanel .big{font-size:13px;display:inline}
+#clockPanel #phase{flex:1 1 auto;white-space:nowrap;overflow:hidden}
+#clockPanel .row{margin:0;flex:0 0 auto}
+#areaNav{position:fixed;bottom:0;left:0;right:0;z-index:50;margin:0;padding:4px;background:#02120a;border-top:1px solid #14532d;display:flex;box-sizing:border-box}
+#areaNav button{flex:1 1 0;min-height:44px;font-size:14px;margin:0 2px;padding:8px 2px}
+#subNav{position:fixed;top:34px;left:0;right:0;z-index:49;margin:0;padding:3px 4px;background:#02120a;display:none;box-sizing:border-box}
+body.hasChips #subNav{display:block}
+section.active{position:fixed;left:0;right:0;top:34px;bottom:53px;overflow-y:auto;padding:4px;box-sizing:border-box;animation:none}
+body.hasChips section.active{top:72px}
+#scene .panel{margin:0 0 4px}
+#scene.active .panel:first-child{display:flex;flex-direction:column;height:100%;box-sizing:border-box}
+#scene #regionPx{flex:1 1 auto;min-height:0;width:100%;object-fit:contain}
 </style>
 </head>
 <body>
@@ -158,7 +175,7 @@ section.active{animation:tabin .12s steps(2)}
 <div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button></div>
 </div>
 <div id="areaNav">
-<button data-area="scene">地域観測</button><button data-area="world" class="on">WORLD</button><button data-area="map">MAP</button><button data-area="life">LIFE</button><button data-area="sora">SORA</button><button data-area="history">HISTORY</button><button data-area="system" id="gearBtn" title="SYSTEM / 設定">⚙</button>
+<button data-area="scene">観察</button><button data-area="world">惑星</button><button data-area="record">記録</button><button data-area="system">設定</button>
 </div>
 <div id="subNav"></div>
 <div id="nav" style="display:none">
@@ -2295,7 +2312,17 @@ function draw(){
    if(pt.ruins.artifacts&&pt.ruins.artifacts.length)line(ru,'　遺物：'+pt.ruins.artifacts.map(function(a){return '『'+a.name+'』'}).join('　'),'dim');
    if(pt.ruins.foundBy){var fb=findLife(pt.ruins.foundBy);line(ru,'　発見者：'+(fb?fb.name:pt.ruins.foundBy)+'（第'+(pt.ruins.foundDay||0)+'日に発見）','dim')}}})});
  if(!hasRu)line(ru,'発見された遺跡はまだありません。');
- drawObserve();drawLife();drawLegacyList();drawSora();drawAiChat();drawFamily();drawSpecies();drawVisit();drawMainAreas();updateAlbumAndTraces();drawCivV14();drawVisualsV15();drawEventArchive();if(!heavySkip){drawPxWorld();drawScenePx()}
+ var _as=document.querySelector('section.active'),_aid=_as?_as.id:''; /* 軽量化：見えている画面の描画だけ行う（updateAlbumAndTraces はデータ更新を含むので常時） */
+ if(_aid==='main')drawObserve();
+ if(_aid==='life'){drawLife();drawLegacyList();drawFamily();drawSpecies()}
+ if(_aid==='sora'){drawSora();drawAiChat()}
+ if(_aid==='main')drawVisit();
+ if(_aid==='main')drawMainAreas();
+ updateAlbumAndTraces();
+ if(_aid==='planetsec')drawCivV14();
+ drawVisualsV15(); /* 内部で secActive により画面別に振り分ける共有ディスパッチャ（常時呼ぶ） */
+ if(_aid==='memory')drawEventArchive();
+ if(!heavySkip&&_aid==='main'){drawPxWorld();drawScenePx()}
  var stg=$('soundToggle');if(stg)stg.textContent='効果音: '+(world.soundEnabled?'ON':'OFF');var atg=$('ambientToggle');if(atg)atg.textContent='環境音: '+(world.ambientEnabled?'ON':'OFF');
  var lt=$('liteToggle');if(lt)lt.textContent='軽量表示: '+(world.liteMode?'ON':'OFF');var qtg=$('qualityToggle');if(qtg)qtg.textContent='描画品質: '+vqName(world.visualQuality||'auto');
  if(document.body&&document.body.classList)document.body.classList.toggle('lite',!!world.liteMode);
@@ -7072,11 +7099,11 @@ function init(){
  var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail');
  function mdApply(open){if(mdBox)mdBox.style.display=open?'block':'none';if(mdBtn)mdBtn.textContent=open?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=open?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}}
  if(mdBtn){mdBtn.onclick=function(){mdApply(!(mdBox&&mdBox.style.display!=='none'))};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
- var AREAS=[{id:'scene',def:'scene',subs:[]},{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['news','NEWS']]},{id:'map',def:'map',subs:[['map','地図'],['town','集落']]},{id:'life',def:'life',subs:[['life','個体'],['relation','関係']]},{id:'sora',def:'sora',subs:[]},{id:'history',def:'history',subs:[['history','年代記'],['memory','MEMORY'],['replay','REPLAY']]},{id:'system',def:'system',subs:[['system','SYSTEM'],['space','宇宙観測']]}];
- var AREA_CUR={world:'main',map:'map',town:'town',life:'life',sora:'sora',history:'history',system:'system'};
+ var AREAS=[{id:'scene',def:'scene',subs:[]},{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['map','地図'],['town','集落'],['news','NEWS']]},{id:'record',def:'history',subs:[['history','年代記'],['life','個体'],['sora','SORA'],['memory','記憶'],['relation','関係'],['replay','再生']]},{id:'system',def:'system',subs:[['system','設定'],['space','宇宙']]}];
+ var AREA_CUR={scene:'scene',world:'main',record:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
  function navBtnOf(s){var bs=$('nav').children;for(var i=0;i<bs.length;i++)if(bs[i].getAttribute('data-s')===s)return bs[i];return null}
- function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
+ function syncArea(s){var a=areaOfSec(s);AREA_CUR[a.id]=s;var ab=document.querySelectorAll('#areaNav button');for(var i=0;i<ab.length;i++)ab[i].className=(ab[i].getAttribute('data-area')===a.id)?'on':'';var sn=$('subNav');if(!sn)return;sn.innerHTML='';if(document.body&&document.body.classList)document.body.classList.toggle('hasChips',a.subs.length>1);if(a.subs.length>1)a.subs.forEach(function(sb){var b=document.createElement('button');b.textContent=sb[1];if(sb[0]===s)b.className='on';b.onclick=function(){var t=navBtnOf(sb[0]);if(t)t.click()};sn.appendChild(b)})}
  Array.prototype.forEach.call(document.querySelectorAll('#areaNav button'),function(b){b.onclick=function(){var a=null;for(var i=0;i<AREAS.length;i++)if(AREAS[i].id===b.getAttribute('data-area'))a=AREAS[i];if(!a)return;var t=navBtnOf(AREA_CUR[a.id]||a.def);if(t)t.click()}});
  $('nav').addEventListener('click',function(ev){var s=ev.target&&ev.target.getAttribute?ev.target.getAttribute('data-s'):null;if(s)syncArea(s)},false);
  var scn=document.querySelector('#areaNav button[data-area="scene"]');if(scn)scn.onclick=function(){REGION_SCENE=true;var rsc=$('regionScene');if(rsc)rsc.textContent='一枚絵：ON';var t=navBtnOf('scene');if(t)t.click();drawRegionView()};
@@ -7139,7 +7166,7 @@ var tsv=$('townStage');if(tsv)initTownCam();
   if(best&&bd<900){selectedLife=best.id;drawPxWorld();drawLife();msg(best.name+'を選択しました')}
  };
  setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;var m=$('main');if(m&&m.className==='active'){var _ct1=performance.now();drawPxWorld();drawScenePx();miniFrame++;miniList.forEach(function(mc){drawMini(mc.cv,mc.cr)});var _cd1=performance.now()-_ct1;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd1*0.3):_cd1}},800);
- setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var _ct0=performance.now();var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map'),scn9=$('scene');if((mp2&&mp2.className==='active')||(scn9&&scn9.className==='active')){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx();var _cd=performance.now()-_ct0;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd*0.3):_cd},400);
+ setInterval(function(){if(document.hidden||!world||!world.seed||!world.visual||world.visual.pxPaused||world.liteMode)return;PERF.frames++;var _ct0=performance.now();var m2=$('main'),s2x=$('sora');if((m2&&m2.className==='active')||(s2x&&s2x.className==='active'))drawSoraPx();var mp2=$('map'),scn9=$('scene');if(!document.hidden&&((mp2&&mp2.className==='active')||(scn9&&scn9.className==='active'))){drawRegionView();if(INTERIOR_VIEW)drawInterior()};var pp2=$('planetsec');if(pp2&&pp2.className==='active')drawPlanetPx();var _cd=performance.now()-_ct0;PERF.cvms=PERF.cvms>0?(PERF.cvms*0.7+_cd*0.3):_cd},400);
  
  var dbk=$('deepBack');if(dbk)dbk.onclick=function(){deepBack()};
  var dcl=$('deepClose');if(dcl)dcl.onclick=function(){closeDeep()};
@@ -7187,7 +7214,8 @@ $('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg(
   var r=new FileReader();r.onload=function(){$('in').value=r.result;msg('内容を確認して「読み込む」を押してください。')};r.readAsText(this.files[0]);
  };
  setInterval(drawClock,1000);
- setInterval(function(){if(!TAB_LEADER)return;var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
+ var SAVE_TICK=0;document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+ setInterval(function(){if(!TAB_LEADER)return;var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){SAVE_TICK++;if(SAVE_TICK%3===0)save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
 }
 /* 同時観測ガード（OQ PHASE F）：複数タブで開いても、世界を進行させるのは1つのタブだけ。鍵はlocalStorageのハートビート（15秒で失効、10秒ごとに更新） */
 var TAB_ID='tab-'+uid(),TAB_LEADER=false;
