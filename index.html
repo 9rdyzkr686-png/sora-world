@@ -5218,7 +5218,7 @@ function mapTap(ev){
  var rect=cv.getBoundingClientRect();
  var v=MAP_VIEW||{s:1,ox:0,oy:0,k:1};
  var wx=((ev.clientX-rect.left)*v.k-v.ox)/v.s,wy=((ev.clientY-rect.top)*v.k-v.oy)/v.s;
- if(v.s>=2.2){var bc2=null,cdist=36;world.life.forEach(function(cr){if(cr.alive===false)return;var rr3=world.regions[cr.region];if(!rr3||!rr3.discovered)return;var pos=mapLifePos(cr);var d=(pos.x-wx)*(pos.x-wx)+(pos.y-wy)*(pos.y-wy);if(d<cdist){cdist=d;bc2=cr}});
+ if(v.s>=2.2){var bc2=null,cdist=9;world.life.forEach(function(cr){ /* 生命タップの当たり判定は点の大きさ程度（以前は半径6で地域タップを奪っていた） */if(cr.alive===false)return;var rr3=world.regions[cr.region];if(!rr3||!rr3.discovered)return;var pos=mapLifePos(cr);var d=(pos.x-wx)*(pos.x-wx)+(pos.y-wy)*(pos.y-wy);if(d<cdist){cdist=d;bc2=cr}});
   if(bc2){MAP_SEL_LIFE=bc2.id;drawMapLifePanel();drawMapPx();return}}
  MAP_SEL_LIFE=null;drawMapLifePanel();
  var gx=Math.floor(wx/12),gy=Math.floor(wy/19.2);
