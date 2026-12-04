@@ -159,6 +159,23 @@ body.hasChips section.active{top:72px}
 #scene .panel{margin:0 0 4px}
 #scene.active .panel:first-child{display:flex;flex-direction:column;height:100%;box-sizing:border-box}
 #scene #regionPx{flex:1 1 auto;min-height:0;width:100%;object-fit:contain}
+
+/* SIMPLE UI（表示の簡素化のみ・機能とデータは不変）：余白とボタンを締め、チップは1行、観察画面は見出しと補足行を隠して絵を大きく */
+.panel{padding:6px;margin-top:6px}
+.panel h2{margin-bottom:4px}
+.panel.foldable h2{cursor:pointer}
+.panel.foldable h2::after{content:' \25B8';color:#5dff7a}
+.panel.foldable:not(.folded) h2::after{content:' \25BE'}
+.panel.folded>*:not(h2){display:none!important}
+button{padding:6px 8px;font-size:12px}
+#subNav{white-space:nowrap;overflow-x:auto}
+#subNav button{min-height:26px;padding:2px 9px;font-size:11px}
+body.hasChips section.active{top:64px}
+#scene .panel h2,#scene #scaleCrumb{display:none}
+#scene #regionInfo .dim{display:none}
+#scene #regionInfo{font-size:11px}
+#regionBack,#regionFav,#regionZoom,#regionFollow{display:none!important}
+textarea{height:56px}
 </style>
 </head>
 <body>
@@ -7118,6 +7135,9 @@ function init(){
  syncArea('main');
  /* HOME：一番見やすい位置に、生きている一枚絵を。起動直後は SORA のいる地域の一枚絵から始める（惑星全体は WORLD エリアからいつでも開ける） */
  REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('scene');if(mb0)mb0.click();
+ /* SIMPLE UI：どのタブも「まず絵（または先頭パネル）だけ開いて、あとは細い見出しバー」。見出しタップで開閉する。機能・データは一切消さず、表示を折りたたむだけ */
+ (function(){var secs=document.getElementsByTagName('section');for(var si=0;si<secs.length;si++){var sec=secs[si];if(sec.id==='scene')continue;var fold=[];for(var ci=0;ci<sec.children.length;ci++){var pn=sec.children[ci];if(!pn.classList||(' '+pn.className+' ').indexOf(' panel ')<0)continue;if(pn.id==='worldReport'||pn.id==='warn')continue;if(!pn.querySelector('h2'))continue;fold.push(pn)}if(!fold.length)continue;var target=fold[0];for(var fi=0;fi<fold.length;fi++)if(fold[fi].querySelector('canvas')){target=fold[fi];break}for(var fj=0;fj<fold.length;fj++){(function(pn2){pn2.classList.add('foldable');pn2.querySelector('h2').addEventListener('click',function(){pn2.classList.toggle('folded')});if(pn2!==target)pn2.classList.add('folded')})(fold[fj])}}})();
+
  $('show').onclick=function(){$('out').style.display='block';$('out').value=json()};
  $('delBak').onclick=function(){if(!get(BAK)){msg('移行バックアップはありません。');return}if(!window.confirm('移行時に作られた古いバックアップを削除します。今の世界のデータは消えません。よろしいですか？'))return;try{removeKey(BAK)}catch(e){}msg('古い移行バックアップを削除しました。');drawSaveInfo()};
  $('export').onclick=function(){
