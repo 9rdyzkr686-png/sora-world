@@ -37,10 +37,10 @@ body.lite:after{display:none}
 body.lite *{animation:none!important}
 /* OBSERVER MODE（CLEAN WORLD PHASE B）：MAINでは世界だけを見る。ヘッダーを畳み、時計を細いHUDにし、文章パネルを隠して惑星キャンバスを広げる。データ・機能は一切変えず、見せ方だけ（body.observer クラス） */
 body.observer header{display:none}
-body.observer #clockPanel{padding:4px 9px}
-body.observer #clockPanel .big{display:inline;font-size:15px;margin-right:10px}
+body.observer #clockPanel{padding:2px 6px}
+body.observer #clockPanel .big{display:inline;font-size:13px;margin-right:4px}
 body.observer #clockPanel .small{display:inline}
-body.observer #clockPanel .row{display:inline}
+body.observer #clockPanel .row{display:flex;gap:5px;align-items:center;margin:0}
 body.observer #main .tabhead{display:none}
 body.observer #main .panel{display:none}
 body.observer #main .panel.pxPanel{display:block;margin-top:6px}
@@ -150,6 +150,13 @@ header{display:none}
 #clockPanel .big{font-size:13px;display:inline}
 #clockPanel #phase{flex:1 1 auto;white-space:nowrap;overflow:hidden}
 #clockPanel .row{margin:0;flex:0 0 auto}
+#mainDetailBtn{touch-action:manipulation;cursor:pointer;position:relative;z-index:6}
+#clockPanel button{padding:1px 5px;font-size:11px;white-space:nowrap}
+#clockPanel .row span.small{display:none}
+#clockPanel #popCount{flex:0 0 auto;white-space:nowrap;font-size:12px}
+#clockPanel #date{flex:0 0 auto;white-space:nowrap}
+#clockPanel #clock{flex:0 0 auto}
+@media (max-width:480px){#clockPanel{gap:6px}#clockPanel #phase{display:none}}
 #areaNav{position:fixed;bottom:0;left:0;right:0;z-index:50;margin:0;padding:4px;background:#02120a;border-top:1px solid #14532d;display:flex;box-sizing:border-box}
 #areaNav button{flex:1 1 0;min-height:44px;font-size:14px;margin:0 2px;padding:8px 2px}
 #subNav{position:fixed;top:34px;left:0;right:0;z-index:49;margin:0;padding:3px 4px;background:#02120a;display:none;box-sizing:border-box}
@@ -188,7 +195,7 @@ textarea{height:56px}
 <div class="panel" id="clockPanel">
 <div class="small">PLANET No.001 / 惑星時間</div>
 <div class="big" id="date">----</div>
-<div class="big" id="clock">--:--</div>
+<div class="big" id="clock">--:--</div><span class="small" id="popCount"></span>
 <div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button><button id="speedBtn">速度：×1</button></div>
 </div>
 <div id="areaNav">
@@ -2396,8 +2403,10 @@ function drawClock(){
   else{PERF.slow=0;PERF.fast=0}
  }
  var p=parts(world.timeHold?Math.max(0,world.lastSim-world.seed.epoch):elapsedNow()),h=p.h/world.seed.calendar.hours;
- $('date').textContent=p.year+'年 '+p.season+' '+p.sday+'日（'+p.week+'）';
+ $('date').textContent=p.year+'年 '+p.season+' '+p.sday+'日';
  $('clock').textContent=('0'+p.h).slice(-2)+':'+('0'+p.m).slice(-2);
+ var pn9=$('popCount');if(pn9&&world.life){var ac9=0;for(var li9=0;li9<world.life.length;li9++)if(world.life[li9].alive!==false)ac9++;pn9.textContent='生体 '+ac9+'体'} /* ワールド全体の生体数 */
+ var mdb9=$('mainDetail');if(mdb9&&typeof window.MD_OPEN==='boolean')mdb9.style.display=window.MD_OPEN?'block':'none'; /* 詳細の開閉状態を毎秒自己修復（表示だけズレる不具合対策） */
  $('phase').textContent=(h<0.2||h>=0.8?'夜':h<0.45?'朝':h<0.7?'昼':'夕方')+' / '+moonName(p.day);
 }
 function latestImportant(){
@@ -7384,9 +7393,9 @@ function init(){
  function obsApply(on){if(on)document.body.classList.add('observer');else document.body.classList.remove('observer');if(obsBtn)obsBtn.textContent='観測モード：'+(on?'ON':'OFF');try{var upO={};try{upO=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(oe0){}upO.observer=on?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upO))}catch(oe){}}
  if(obsBtn){obsBtn.onclick=function(){obsApply(!document.body.classList.contains('observer'))};var uiPref={};try{uiPref=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue){}if(uiPref.observer)obsApply(true)}
  var spdBtn=$('speedBtn');function spdApply(){if(spdBtn)spdBtn.textContent='速度：×'+(world.speedMult||1)}if(spdBtn){spdBtn.onclick=function(){var cur=world.speedMult||1;world.speedMult=cur>=4?1:cur*2;spdApply();save()};spdApply()} /* 観測速度：世界の進み方を速める（開いている間だけ効く。閉じている時間は通常速度） */
- var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail');
- function mdApply(open){if(mdBox)mdBox.style.display=open?'block':'none';if(mdBtn)mdBtn.textContent=open?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=open?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}}
- if(mdBtn){mdBtn.onclick=function(){mdApply(!(mdBox&&mdBox.style.display!=='none'))};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
+ var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail'),MD_OPEN=false;
+ function mdApply(open){MD_OPEN=!!open;try{window.MD_OPEN=MD_OPEN}catch(we){}if(mdBox)mdBox.style.display=MD_OPEN?'block':'none';if(mdBtn)mdBtn.textContent=MD_OPEN?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=MD_OPEN?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}if(MD_OPEN&&mdBox){try{mdBox.scrollIntoView(true)}catch(se){}}}
+ if(mdBtn){mdBtn.onclick=function(){mdApply(!MD_OPEN)};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
  var AREAS=[{id:'scene',def:'scene',subs:[]},{id:'world',def:'main',subs:[['main','惑星'],['planetsec','PLANET'],['map','地図'],['town','集落'],['news','NEWS']]},{id:'record',def:'history',subs:[['history','年代記'],['life','個体'],['sora','SORA'],['memory','記憶'],['relation','関係'],['replay','再生']]},{id:'system',def:'system',subs:[['system','設定'],['space','宇宙']]}];
  var AREA_CUR={scene:'scene',world:'main',record:'history',system:'system'};
  function areaOfSec(s){for(var i=0;i<AREAS.length;i++){var a=AREAS[i];if(a.def===s)return a;for(var j=0;j<a.subs.length;j++)if(a.subs[j][0]===s)return a}return AREAS[0]}
