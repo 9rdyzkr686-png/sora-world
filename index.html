@@ -189,7 +189,7 @@ textarea{height:56px}
 <div class="small">PLANET No.001 / 惑星時間</div>
 <div class="big" id="date">----</div>
 <div class="big" id="clock">--:--</div>
-<div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button></div>
+<div class="small" id="phase"></div><div class="row"><button id="refreshBtn" title="世界を更新">&#8635;</button><span class="small">世界を更新</span><button id="obsModeBtn">観測モード：OFF</button><button id="speedBtn">速度：×1</button></div>
 </div>
 <div id="areaNav">
 <button data-area="scene">観察</button><button data-area="world">惑星</button><button data-area="record">記録</button><button data-area="system">設定</button>
@@ -4771,6 +4771,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(pc.state==='食事中'){ctx.fillStyle='#fb923c';ctx.fillRect(px2+3,py2+5+(pxFrame%6>=3?1:0),3,2);ctx.fillStyle='#65a30d';ctx.fillRect(px2+4,py2+4+(pxFrame%6>=3?1:0),1,1)} /* 食事：目の前の実をついばむ */
   else if(pc.state==='遊び中'){ctx.fillStyle='#fde68a';ctx.fillRect(px2+6,py2+6-((pxFrame%4<2)?2:0),2,2);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(px2+6,py2+9,2,1)} /* 遊び：跳ねる小さなボール */
   else if(pc.state==='交流中'){ctx.fillStyle='#f9a8d4';if(pxFrame%4<2){ctx.fillRect(px2-4,py2-6,1,1);ctx.fillRect(px2-2,py2-7,1,1)}else{ctx.fillRect(px2-3,py2-7,1,1);ctx.fillRect(px2-1,py2-6,1,1)}} /* 交流：頭上に会話の粒が行き交う */
+  if(pc.bornDay===p.day){ctx.fillStyle='rgba(250,204,21,'+(0.35+0.25*Math.sin(pxFrame*0.15))+')';ctx.fillRect(px2-8,py2-8,16,1);ctx.fillRect(px2-8,py2+7,16,1);ctx.fillRect(px2-8,py2-8,1,16);ctx.fillRect(px2+7,py2-8,1,16)} /* 今日生まれた命：そっと金の枠（出来事は絵で知らせる） */
+  if(pc.state==='交流中'&&pc.callKnow){var tk9=resP.filter(function(q){return q.state==='交流中'}),tn9=Math.floor(pxFrame/10);if(tk9.length&&tk9[tn9%tk9.length]===pc){var sl9=Object.keys(pc.callKnow);if(sl9.length){var slot9=sl9[(idHash(pc.id)+tn9)%sl9.length];if(world.chronicle.some(function(e){return e.type==='raid'&&e.day===p.day})&&pc.callKnow.danger)slot9='danger';var w9=(pc.callVar&&pc.callVar[slot9])||pc.callKnow[slot9].w;if(w9){var bw9=w9.length*7+7,bx9=Math.max(0,Math.min(288-bw9,px2-bw9/2)),by9=Math.max(10,py2-24);ctx.fillStyle='rgba(255,255,255,0.95)';ctx.fillRect(bx9,by9,bw9,11);ctx.fillRect(px2-1,by9+11,2,3);ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1;ctx.strokeRect(bx9+0.5,by9+0.5,bw9-1,10);ctx.fillStyle='#1c1917';ctx.font='7px monospace';ctx.fillText(w9,bx9+4,by9+8)}}}} /* 言葉の見える化：習った呼びかけと、その子だけの方言（callVar）を実際に話す。言葉を持たない子は粒だけ */
   else if(pc.state==='探索中'||pc.state==='遠征中'){ctx.fillStyle='rgba(163,230,53,0.6)';ctx.fillRect(ptp.x-2,ptp.y+10,2,1);ctx.fillRect(ptp.x-5,ptp.y+12,2,1)} /* 探索・遠征：足あとが残る */
   else if(pc.state==='釣り中'&&(pxFrame+idHash(pc.id))%40<3){ctx.fillStyle='#bae6fd';ctx.fillRect(px2+8,py2+1-(pxFrame%3),3,2);ctx.fillStyle='#38bdf8';ctx.fillRect(px2+9,py2+3,1,1)} /* 釣り：たまに魚が跳ねる */
   if(pc.state==='釣り中'){ctx.strokeStyle='#d6d3d1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px2,py2-2);ctx.lineTo(px2+8,py2+5);ctx.stroke();ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(px2+7,py2+6,3,1);ctx.fillStyle='rgba(186,230,253,0.55)';if(pxFrame%6<3)ctx.fillRect(px2+6,py2+8,5,1);else ctx.fillRect(px2+5,py2+8,7,1)} /* 釣り：浮きと広がる波紋 */
@@ -7379,6 +7381,7 @@ function init(){
  var obsBtn=$('obsModeBtn');
  function obsApply(on){if(on)document.body.classList.add('observer');else document.body.classList.remove('observer');if(obsBtn)obsBtn.textContent='観測モード：'+(on?'ON':'OFF');try{var upO={};try{upO=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(oe0){}upO.observer=on?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upO))}catch(oe){}}
  if(obsBtn){obsBtn.onclick=function(){obsApply(!document.body.classList.contains('observer'))};var uiPref={};try{uiPref=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue){}if(uiPref.observer)obsApply(true)}
+ var spdBtn=$('speedBtn');function spdApply(){if(spdBtn)spdBtn.textContent='速度：×'+(world.speedMult||1)}if(spdBtn){spdBtn.onclick=function(){var cur=world.speedMult||1;world.speedMult=cur>=4?1:cur*2;spdApply();save()};spdApply()} /* 観測速度：世界の進み方を速める（開いている間だけ効く。閉じている時間は通常速度） */
  var mdBtn=$('mainDetailBtn'),mdBox=$('mainDetail');
  function mdApply(open){if(mdBox)mdBox.style.display=open?'block':'none';if(mdBtn)mdBtn.textContent=open?'世界の詳細データを閉じる':'世界の詳細データを開く';try{var upM={};try{upM=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(me0){}upM.detail=open?1:0;localStorage.setItem('sora_ui_v1',JSON.stringify(upM))}catch(me){}}
  if(mdBtn){mdBtn.onclick=function(){mdApply(!(mdBox&&mdBox.style.display!=='none'))};var uiPref2={};try{uiPref2=JSON.parse(localStorage.getItem('sora_ui_v1')||'{}')}catch(ue3){}if(uiPref2.detail)mdApply(true)}
@@ -7501,7 +7504,7 @@ $('liteToggle').onclick=function(){world.liteMode=!world.liteMode;if(save())msg(
  };
  setInterval(drawClock,1000);
  var SAVE_TICK=0;document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
- setInterval(function(){if(!TAB_LEADER)return;var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){SAVE_TICK++;if(SAVE_TICK%3===0)save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
+ var TICK_LAST=Date.now();setInterval(function(){if(!TAB_LEADER)return;if(world.speedMult&&world.speedMult>1){var el9=Date.now()-TICK_LAST;world.seed.epoch-=el9*(world.speedMult-1)}TICK_LAST=Date.now();var nd0=countType('discovery');var n=simulate();checkSpaceEvent();if(countType('discovery')>nd0)chime();if(n.steps>0){SAVE_TICK++;if(SAVE_TICK%3===0)save();heavySkip=!!world.liteMode;draw();heavySkip=false}},30000);
 }
 /* 同時観測ガード（OQ PHASE F）：複数タブで開いても、世界を進行させるのは1つのタブだけ。鍵はlocalStorageのハートビート（15秒で失効、10秒ごとに更新） */
 var TAB_ID='tab-'+uid(),TAB_LEADER=false;
