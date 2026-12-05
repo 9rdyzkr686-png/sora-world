@@ -4619,7 +4619,7 @@ var mapSelRegion=-1;
 var CAM_STORE_KEY='sora_cameras_v1',camSig='';
 function loadCameras(){try{var j=localStorage.getItem(CAM_STORE_KEY);var a=j?JSON.parse(j):[];return Array.isArray(a)?a.filter(function(c){return c&&isNum(c.region)}):[]}catch(e){return[]}}
 function saveCameras(a){try{localStorage.setItem(CAM_STORE_KEY,JSON.stringify(a.slice(0,12)))}catch(e){}}
-function goCamera(ri){if(!world||!world.regions[ri])return;REGION_VIEW=ri;var nb9=document.querySelectorAll('#nav button');for(var i9=0;i9<nb9.length;i9++)if(nb9[i9].getAttribute('data-s')==='scene')nb9[i9].click();RZ_TARGET=2;centerCamOnSora();var r=world.regions[ri];MAP_CAM.cx=r.x*12+5;MAP_CAM.cy=r.y*20+9;MAP_CAM.z=Math.max(MAP_CAM.z,2);drawRegionView();drawMapPx();var el=$('regionPx');if(el&&el.scrollIntoView)try{el.scrollIntoView()}catch(e){}} /* MS：WORLDから地域へはズームしながら入る */
+function goCamera(ri){if(!world||!world.regions[ri])return;REGION_VIEW=ri;var nb9=document.querySelectorAll('#nav button');for(var i9=0;i9<nb9.length;i9++)if(nb9[i9].getAttribute('data-s')==='scene')nb9[i9].click();RZ_TARGET=1;centerCamOnSora();var r=world.regions[ri];MAP_CAM.cx=r.x*12+5;MAP_CAM.cy=r.y*20+9;MAP_CAM.z=Math.max(MAP_CAM.z,2); /* 覗くときは全体表示で開く（いきなりアップにしない。ユーザーの指定 2026-12-05） */drawRegionView();drawMapPx();var el=$('regionPx');if(el&&el.scrollIntoView)try{el.scrollIntoView()}catch(e){}} /* MS：WORLDから地域へはズームしながら入る */
 function drawCamBar(){var el=$('camBar');if(!el||!world)return;var cams=loadCameras();var sora=currentSora();var st0=(world.settlements&&world.settlements.length)?world.settlements[0]:null;
  var sig=JSON.stringify(cams)+'|'+(sora?sora.home:'-')+'|'+(st0?st0.region+st0.name:'-')+'|'+mapSelRegion;
  if(sig===camSig)return;camSig=sig;el.innerHTML='';
@@ -6780,7 +6780,7 @@ function drawObserve(){var el=$('observeBody');if(!el||!world||!world.life)retur
  var lb1=document.createElement('button');lb1.textContent='▶ LIFEタブで開く';lb1.onclick=function(){selectedLife=cr.id;var nb=document.querySelector('button[data-s="life"]');if(nb)nb.click()};lrow.appendChild(lb1);
  var lb2=document.createElement('button');lb2.textContent='▶ MAPで見る';lb2.onclick=function(){MAP_SEL_LIFE=cr.id;var mp3=mapLifePos(cr);MAP_CAM.cx=mp3.x;MAP_CAM.cy=mp3.y;MAP_CAM.z=Math.max(MAP_CAM.z,2.5);var nb2=document.querySelector('button[data-s="map"]');if(nb2)nb2.click();drawMapLifePanel()};lrow.appendChild(lb2);
  var stIdx=-1;(world.settlements||[]).forEach(function(st,si){if(st.region===cr.region)stIdx=si});
- if(stIdx>=0){var lb3=document.createElement('button');lb3.textContent='▶ 町で見る';lb3.onclick=function(){TOWN_CAM.sel=stIdx;var nb3=document.querySelector('button[data-s="town"]');if(nb3)nb3.click()};lrow.appendChild(lb3)}
+ if(stIdx>=0){var lb3=document.createElement('button');lb3.textContent='▶ 町で見る';lb3.onclick=function(){TOWN_CAM.sel=stIdx;TOWN_CAM.z=1;TOWN_CAM.cx=144;TOWN_CAM.cy=84;var nb3=document.querySelector('button[data-s="town"]');if(nb3)nb3.click()} /* 町を覗くときも全体表示で開く */;lrow.appendChild(lb3)}
  var lb4=document.createElement('button');lb4.textContent='▶ 一生を再生';lb4.onclick=function(){lifeReplayStart(cr)};lrow.appendChild(lb4);
  el.appendChild(lrow);
 }
