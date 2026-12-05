@@ -5119,11 +5119,13 @@ var ACTION_GLYPHS={
  move:{c:'#7dd3fc',g:['0001000','0000110','1111111','1111111','0000110','0001000','0000000']},
  build:{c:'#f59e0b',g:['0111110','0111111','0000110','0001100','0011000','0110000','1100000']},
  farm:{c:'#84cc16',g:['0001000','0101001','0011100','0001000','0001000','0111000','0000000']},
- fish:{c:'#38bdf8',g:['0011110','0111111','1111111','0111110','0011110','0100110','1000010']}
+ fish:{c:'#38bdf8',g:['0011110','0111111','1111111','0111110','0011110','0100110','1000010']},
+ sail:{c:'#bae6fd',g:['0010000','0011000','0011100','0011110','0011000','1111111','0111110']}
 };
 function actionIconOf(cr){
  if(!cr||cr.alive===false)return null;
  if(cr.fleeTo!==null&&cr.fleeTo!==undefined)return 'flee';
+ if(cr.voyage&&cr.voyage.atSea)return 'sail';
  var day=parts(elapsedNow()).day;
  if((cr.injury&&cr.injury.level>=1&&cr.injury.until>day)||cr.ill)return 'warn';
  if(cr.transit&&cr.transit.kind!=='explore'){if(cr.transit.to===cr.home)return 'home';return 'move'}
@@ -5266,6 +5268,9 @@ function drawMapPx(){
  });
  mapFaces.forEach(function(f){ctx.fillStyle=pxSideColor(f.t,f.sh>=2?2:1);ctx.fillRect(f.x,f.y+17,11,f.sh);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(f.x,f.y+17,11,1)});
  world.settlements.forEach(function(st){var r=world.regions[st.region];var nb=0;(st.buildings||[]).forEach(function(b){if(b.status!=='damaged')nb++});var wdt=nb>=5?10:(nb>=2?8:6),hgt=nb>=5?9:(nb>=2?7:6),ox=r.x*12+Math.round((12-wdt)/2),oy=r.y*20+14-hgt;ctx.fillStyle='#fbbf24';ctx.fillRect(ox,oy,wdt,hgt);ctx.fillStyle='#b45309';ctx.fillRect(ox-1,oy-3,wdt+2,3);if(nb>=5){ctx.fillStyle='#78716c';ctx.fillRect(ox+wdt-3,oy-6,2,3)}}); /* STEP 5：通常マップの集落マーカーも規模で変わる */
+ world.settlements.forEach(function(st){var r=world.regions[st.region];if(!r||!r.discovered)return;
+  if(st.ship){var gx9=r.x*12+8,gy9=r.y*20+1,G9=ACTION_GLYPHS.sail;ctx.fillStyle=st.ship.building?'#a8a29e':(st.ship.damaged?'#f87171':'#f5f0e6');for(var gy9i=0;gy9i<7;gy9i++)for(var gx9i=0;gx9i<7;gx9i++)if(G9.g[gy9i].charAt(gx9i)==='1')ctx.fillRect(gx9+gx9i*0.55,gy9+gy9i*0.55,0.55,0.55)} /* 港の船：建造中は灰色、無事は白、損傷は赤 */
+  if(st.voyage){var vt=world.regions[st.voyage.to];if(vt){var p9d=parts(elapsedNow()).day,pr9=0;if(st.voyage.phase==='stay')pr9=1;else if(st.voyage.phase==='back')pr9=1-Math.max(0,Math.min(1,(p9d-(st.voyage.arriveDay+2))/Math.max(1,st.voyage.returnDay-(st.voyage.arriveDay+2))));else pr9=Math.max(0,Math.min(1,(p9d-st.voyage.departDay)/Math.max(1,st.voyage.arriveDay-st.voyage.departDay)));var sx9=(r.x*12+5)+(vt.x*12+5-(r.x*12+5))*pr9,sy9=(r.y*20+9)+(vt.y*20+9-(r.y*20+9))*pr9;ctx.fillStyle='#78350f';ctx.fillRect(sx9-3,sy9+1,7,2);ctx.fillStyle='#f5f0e6';ctx.fillRect(sx9,sy9-3,1,4);ctx.fillRect(sx9+1,sy9-3,3,3)}}}); /* 航海中の船は、地図の上を本当に進む */
  if(world.graves){var gcnt={};world.graves.forEach(function(g){var r=world.regions[g.region];if(!r||!r.discovered)return;var n2=gcnt[g.region]=(gcnt[g.region]||0)+1;if(n2>3)return;ctx.fillStyle='#a8a29e';ctx.fillRect(r.x*12+1+(n2-1)*4,r.y*20+15,3,4);ctx.fillStyle='#78716c';ctx.fillRect(r.x*12+2+(n2-1)*4,r.y*20+14,1,1)})} /* GRAVES：発見済み地域に墓標の石 */
  world.groups.forEach(function(g){var r=world.regions[g.homeRegion];if(!r||!r.discovered)return;ctx.fillStyle='#f0abfc';ctx.fillRect(r.x*12+1,r.y*20+2,2,2);ctx.fillRect(r.x*12+8,r.y*20+14,2,2)});
  var sora=currentSora();
@@ -5273,7 +5278,7 @@ function drawMapPx(){
  if(mapSelRegion>=0){var mr=world.regions[mapSelRegion];ctx.strokeStyle='#ffa332';ctx.strokeRect(mr.x*12+0.5,mr.y*20+0.5,10,17);
   if(mr.discovered){ctx.fillStyle='#ffa332';ctx.font='9px monospace';ctx.fillText(mr.name,Math.max(0,Math.min(288-mr.name.length*9,mr.x*12)),Math.max(9,mr.y*20-3))}}
  if(world.routeUse){var rk=Object.keys(world.routeUse);for(var ri9=0;ri9<rk.length;ri9++){var cnt=world.routeUse[rk[ri9]];if(cnt<5)continue;var pp=rk[ri9].split('-');var ra=world.regions[+pp[0]],rb=world.regions[+pp[1]];if(!ra||!rb||!ra.discovered||!rb.discovered)continue;ctx.strokeStyle='rgba(216,180,120,'+Math.min(0.65,0.2+cnt*0.02)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ra.x*12+6,ra.y*20+10);if(ctx.quadraticCurveTo)ctx.quadraticCurveTo((ra.x*12+6+rb.x*12+6)/2,(ra.y*20+10+rb.y*20+10)/2-3,rb.x*12+6,rb.y*20+10);else ctx.lineTo(rb.x*12+6,rb.y*20+10);ctx.stroke()}} /* TRANSPORT：往来の多い土地には、踏み固められた道が見える */
- {world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');var ds2=v.s>=2.2?3:2;ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2,ds2,ds2);if(cr.state!=='睡眠中'&&cr.state!=='休息中'&&pxFrame%2===0)ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2-1,1,1);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(MAP_SEL_LIFE===cr.id||isSoraCr(cr)||OBS_FOCUS==='behavior'||v.s>=4.2)drawActionIcon(ctx,cr,pos.x+4,pos.y-8,0.55)})} /* 生命の点は全ズームで表示（遠景は2px、近景は3px）。位置は mapLifePos の実データ連動 */
+ {world.life.forEach(function(cr){if(cr.alive===false)return;var rr2=world.regions[cr.region];if(!rr2||!rr2.discovered)return;var pos=mapLifePos(cr);ctx.fillStyle=isSoraCr(cr)?'#fde047':(PX_COL[speciesIdxOf(cr.species)%PX_COL.length]||'#a7f3d0');var ds2=v.s>=2.2?3:2;ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2,ds2,ds2);if(cr.state!=='睡眠中'&&cr.state!=='休息中'&&pxFrame%2===0)ctx.fillRect(pos.x-ds2/2,pos.y-ds2/2-1,1,1);if(MAP_SEL_LIFE===cr.id){ctx.strokeStyle='#ffffff';ctx.strokeRect(pos.x-2.5,pos.y-2.5,5,5)}if(actionIconOf(cr)){ctx.fillStyle='rgba(2,6,23,0.55)';ctx.fillRect(pos.x+2,pos.y-11,9,9);drawActionIcon(ctx,cr,pos.x+6.5,pos.y-10,0.95)} /* MAPLEG2：地図でも全員の行動が絵で読める（暗いバッジ＋大きめグリフ） */})} /* 生命の点は全ズームで表示（遠景は2px、近景は3px）。位置は mapLifePos の実データ連動 */
  /* SMART LIFE Slice 5：SOCIAL フォーカス — 同じ地域にいる強いつながり（相互関係60以上）を結ぶ。最大40組まで（密度と負荷の制御） */
  if(OBS_FOCUS==='social'){var pairN=0;for(var si=0;si<world.life.length&&pairN<40;si++){var sa=world.life[si];if(sa.alive===false)continue;for(var sj=si+1;sj<world.life.length&&pairN<40;sj++){var sb=world.life[sj];if(sb.alive===false||sb.region!==sa.region)continue;var rab=(sa.relations&&sa.relations[sb.id])||0,rba=(sb.relations&&sb.relations[sa.id])||0;if(Math.min(rab,rba)>=60){var pa=mapLifePos(sa),pb=mapLifePos(sb);dottedLine(ctx,pa.x,pa.y,pb.x,pb.y,'rgba(244,114,182,0.5)');pairN++}}}}
  var effSel=MAP_SEL_LIFE||(OBS_FOCUS==='individual'?(currentSora()?currentSora().id:null):null);
@@ -6735,9 +6740,7 @@ function pxDrawCreature(ctx,cr){
   ctx.fillStyle='#fff7cc';ctx.font='6px monospace';ctx.fillText('SORA',x-8,yy-Math.floor(hpx/2)-6);
  }
  /* SMART LIFE：行動アイコン（遠距離では優先個体のみ＝情報密度の制御） */
- var showIcon=true;
- if(PX_CAM.z<1.6&&OBS_FOCUS!=='behavior'){showIcon=sora||(typeof selectedLife!=='undefined'&&selectedLife===cr.id)||(typeof obsId!=='undefined'&&obsId===cr.id)||(cr.fleeTo!==null&&cr.fleeTo!==undefined)||actionIconOf(cr)==='warn'}
- if(showIcon)drawActionIcon(ctx,cr,x+Math.floor(wpx/2)+3,yy-Math.floor(hpx/2)-6,0.62);
+ drawActionIcon(ctx,cr,x+Math.floor(wpx/2)+3,yy-Math.floor(hpx/2)-7,0.85); /* PXLEG：惑星ビューでも全員の行動アイコンを常時・大きめに（何をしているか一目で） */
  /* SMART ZOOM 近距離：注目個体には名前も表示する */
  if(PX_CAM.z>=3&&!sora&&((typeof selectedLife!=='undefined'&&selectedLife===cr.id)||(typeof obsId!=='undefined'&&obsId===cr.id))){ctx.fillStyle='#e2e8f0';ctx.font='5px monospace';ctx.fillText(cr.name,x-8,yy-Math.floor(hpx/2)-8)}
  return {x:x,y:y};
