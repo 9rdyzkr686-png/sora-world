@@ -181,7 +181,7 @@ body.hasChips section.active{top:64px}
 #scene .panel h2,#scene #scaleCrumb{display:none}
 #scene #regionInfo .dim{display:none}
 #scene #regionInfo{font-size:11px}
-#regionBack,#regionFav,#regionZoom,#regionFollow{display:none!important}
+#regionBack,#regionFav,#regionFollow{display:none!important}
 textarea{height:56px}
 </style>
 </head>
@@ -4822,6 +4822,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(terr==='雪原'&&eraOf(p.day).temp<=-2){for(ni2=0;ni2<5;ni2++){ctx.fillStyle=ni2%2?'rgba(74,222,128,0.13)':'rgba(217,70,239,0.08)';var ay9=6+ni2*7+Math.round(4*Math.sin(pxFrame*0.02+ni2*1.3));ctx.fillRect(0,ay9,288,5)}} /* オーロラ：寒い時代の雪原の夜だけ */
   if(terr==='火山'){ctx.fillStyle='rgba(190,50,10,0.12)';ctx.fillRect(0,0,288,288)} /* 火山：溶岩の赤い反射 */
  }
+ if(RCAM.ri!==ri){RCAM.ri=ri;centerCamOnSora()} /* 地域が変わったら、まず主役（SORA／集落）のいる場所を画面の中心に */
  var dcv=$('regionPx');if(dcv&&regionOff){var dctx=dcv.getContext('2d');if(dctx){var vw2=Math.round(288/REGION_ZOOM),vh2=Math.round(288/REGION_ZOOM);
   var csF=currentSora();if(REGION_FOLLOW&&csF&&TILE_POS[csF.id]&&TILE_POS[csF.id].ri===ri){RCAM.x=Math.max(0,Math.min(288-vw2,Math.round(TILE_POS[csF.id].x-vw2/2)));RCAM.y=Math.max(0,Math.min(288-vh2,Math.round(TILE_POS[csF.id].y-vh2/2)))}
   RCAM.x=Math.max(0,Math.min(288-vw2,RCAM.x));RCAM.y=Math.max(0,Math.min(288-vh2,RCAM.y));
@@ -7407,6 +7408,8 @@ function init(){
  syncArea('main');
  /* HOME：一番見やすい位置に、生きている一枚絵を。起動直後は SORA のいる地域の一枚絵から始める（惑星全体は WORLD エリアからいつでも開ける） */
  REGION_SCENE=true;var rsc3=$('regionScene');if(rsc3)rsc3.textContent='一枚絵：ON';var mb0=navBtnOf('scene');if(mb0)mb0.click();
+ /* BIG VIEW：標準の見え方は「寄り」。キャラも建物も大きく、何をしているか一目で分かる大きさから始める（全体はズームボタン／ピンチでいつでも戻れる） */
+ REGION_ZOOM=1.6;RZ_TARGET=1.6;RCAM.ri=null;var rz3=$('regionZoom');if(rz3)rz3.textContent='ズーム：×1.6';drawRegionView();
  /* SIMPLE UI：どのタブも「まず絵（または先頭パネル）だけ開いて、あとは細い見出しバー」。見出しタップで開閉する。機能・データは一切消さず、表示を折りたたむだけ */
  (function(){var secs=document.getElementsByTagName('section');for(var si=0;si<secs.length;si++){var sec=secs[si];if(sec.id==='scene')continue;var fold=[];for(var ci=0;ci<sec.children.length;ci++){var pn=sec.children[ci];if(!pn.classList||(' '+pn.className+' ').indexOf(' panel ')<0)continue;if(pn.id==='worldReport'||pn.id==='warn')continue;if(!pn.querySelector('h2'))continue;fold.push(pn)}if(!fold.length)continue;var target=fold[0];for(var fi=0;fi<fold.length;fi++)if(fold[fi].querySelector('canvas')){target=fold[fi];break}for(var fj=0;fj<fold.length;fj++){(function(pn2){pn2.classList.add('foldable');pn2.querySelector('h2').addEventListener('click',function(){pn2.classList.toggle('folded')});if(pn2!==target)pn2.classList.add('folded')})(fold[fj])}}})();
 
