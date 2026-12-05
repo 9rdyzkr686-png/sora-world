@@ -1752,6 +1752,48 @@ function hasLivingDescendant(id){
  while(stack.length){var cur=stack.pop(),ks=kids[cur]||[];for(var i=0;i<ks.length;i++){if(seen[ks[i].id])continue;seen[ks[i].id]=1;if(ks[i].alive!==false)return true;stack.push(ks[i].id)}}
  return false;
 }
+function shipDaily(p,wt){ /* 船と遠洋航海：船乗りたちの「もっと遠くへ行ける船がほしい」という願いから生まれた仕組み。船は実在の資材と時間で建ち、遠くの地域へ本当に行き、発見と積荷を持ち帰る。条件が揃わなければ、船は生まれない */
+ (world.settlements||[]).forEach(function(st){
+  var r=world.regions[st.region];if(!r)return;var coastal=r.terrain==='海岸';
+  var res=world.life.filter(function(c){return c.alive!==false&&(c.home===st.region||c.region===st.region)}); /* 住民：定住先か今いる場所がこの集落の地域なら数える */
+  if(!st.ship&&coastal&&(st.materials||0)>=60&&res.length>=6&&(st.buildings||[]).length>=3&&Math.random()<0.05){
+   st.materials-=40;var nm=['カゼ','ホシ','ナミ','ツキ','モリ','ソラ'][idHash(st.id+'ship')%6]+'丸';
+   st.ship={name:nm,builtDay:p.day,readyDay:p.day+20,building:true,damaged:false};
+   add('civilization',st.name+'で造船が始まった（船名：'+nm+'）。船乗りたちの「もっと遠くへ行きたい」という願いに応えるため、資材40を使って船を建て始めた',wt,null,null,{description:'船乗りの願いから生まれた造船',targetIds:[st.id]});return}
+  if(!st.ship)return;var sh=st.ship;
+  if(sh.building&&p.day>=sh.readyDay){sh.building=false;add('civilization',st.name+'で大船「'+sh.name+'」が進水した。住民が見守る中、船は初めて水に浮かんだ',wt,null,null,{description:'大船の進水',targetIds:[st.id]});if(!world.newsExtra)world.newsExtra=[];world.newsExtra.push({wt:wt,text:'進水：'+st.name+'に大船「'+sh.name+'」が完成'});while(world.newsExtra.length>20)world.newsExtra.shift()}
+  if(sh.damaged){if((st.materials||0)>=15&&Math.random()<0.2){st.materials-=15;sh.damaged=false;add('civilization',st.name+'で大船「'+sh.name+'」の修理が終わった',wt)}return}
+  var vy=st.voyage;
+  if(!vy){
+   if(sh.building||p.day-(st.lastVoyageDay||-9999)<25||Math.random()>=0.25)return;
+   var tgt=-1,tgtD=1e9,trade=false,i2,d2;
+   for(i2=0;i2<world.regions.length;i2++){if(i2===st.region)continue;d2=regionDist(st.region,i2);if(d2>=3&&d2<=26&&!world.regions[i2].discovered&&(d2>=10||world.regions[i2].name.indexOf('島')>=0)&&d2<tgtD){tgtD=d2;tgt=i2}} /* 遠方か、陸路の届かない島が航海の目的地 */
+   if(tgt<0){(world.settlements||[]).forEach(function(o){if(o.region===st.region)return;var d3=regionDist(st.region,o.region);if(d3>=10&&d3<=26&&d3<tgtD){tgtD=d3;tgt=o.region;trade=true}})}
+   if(tgt<0)return;
+   var crew=res.filter(function(c){return stageOf(c)==='成体'&&(c.hp||0)>=60&&!c.voyage}).sort(function(a,b){return ((b.personality&&b.personality.curiosity)||50)-((a.personality&&a.personality.curiosity)||50)}).slice(0,3);
+   if(crew.length<2)return;
+   var td=Math.max(3,Math.round(tgtD/3));
+   st.voyage={to:tgt,trade:trade,crew:crew.map(function(c){return c.id}),departDay:p.day,arriveDay:p.day+td,returnDay:p.day+td*2+2,phase:'out'};
+   crew.forEach(function(c){c.voyage={to:tgt,atSea:true};c.state='航海中'});
+   add('civilization',st.name+'の大船「'+sh.name+'」が、'+crew.map(function(c){return c.name}).join('・')+'を乗せて出航した（目指すは遠くの'+(trade?'集落':'海の彼方')+'）',wt,crew[0].id,null,{description:'大船の出航',targetIds:crew.map(function(c){return c.id})});
+   if(regionWeatherFor(st.region,p)==='雷雨'&&Math.random()<0.5){sh.damaged=true;crew.forEach(function(c){if(Math.random()<0.6)c.injury={level:1,until:p.day+6}});add('disaster',st.name+'の大船「'+sh.name+'」が出航直後に嵐に遭い、船体が傷ついた（船員は軽傷）',wt)}
+   return}
+  if(vy.phase==='out'&&p.day>=vy.arriveDay){vy.phase='stay';var tr2=world.regions[vy.to];var cap=findLife(vy.crew[0]);
+   vy.crew.forEach(function(cid){var c=findLife(cid);if(c){c.region=vy.to;c.voyage={to:vy.to,atSea:false};c.state='探索中'}});
+   if(tr2&&!tr2.discovered){tr2.discovered=true;tr2.foundBy=vy.crew[0];tr2.foundDay=p.day;tr2.foundFrom=st.region;if(cap){logLife(cap,'大船での航海の末、未知の地域 '+tr2.name+'（'+tr2.terrain+'）を発見した',wt);addMemory(cap,'初めて見た景色：'+tr2.name+'（'+tr2.terrain+'）',wt);learnPlace(cap,vy.to,p,wt);bumpTrait(cap,'curiosity',wt)}add('discovery',(cap?cap.name+'たち':'船乗りたち')+'が大船の航海の末、新しい地域 '+tr2.name+'（'+tr2.terrain+'）を発見した（'+r.name+'から到達）',wt,vy.crew[0],null,{description:'大船の遠洋航海による発見',targetIds:vy.crew});vy.discovery=true}
+   else add('civilization',st.name+'の大船「'+sh.name+'」が'+(tr2?tr2.name:'目的地')+'に到着した',wt);
+   return}
+  if(vy.phase==='stay'&&p.day>=vy.arriveDay+2){vy.phase='back';vy.crew.forEach(function(cid){var c=findLife(cid);if(c){c.voyage={to:st.region,atSea:true};c.state='航海中'}});
+   var tr3=world.regions[vy.to];vy.cargo={food:0,materials:0};
+   if(tr3){if((tr3.food||0)>=50)vy.cargo.food=Math.min(20,Math.floor(tr3.food/4));if(tr3.terrain==='山脈'||tr3.terrain==='森林'||tr3.terrain==='鉱脈洞')vy.cargo.materials=12}
+   if(regionWeatherFor(vy.to,p)==='雷雨'&&Math.random()<0.4){sh.damaged=true;add('disaster',st.name+'の大船「'+sh.name+'」が帰路で嵐に遭い、船体が傷ついた',wt)}
+   return}
+  if(vy.phase==='back'&&p.day>=vy.returnDay){var cg=vy.cargo||{food:0,materials:0};
+   vy.crew.forEach(function(cid){var c=findLife(cid);if(c){c.region=st.region;c.voyage=null;c.state='休息中';logLife(c,'大船の航海から'+st.name+'へ帰ってきた',wt)}});
+   if(cg.food)st.foodStock=(st.foodStock||0)+cg.food;if(cg.materials)st.materials=Math.min(300,(st.materials||0)+cg.materials);
+   add('civilization',st.name+'の大船「'+sh.name+'」が帰港した'+((cg.food||cg.materials)?('（積荷：'+(cg.food?'食料'+cg.food+' ':'')+(cg.materials?'資材'+cg.materials:'')+'）'):'')+(vy.discovery?'。船乗りたちは、未知の海の話を集落に持ち帰った':''),wt,vy.crew[0],null,{description:'大船の帰港',targetIds:vy.crew});
+   st.voyage=null;st.lastVoyageDay=p.day}
+ })}
 function raidDaily(p,wt){ /* 野生動物の集落襲撃：近隣に棲む空腹の肉食獣が、集落の食料と気配に惹かれて入り込む。住民の結束が本物なら追い払える。襲う側も住民ではなく、近隣地域から来た野生の個体だけ */
  (world.settlements||[]).forEach(function(st){
   if(st.lastRaidDay&&p.day-st.lastRaidDay<25)return;
@@ -2196,7 +2238,7 @@ function dailyEcosystem(p,wt){
  }
  var pop=aliveCount();
  if(p.day>world.healthHist.lastDay){world.healthTrend=pop-world.healthHist.lastPop;world.healthHist.lastPop=pop;world.healthHist.lastDay=p.day}
- dailyCivilization(p,wt);raidDaily(p,wt);banditDaily(p,wt);conflictDaily(p,wt);growthProblemsDaily(p,wt);refugeeDaily(p,wt);boundaryDaily(p,wt);
+ dailyCivilization(p,wt);raidDaily(p,wt);banditDaily(p,wt);conflictDaily(p,wt);growthProblemsDaily(p,wt);refugeeDaily(p,wt);boundaryDaily(p,wt);shipDaily(p,wt);
  pushSnap(p);
 }
 
@@ -4703,6 +4745,11 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(b.name==='農園'){var wv9=isNum(r.waterLevel)?r.waterLevel:50;ctx.fillStyle=wv9<25?'#6b5335':'#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle=wv9<25?'#b5a642':(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,wv9<25?1:2); /* STEP 3：乾いた畑は土も作物も枯れた色になる（地域の水分量＝実データ） */ /* LVE D：畑の色は地域の実り具合（食料）で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}ctx.fillStyle='#a1804f';for(var fp9=0;fp9<4;fp9++)ctx.fillRect(bx2+fp9*11,by2+TS-2,2,3);ctx.fillStyle='#78350f';ctx.fillRect(bx2+16,by2+4,2,9);ctx.fillStyle='#b45309';ctx.fillRect(bx2+12,by2+6,10,2);ctx.fillStyle='#facc15';ctx.fillRect(bx2+15,by2+2,4,3);continue} /* 柵と案山子 */
     if(b.name==='記念碑'){ctx.fillStyle='#78716c';ctx.fillRect(bx2+8,by2+2,8,22);ctx.fillStyle='#a8a29e';ctx.fillRect(bx2+6,by2,12,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+4,by2+24,16,3);continue}
    ctx.save();if(ctx.scale){ctx.translate(bx2+18,by2+28);ctx.scale(1.4,1.4);ctx.translate(-(bx2+18),-(by2+28))}drawHouseShape(ctx,bx2,by2,st,b,night,p.day,bi2);ctx.restore();}} /* 家は敷地に根ざしたまま1.4倍（見える範囲はそのまま） */
+  if(st&&(st.ship||st.voyage)){var anx=-1,any=-1;for(var wy2=2;wy2<15&&anx<0;wy2++)for(var wx2=1;wx2<15;wx2++){if(tileWater(ri,terr,wx2,wy2)&&(tileWalkable(ri,terr,wx2+1,wy2,st)||tileWalkable(ri,terr,wx2,wy2+1,st))){anx=wx2*TS+9;any=wy2*TS+9;break}}
+   if(anx>=0){var shp=st.ship,sx9=anx,sy9=any,bob9=Math.round(2*Math.sin(pxFrame*0.08));
+    if(st.voyage){var vt=world.regions[st.voyage.to],dx9=Math.sign((vt?vt.x:0)-r.x)||1,dy9=Math.sign((vt?vt.y:0)-r.y),tot9=Math.max(1,st.voyage.returnDay-st.voyage.departDay),el9=(p.day-st.voyage.departDay)/tot9,pr9=st.voyage.phase==='stay'?0.5:(st.voyage.phase==='back'?1-el9:el9);sx9=Math.max(14,Math.min(274,anx+dx9*pr9*110));sy9=Math.max(14,Math.min(274,any+dy9*pr9*70))}
+    if(shp&&shp.building){ctx.fillStyle='#a16207';ctx.fillRect(sx9-10,sy9+2,20,3);ctx.fillRect(sx9-12,sy9-4,2,10);ctx.fillRect(sx9+10,sy9-4,2,10);ctx.fillStyle='#d6d3d1';ctx.fillRect(sx9-12,sy9-4,24,2)}
+    else{ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(sx9-9,sy9+7+bob9,18,1);ctx.fillStyle='#78350f';ctx.fillRect(sx9-10,sy9+2+bob9,20,4);ctx.fillRect(sx9-8,sy9+5+bob9,16,2);ctx.fillStyle='#a16207';ctx.fillRect(sx9-1,sy9-10+bob9,2,12);ctx.fillStyle='#f5f0e6';ctx.fillRect(sx9+1,sy9-9+bob9,8,8);ctx.fillStyle='#dc2626';ctx.fillRect(sx9+1,sy9-9+bob9,8,2);if(shp&&shp.damaged){ctx.fillStyle='#1c1917';ctx.fillRect(sx9-6,sy9+3+bob9,3,2)}}}} /* 船：停泊・造船・航海中、すべて実データの姿 */
   if(st&&st.memorialTrees){st.memorialTrees.forEach(function(mt){var age=p.day-(mt.plantedDay||0),tx0=mt.gx*TS,ty0=mt.gy*TS,cs=age<100?6:(age<400?10:14);ctx.fillStyle='#78350f';ctx.fillRect(tx0+8,ty0+10,2,age<100?5:8);ctx.fillStyle=age<100?'#4ade80':'#22c55e';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,cs-2);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,2)})} /* 記念樹：出来事のあとに植えられ、年々育つ */
   if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS,ph=planPhaseOf(st.plan);
    ctx.fillStyle='rgba(120,72,20,0.35)';ctx.fillRect(psx-2,psy-2,TS*2+4,TS+16); /* 整地された更地 */
@@ -4735,7 +4782,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  (r.points||[]).forEach(function(pt,pi3){if(!pt.found)return;var px3=(idHash(ri+'pt'+pi3)%14+1)*TS,py3=(idHash(ri+'pt2'+pi3)%9+1)*TS;if(pt.ruins){if(REGION_SCENE){drawRuinsScene(ctx,px3-9,py3-8,pt,ri)}else{ctx.fillStyle='#78716c';ctx.fillRect(px3,py3+6,16,10);ctx.fillStyle='#a8a29e';ctx.fillRect(px3+2,py3,12,7)}}else{ctx.fillStyle='#facc15';ctx.fillRect(px3+7,py3+4,3,3)}});
  if(world.living&&world.living.habitats)for(var hk in world.living.habitats){var H=world.living.habitats[hk];if(H.nest===ri){var nx=(idHash('nv'+hk)%14+1)*TS,ny=(idHash('nv2'+hk)%10+1)*TS;ctx.fillStyle='#92400e';ctx.fillRect(nx+2,ny+10,14,6);ctx.fillStyle='#b45309';ctx.fillRect(nx+5,ny+7,8,4)}}
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===ri)res.push(cr)});
- res.slice(0,10).slice().sort(function(a,b){var ya=TILE_POS[a.id]?TILE_POS[a.id].y:(((idHash(a.id+'ry')%9)+1)*TS+5),yb=TILE_POS[b.id]?TILE_POS[b.id].y:(((idHash(b.id+'ry')%9)+1)*TS+5);return ya-yb}).forEach(function(cr){var sora=isSoraCr(cr);var tp=TILE_POS[cr.id];
+ res.slice(0,10).slice().sort(function(a,b){var ya=TILE_POS[a.id]?TILE_POS[a.id].y:(((idHash(a.id+'ry')%9)+1)*TS+5),yb=TILE_POS[b.id]?TILE_POS[b.id].y:(((idHash(b.id+'ry')%9)+1)*TS+5);return ya-yb}).forEach(function(cr){if(cr.voyage&&cr.voyage.atSea)return;var sora=isSoraCr(cr);var tp=TILE_POS[cr.id];
   if(!tp||tp.ri!==ri){var sx0=(idHash(cr.id+'rx')%13)+1,sy0=(idHash(cr.id+'ry')%9)+1;if(!tileWalkable(ri,terr,sx0,sy0,st)){sx0=1;sy0=1}tp=TILE_POS[cr.id]={ri:ri,x:sx0*TS+4,y:sy0*TS+5,tx:sx0,ty:sy0,path:[],wait:0,cnt:0}}
   if(!tp.path.length){if(tp.wait>0)tp.wait--;else{var tg=tileTargetFor(cr,ri,terr,st,tp.cnt);tp.cnt++;if(tg){var pf=tileBFS(ri,terr,st,tp.tx,tp.ty,tg[0],tg[1]);if(pf&&pf.length)tp.path=pf;else tp.wait=3}else tp.wait=6}}
   if(tp.path.length){var np=tp.path[0],nxp=np[0]*TS+4,nyp=np[1]*TS+5,dx=nxp-tp.x,dy=nyp-tp.y,spd=(cr.state==='遊び中'||(cr.fleeTo!==null&&cr.fleeTo!==undefined))?7:4.5;
@@ -4778,7 +4825,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    ctx.restore();
  }
  /* OBJECT INTERACTION：選択個体と「巣・最も親しい仲間・親」の実在の結びつきを点線で結ぶ */
- if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;var px2=ptp.x+7,py2=ptp.y+2;
+ if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;if(pc.voyage&&pc.voyage.atSea)continue;var px2=ptp.x+7,py2=ptp.y+2;
   if(pc.state==='食事中'){ctx.fillStyle='#fb923c';ctx.fillRect(px2+3,py2+5+(pxFrame%6>=3?1:0),3,2);ctx.fillStyle='#65a30d';ctx.fillRect(px2+4,py2+4+(pxFrame%6>=3?1:0),1,1)} /* 食事：目の前の実をついばむ */
   else if(pc.state==='遊び中'){ctx.fillStyle='#fde68a';ctx.fillRect(px2+6,py2+6-((pxFrame%4<2)?2:0),2,2);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(px2+6,py2+9,2,1)} /* 遊び：跳ねる小さなボール */
   else if(pc.state==='交流中'){ctx.fillStyle='#f9a8d4';if(pxFrame%4<2){ctx.fillRect(px2-4,py2-6,1,1);ctx.fillRect(px2-2,py2-7,1,1)}else{ctx.fillRect(px2-3,py2-7,1,1);ctx.fillRect(px2-1,py2-6,1,1)}} /* 交流：頭上に会話の粒が行き交う */
