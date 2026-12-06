@@ -1753,6 +1753,70 @@ function hasLivingDescendant(id){
  while(stack.length){var cur=stack.pop(),ks=kids[cur]||[];for(var i=0;i<ks.length;i++){if(seen[ks[i].id])continue;seen[ks[i].id]=1;if(ks[i].alive!==false)return true;stack.push(ks[i].id)}}
  return false;
 }
+function hourlySocial(p,wt){ /* 時間単位の小さな出来事：見舞い・差し入れ・追いかけっこ・訪問。全部、実在の関係・体調・空腹から起き、相手のそばへ歩いて行く（talkWith）ことで画面に見える */
+ if(!p||!world.life||world.life.length<2)return;
+ if(!world.hourlyCd)world.hourlyCd={};
+ var cd=world.hourlyCd;if(Object.keys(cd).length>500)world.hourlyCd=cd={};
+ function cdk(k,gap){if(cd[k]!==undefined&&p.day-cd[k]<gap)return false;cd[k]=p.day;return true}
+ function meet(a,b){a.talkWith=b.id;b.talkWith=a.id;if(a.state!=='睡眠中')a.state='交流中';if(b.state!=='睡眠中'&&!b.ill)b.state='交流中'}
+ function relOf(a,b){return Math.max(a.relations[b.id]||0,b.relations[a.id]||0)}
+ function bumpR(a,b,d){a.relations[b.id]=clamp((a.relations[b.id]||0)+d,0,100);b.relations[a.id]=clamp((b.relations[a.id]||0)+d,0,100)}
+ var byReg={};
+ world.life.forEach(function(c){if(c.alive===false||c.transit||(c.voyage&&c.voyage.atSea)||c.state==='睡眠中')return;if(!byReg[c.region])byReg[c.region]=[];byReg[c.region].push(c)});
+ for(var ri9 in byReg){var arr=byReg[ri9];if(arr.length<2)continue;
+  for(var t9=0;t9<2;t9++){if(Math.random()>0.4)continue;var a=arr[Math.floor(Math.random()*arr.length)],b=arr[Math.floor(Math.random()*arr.length)];if(a===b)continue;var r9=relOf(a,b);
+   if(world.misunderstandings&&world.misunderstandings.length){var mi=-1;for(var m9=0;m9<world.misunderstandings.length;m9++){var ms=world.misunderstandings[m9];if((ms.a===a.id&&ms.b===b.id)||(ms.a===b.id&&ms.b===a.id)){mi=m9;break}}
+    if(mi>=0&&Math.random()<0.5){world.misunderstandings.splice(mi,1);bumpR(a,b,8);meet(a,b);logLife(a,b.name+'と話し、噂の誤解が解けた',wt);logLife(b,a.name+'と話し、噂の誤解が解けた',wt);continue}}
+   if(b.postpartum&&p.day<b.postpartum.until&&b.partner===a.id&&cdk('pp'+a.id+'>'+b.id,1)){meet(a,b);b.hunger=clamp(b.hunger-15,0,100);bumpR(a,b,3);logLife(a,'産後の'+b.name+'に食べ物を届けた',wt);continue}
+   if(a.postpartum&&p.day<a.postpartum.until&&a.partner===b.id&&cdk('pp'+b.id+'>'+a.id,1)){meet(a,b);a.hunger=clamp(a.hunger-15,0,100);bumpR(a,b,3);logLife(b,'産後の'+a.name+'に食べ物を届けた',wt);continue}
+   var sick=(b.ill||(b.injury&&b.injury.level>=1&&b.injury.until>p.day))?b:((a.ill||(a.injury&&a.injury.level>=1&&a.injury.until>p.day))?a:null);
+   if(sick&&r9>=25){var vis=sick===b?a:b;if(cdk('vis'+vis.id+'>'+sick.id,1)){meet(vis,sick);sick.hp=clamp(sick.hp+2,10,100);bumpR(vis,sick,3);logLife(vis,sick.name+'を見舞った',wt);logLife(sick,vis.name+'が見舞いに来てくれた',wt);continue}}
+   var hungry=b.hunger>=65?b:(a.hunger>=65?a:null);
+   if(hungry&&r9>=20){var giver=hungry===b?a:b;if(giver.hunger<=50&&cdk('gift'+giver.id+'>'+hungry.id,2)){meet(giver,hungry);hungry.hunger=clamp(hungry.hunger-12,0,100);giver.hunger=clamp(giver.hunger+4,0,100);bumpR(giver,hungry,3);logLife(giver,hungry.name+'に食べ物を分け与えた',wt);logLife(hungry,giver.name+'から食べ物をもらった',wt);continue}}
+   if(stageOf(a)==='幼体'&&stageOf(b)==='幼体'&&p.h>=8&&p.h<18){a.talkWith=b.id;b.talkWith=a.id;if(Math.random()<0.6){a.state='遊び中';b.state='遊び中'}if(Math.random()<0.3)logLife(a,b.name+'と追いかけっこをした',wt);continue}
+   if(r9>=50&&Math.random()<0.35){meet(a,b);bumpR(a,b,1);if(Math.random()<0.3)logLife(a,b.name+'のそばに寄った',wt);continue}
+  }
+ }
+}
+function lifeCareDaily(p,wt){ /* 暮らしリアリティ：出産の回復・孤児の引き取り・長老の介護・まとめ役の跡継ぎ・噂の誤解・川の変化 */
+ if(!world.life)return;
+ var i,j,cr;
+ for(i=0;i<world.life.length;i++){cr=world.life[i];if(cr.alive===false||!cr.postpartum)continue;if(p.day>=cr.postpartum.until){var ch9=findLife(cr.postpartum.child);delete cr.postpartum;logLife(cr,'出産から回復し、普段の暮らしに戻った',wt);lifeEvent(cr,'family',2,'出産から回復した'+(ch9?'（子：'+ch9.name+'）':''),p.day,ch9?[ch9.id]:[])}}
+ for(i=0;i<world.life.length;i++){var kid=world.life[i];if(kid.alive===false||stageOf(kid)!=='幼体'||kid.adoptedBy||!kid.parents||!kid.parents.length)continue;
+  var anyPar=false;for(j=0;j<kid.parents.length;j++){var par=null;for(var q9=0;q9<world.life.length;q9++)if(world.life[q9].id===kid.parents[j])par=world.life[q9];if(par&&par.alive!==false)anyPar=true} /* 親の記録が見つからない場合も「生きている親はいない」として扱う。deathDayと現在日の比較はしない（復元した世界では時計が若返るため） */
+  if(anyPar)continue;
+  var best=null,bs=-1;for(j=0;j<world.life.length;j++){var ad=world.life[j];if(ad.alive===false||ad.id===kid.id||stageOf(ad)==='幼体'||ad.transit)continue;var sc=(ad.relations[kid.id]||0)+((ad.personality&&ad.personality.kindness)||0)*0.6+(ad.region===kid.region?15:0)+(ad.home===kid.home?10:0);if(sc>bs){bs=sc;best=ad}} /* 引き取り手は「縁」で決まる：近くにいなくても、迎えに行く */
+  if(best&&bs>=45){kid.adoptedBy=best.id;kid.home=best.home;if(kid.region!==best.region&&!kid.transit){var td9=Math.max(1,Math.round(regionDist(kid.region,best.region)/6));kid.transit={to:best.region,from:kid.region,daysLeft:td9,total:td9,kind:'explore'};logLife(kid,best.name+'に引き取られ、'+world.regions[best.region].name+'へ向かった',wt)}kid.relations[best.id]=Math.max(kid.relations[best.id]||0,65);best.relations[kid.id]=Math.max(best.relations[kid.id]||0,65);add('culture',best.name+'が、親を亡くした'+kid.name+'を引き取って育てることになった（'+world.regions[kid.region].name+'）',wt,null,null,{description:'孤児の引き取り',targetIds:[best.id,kid.id]});lifeEvent(best,'family',3,'孤児の引き取り：'+kid.name+'を育てることになった',p.day,[kid.id]);lifeEvent(kid,'family',3,best.name+'に引き取られた',p.day,[best.id])}
+  else if(!kid.orphanNoted){kid.orphanNoted=1;logLife(kid,'親を亡くし、集落の仲間に見守られている',wt)}
+ }
+ for(i=0;i<world.life.length;i++){var el=world.life[i];if(el.alive===false)continue;if(!(stageOf(el)==='老体'||(el.hp<35&&stageOf(el)!=='幼体')))continue;
+  var carer=el.caredBy?findLife(el.caredBy):null;
+  if(!carer||carer.alive===false||carer.id===el.id||carer.home!==el.home){carer=null;var bc=-1;for(j=0;j<world.life.length;j++){var cd2=world.life[j];if(cd2.alive===false||cd2.id===el.id||stageOf(cd2)!=='成体'||cd2.hp<=50)continue;if(cd2.home!==el.home&&cd2.region!==el.region)continue;var sc2=(cd2.relations[el.id]||0)+((cd2.personality&&cd2.personality.kindness)||0)*0.5;if(sc2>bc){bc=sc2;carer=cd2}}
+   if(carer){el.caredBy=carer.id;lifeEvent(el,'family',2,carer.name+'が見守り・介護を始めた',p.day,[carer.id]);lifeEvent(carer,'family',2,el.name+'の見守り・介護を始めた',p.day,[el.id])}else el.caredBy=null}
+  if(carer&&carer.alive!==false&&(carer.region===el.region||carer.home===el.home)){el.hp=clamp(el.hp+2,10,100);if(el.hunger>55)el.hunger=55;el.relations[carer.id]=clamp((el.relations[carer.id]||0)+1,0,100);carer.relations[el.id]=clamp((carer.relations[el.id]||0)+1,0,100);carer.fatigue=clamp(carer.fatigue+3,0,100)}
+ }
+ (world.settlements||[]).forEach(function(st){
+  var res=world.life.filter(function(c){return c.alive!==false&&!isSoraCr(c)&&c.home===st.region&&stageOf(c)!=='幼体'}); /* SORA-01はまとめ役にならない（管理者ではなく一人の生活者） */
+  if(!res.length){st.elderId=null;st.dispute=null;return}
+  function sup(c){var s=c.ageDays/10;res.forEach(function(o){if(o.id!==c.id)s+=(o.relations[c.id]||0)/25});return s}
+  if(st.dispute){if(p.day>=st.dispute.until){var ca=findLife(st.dispute.a),cb=findLife(st.dispute.b),win=null;
+    if(ca&&ca.alive!==false&&cb&&cb.alive!==false)win=sup(ca)>=sup(cb)?ca:cb;else if(ca&&ca.alive!==false)win=ca;else if(cb&&cb.alive!==false)win=cb;else win=res.slice().sort(function(x,y){return sup(y)-sup(x)})[0];
+    st.dispute=null;if(win){st.elderId=win.id;add('culture',st.name+'のまとめ役は'+win.name+'に決まった（跡継ぎの話し合いを経て）',wt,null,null,{description:'跡継ぎの決定',targetIds:[win.id]})}}return}
+  var cur=st.elderId?findLife(st.elderId):null;
+  if(cur&&cur.alive!==false&&cur.home===st.region)return;
+  var sorted=res.slice().sort(function(x,y){return sup(y)-sup(x)}),top=sorted[0];
+  if(cur&&sorted.length>1&&res.length>=5){var second=sorted[1];if(sup(top)-sup(second)<=Math.max(4,sup(top)*0.12)){st.dispute={a:top.id,b:second.id,until:p.day+4};top.relations[second.id]=clamp((top.relations[second.id]||0)-4,0,100);second.relations[top.id]=clamp((second.relations[top.id]||0)-4,0,100);add('culture',st.name+'では、まとめ役（'+cur.name+'）を亡くし、跡継ぎを巡って'+top.name+'と'+second.name+'の支持が割れている',wt,null,null,{description:'跡継ぎ争い',targetIds:[top.id,second.id]});return}}
+  if(top&&st.elderId!==top.id){var had=!!st.elderId;st.elderId=top.id;if(had)add('culture',st.name+'の新しいまとめ役に'+top.name+'がなった',wt,null,null,{description:'まとめ役の交代',targetIds:[top.id]})}
+ });
+ if(!world.misunderstandings)world.misunderstandings=[];
+ if(world.newsNet&&world.newsNet.length&&world.misunderstandings.length<4&&Math.random()<0.35){
+  var it=world.newsNet[Math.floor(Math.random()*world.newsNet.length)],kn=Object.keys(it.knowers||{}).map(function(id){return findLife(id)}).filter(function(c){return c&&c.alive!==false});
+  if(kn.length>=3){var ka=kn[Math.floor(Math.random()*kn.length)],kb=kn[Math.floor(Math.random()*kn.length)];
+   if(ka&&kb&&ka.id!==kb.id&&ka.region===kb.region&&!world.misunderstandings.some(function(m){return (m.a===ka.id&&m.b===kb.id)||(m.a===kb.id&&m.b===ka.id)})){world.misunderstandings.push({a:ka.id,b:kb.id,day:p.day,eid:it.eid});ka.relations[kb.id]=clamp((ka.relations[kb.id]||0)-6,0,100);kb.relations[ka.id]=clamp((kb.relations[ka.id]||0)-6,0,100);logLife(ka,'噂の食い違いで、'+kb.name+'と少し気まずくなった',wt);logLife(kb,'噂の食い違いで、'+ka.name+'と少し気まずくなった',wt);world.newsExtra.push({wt:wt,text:'噂の食い違い：'+ka.name+'と'+kb.name+'の間に誤解が生まれた'});while(world.newsExtra.length>20)world.newsExtra.shift()}}
+ }
+ if(world.lastDisasterType==='洪水'&&world.lastDisasterDay===p.day&&isNum(world.lastDisasterRegion)){var fr=world.regions[world.lastDisasterRegion];
+  if(fr&&(fr.terrain==='河川'||fr.terrain==='湖')&&(!fr.riverShiftDay||p.day-fr.riverShiftDay>240)&&Math.random()<0.3){fr.riverShift=Math.max(-2,Math.min(2,(fr.riverShift||0)+(Math.random()<0.5?1:-1)));fr.riverShiftDay=p.day;if(typeof RIVER_COURSE!=='undefined')delete RIVER_COURSE[world.lastDisasterRegion];fr.waterLevel=clamp((fr.waterLevel||50)+4,0,100);add('nature',fr.name+'では、洪水のあとで川の流れが少し変わった',wt,null,null,{description:'川の変化：洪水による流路の変化',targetIds:[]})}}
+}
 function shipDaily(p,wt){ /* 船と遠洋航海：船乗りたちの「もっと遠くへ行ける船がほしい」という願いから生まれた仕組み。船は実在の資材と時間で建ち、遠くの地域へ本当に行き、発見と積荷を持ち帰る。条件が揃わなければ、船は生まれない */
  (world.settlements||[]).forEach(function(st){
   var r=world.regions[st.region];if(!r)return;var coastal=r.terrain==='海岸';
@@ -2199,6 +2263,7 @@ function dailyEcosystem(p,wt){
    child.bornDay=p.day;lifeEvent(child,'birth',3,'誕生：'+world.regions[a.region].name,p.day,[a.id,b.id]);if(child.nameFrom)lifeEvent(child,'family',2,'名前の継承：'+((findLife(child.nameFrom)||{}).name||'')+'の名を受け継いだ',p.day,[child.nameFrom]);lifeEvent(a,'family',3,'子が生まれた：'+cname,p.day,[child.id]);lifeEvent(b,'family',3,'子が生まれた：'+cname,p.day,[child.id]);
    a.partner=b.id;b.partner=a.id;a.partnerDay=p.day;b.partnerDay=p.day;
    a.lastBirthDay=p.day;b.lastBirthDay=p.day;
+   var bearer=Math.random()<0.5?a:b;bearer.postpartum={until:p.day+6,child:child.id};lifeEvent(bearer,'family',3,'出産の負担：'+cname+'を産み、しばらく体を休める必要がある',p.day,[child.id]);logLife(bearer,cname+'を出産し、体を休めている',wt);
    addMemory(a,'子が生まれた：'+cname,wt);addMemory(b,'子が生まれた：'+cname,wt);
    add('birth',a.name+'と'+b.name+'の子 '+cname+'（'+cspecies+'）が'+world.regions[a.region].name+'で生まれた',wt);
    if(newSpecies)add('birth','新種の発生：'+cspecies,wt);
@@ -2276,7 +2341,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);homecomingDaily(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);newsDaily(p,wt);repayDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);homecomingDaily(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);newsDaily(p,wt);repayDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);lifeCareDaily(p,wt);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   if(p.h===17)storyTell(p,wt);
@@ -2302,6 +2367,7 @@ function simulate(){
     continue;
    }
    if(cr.transit){cr.state='遠征中';continue}
+   if(cr.postpartum&&p.day<cr.postpartum.until&&Math.random()<0.55){cr.state='休息中';cr.fatigue=clamp(cr.fatigue-10,0,100);continue} /* 出産の負担：産後しばらくは休みがちになる */
    var r=Math.random();
    if(night&&cr.fatigue>25){
     if(cr.state!=='睡眠中'){cr.state='睡眠中';logLife(cr,'眠りについた（'+world.regions[cr.region].name+'）',wt)}
@@ -2329,6 +2395,7 @@ function simulate(){
     continue;
    }
    if(cr.fatigue>=75){cr.state='休息中';cr.fatigue=clamp(cr.fatigue-20,0,100);logLife(cr,reg.name+'で休息した',wt);continue}
+   if(!night&&(reg.terrain==='湖'||reg.terrain==='河川'||reg.terrain==='海岸'||reg.terrain==='湿地'||reg.terrain==='地下湖')&&cr.drinkDay!==p.day&&((p.h>=6&&p.h<=10)||(p.h>=15&&p.h<=18))&&Math.random()<0.12){cr.drinkDay=p.day;cr.state='水飲み中';cr.fatigue=clamp(cr.fatigue-4,0,100);logLife(cr,reg.name+'の水辺で水を飲んだ',wt);continue} /* 水飲み：水辺の地域では、朝と夕方に水を飲みに行く（実在の行動） */
    if(!night&&cr.hp>30&&cr.hunger<85){
     var wst=null,wfm=null;
     for(var wi=0;wi<world.settlements.length;wi++){var ws2=world.settlements[wi];if(ws2.region!==cr.region)continue;if(ws2.plan&&(ws2.plan.builderId===cr.id||(ws2.plan.helpers||[]).indexOf(cr.id)>=0))wst=ws2;if(ws2.farm&&ws2.farm.byId===cr.id)wfm=ws2}
@@ -2408,7 +2475,7 @@ function simulate(){
      var first=!(cr.relations[ot.id]||ot.relations[cr.id]);
      var nv=clamp((cr.relations[ot.id]||0)+3,0,100);
      cr.relations[ot.id]=nv;ot.relations[cr.id]=clamp((ot.relations[cr.id]||0)+3,0,100);
-     cr.state='交流中';
+     cr.state='交流中';cr.talkWith=ot.id;ot.talkWith=cr.id;
      logLife(cr,ot.name+'と交流した（'+reg.name+'）',wt);
      if(cr.id==='sora-01'||ot.id==='sora-01')world.lastSoraMeetDay=p.day;
      if(first){
@@ -2426,6 +2493,7 @@ function simulate(){
    }
   }
  }
+ hourlySocial(p,wt);
  yearSummaries(oldElapsed,newElapsed);
  if(batchMode){
   world.lastSim=world.lastSim+steps*hourMs;world.catchUp=true;
@@ -2919,6 +2987,7 @@ function buildNeed(st,pop){
  return null;
 }
 function buildDaily(st,p,wt,pop){
+ if(st.dispute&&p.day<st.dispute.until)return; /* 跡継ぎの話し合いがつくまで、大きな建築は止まる */
  var pl=st.plan;
  if(pl){
   var b=findLife(pl.builderId);
@@ -4202,6 +4271,7 @@ function riverCourse(ri){if(RIVER_COURSE[ri]!==undefined)return RIVER_COURSE[ri]
   function argRow(col){var bi=0,bv=1e9;for(var j=0;j<12;j++)if(F[j][col]<bv){bv=F[j][col];bi=j}return bi}
   function argCol(row2){var bi=0,bv=1e9;for(var j=0;j<16;j++)if(F[row2][j]<bv){bv=F[row2][j];bi=j}return bi}
   if(Math.min(avW,avE)<=Math.min(avN,avS))res={axis:'x',a0:argRow(0),a1:argRow(15)};else res={axis:'y',a0:argCol(0),a1:argCol(11)}} /* 川は標高場の低い辺どうしを結んで流れる */
+ if(res&&typeof world!=='undefined'&&world.regions&&world.regions[ri]&&(world.regions[ri].riverShift||0)!==0){var sh9=world.regions[ri].riverShift,lim9=res.axis==='x'?11:15;res={axis:res.axis,a0:Math.max(0,Math.min(lim9,res.a0+sh9)),a1:Math.max(0,Math.min(lim9,res.a1+sh9))}} /* 川の変化：洪水で変わった流路（保存された riverShift）を反映する */
  RIVER_COURSE[ri]=res;return res}
 function riverCenterAt(rc,i,span){var c=rc.a0+(rc.a1-rc.a0)*(span?i/span:0);c+=(((i*7)%5<2)?-0.5:((i*7)%5>3)?0.5:0);return c}
 function tileElev(ri,terr,gx,gy){if(tileWater(ri,terr,gx,gy))return 0;var F=tileField(ri);if(F&&gx>=0&&gx<16&&gy>=0&&gy<12){var e=Math.round((F[gy][gx]-1.2)*0.85);return e<0?0:(e>3?3:e)}var base={'山脈':2,'火山':2,'雪原':2,'森林':1,'草原':1,'遺跡周辺':1,'砂漠':1,'洞窟':1,'海岸':0,'湿地':0,'湖':0,'河川':0}[terr];if(base===undefined)base=1;var e2=base+(idHash(ri+'e'+gx+'x'+gy)%2);return e2>3?3:e2}
@@ -4641,6 +4711,9 @@ function tileTargetFor(cr,ri,terr,st,cnt){var r=world.regions[ri];
  if(cr.state==='建築中'&&st&&st.plan){var pbl=st.buildings||[];if(pbl.length<8){var pgx=1+(pbl.length%4)*4,py2=(pbl.length<4?5:9)+2;if(py2<12&&tileWalkable(ri,terr,pgx+1,py2,st))return[pgx+1,py2];if(py2<12&&tileWalkable(ri,terr,pgx,py2,st))return[pgx,py2]}}
  if(cr.state==='農作業中'&&st){var abl=st.buildings||[];for(var afi=0;afi<Math.min(8,abl.length);afi++){if(abl[afi].name!=='農園')continue;var agx=(1+(afi%4)*4)+1,agy=(afi<4?5:9)-1;if(agy>=1&&tileWalkable(ri,terr,agx,agy,st))return[agx,agy]}}
  if(cr.state==='釣り中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}return null}
+ if(cr.state==='水飲み中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}}
+ if(cr.state==='交流中'&&cr.talkWith){var tw9=findLife(cr.talkWith);if(tw9&&tw9.alive!==false&&tw9.region===ri){var tp9=TILE_POS[tw9.id];if(tp9&&tp9.ri===ri){var adj9=[[tp9.tx+1,tp9.ty],[tp9.tx-1,tp9.ty],[tp9.tx,tp9.ty+1],[tp9.tx,tp9.ty-1]];for(var aj9=0;aj9<4;aj9++){if(tileWalkable(ri,terr,adj9[aj9][0],adj9[aj9][1],st))return adj9[aj9]}}}} /* 交流中は相手のそばへ歩いて行く：世間話の輪は本当に集まってできる */
+ if(stageOf(cr)==='幼体'&&(cr.state==='遊び中'||cr.state==='交流中'||cr.state==='休息中')&&cr.parents){for(var pp9=0;pp9<cr.parents.length;pp9++){var par9=findLife(cr.parents[pp9]);if(par9&&par9.alive!==false&&par9.region===ri){var pt9=TILE_POS[par9.id];if(pt9&&pt9.ri===ri){var adj8=[[pt9.tx+1,pt9.ty],[pt9.tx-1,pt9.ty],[pt9.tx,pt9.ty+1],[pt9.tx,pt9.ty-1]];for(var aj8=0;aj8<4;aj8++){if(tileWalkable(ri,terr,adj8[aj8][0],adj8[aj8][1],st))return adj8[aj8]}}}}} /* 子は親のそばについて歩く */
  if(cr.state==='食事中'){for(var gy=1;gy<11;gy++)for(var gx=1;gx<15;gx++){if(tileWalkable(ri,terr,gx,gy,st)&&(tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1)||tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)))return[gx,gy]}return null}
  if(st&&world.newsExtra){var fday=parts(elapsedNow()).day;for(var ni2=0;ni2<world.newsExtra.length;ni2++){var ne2=world.newsExtra[ni2];if(ne2.text&&ne2.text.indexOf('祭り')>=0&&ne2.text.indexOf(st.name)>=0&&parts(ne2.wt).day===fday)return[(idHash(cr.id+'fes'+cnt)%10)+3,8]}} /* 祭りの日は通りに集まる */
  if(st&&cnt%2===0)return[(idHash(cr.id+'rd'+cnt)%14)+1,8];
@@ -4829,6 +4902,7 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
  }
  /* OBJECT INTERACTION：選択個体と「巣・最も親しい仲間・親」の実在の結びつきを点線で結ぶ */
  if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;if(pc.voyage&&pc.voyage.atSea)continue;var px2=ptp.x+7,py2=ptp.y+2;
+  if(pc.state==='水飲み中'){ctx.fillStyle='#38bdf8';ctx.fillRect(px2+4,py2+6,3,3);ctx.fillStyle='#e0f2fe';ctx.fillRect(px2+5,py2+5,1,1);ctx.fillStyle='rgba(56,189,248,0.5)';ctx.fillRect(ptp.x+2,ptp.y+13,10,1)} /* 水飲み中：手元の水と、足元の水面のきらめき */
   if(pc.state==='食事中'){ctx.fillStyle='#fb923c';ctx.fillRect(px2+3,py2+5+(pxFrame%6>=3?1:0),3,2);ctx.fillStyle='#65a30d';ctx.fillRect(px2+4,py2+4+(pxFrame%6>=3?1:0),1,1)} /* 食事：目の前の実をついばむ */
   else if(pc.state==='遊び中'){ctx.fillStyle='#fde68a';ctx.fillRect(px2+6,py2+6-((pxFrame%4<2)?2:0),2,2);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(px2+6,py2+9,2,1)} /* 遊び：跳ねる小さなボール */
   else if(pc.state==='交流中'){ctx.fillStyle='#f9a8d4';if(pxFrame%4<2){ctx.fillRect(px2-4,py2-6,1,1);ctx.fillRect(px2-2,py2-7,1,1)}else{ctx.fillRect(px2-3,py2-7,1,1);ctx.fillRect(px2-1,py2-6,1,1)}} /* 交流：頭上に会話の粒が行き交う */
@@ -5126,6 +5200,7 @@ var ACTION_GLYPHS={
  build:{c:'#f59e0b',g:['0111110','0111111','0000110','0001100','0011000','0110000','1100000']},
  farm:{c:'#84cc16',g:['0001000','0101001','0011100','0001000','0001000','0111000','0000000']},
  fish:{c:'#38bdf8',g:['0011110','0111111','1111111','0111110','0011110','0100110','1000010']},
+ water:{c:'#38bdf8',g:['0001000','0011100','0111110','1111111','1111111','0111110','0000000']},
  sail:{c:'#bae6fd',g:['0010000','0011000','0011100','0011110','0011000','1111111','0111110']}
 };
 function actionIconOf(cr){
@@ -5139,7 +5214,7 @@ function actionIconOf(cr){
   case '食事中':return 'eat';case '睡眠中':return 'sleep';case '交流中':return 'social';
   case '探索中':return 'search';case '遠征中':return 'exped';case '休息中':return 'rest';
   case '遊び中':return 'play';case '警戒中':return 'guard';
-  case '建築中':return 'build';case '農作業中':return 'farm';case '釣り中':return 'fish';
+  case '建築中':return 'build';case '農作業中':return 'farm';case '釣り中':return 'fish';case '水飲み中':return 'water';
  }
  return null;
 }
@@ -5821,7 +5896,8 @@ function civDailyV14(p,wt){
   var gather=1+(r.danger<40?1:0); /* 土地からの採取 */
   if(isNum(r.vegetation)&&r.vegetation<20)gather=0;else if(isNum(r.vegetation)&&r.vegetation<40)gather=Math.max(0,gather-1); /* CAUSAL：植生が乏しい土地からは木材が集まらない（発展→植生減→資材不足→停滞/交易、の連鎖を実データでつなぐ） */
   if(hasRule(st,'harvest'))gather=Math.ceil(gather/2); /* 決まり「採取を控えめにする」：採取は減るが森は守られる */
-  st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0)+(hasInvention(st,'materials')?1:0),0,300); /* 発明「資材の工夫」がある集落は採取が増える */
+  st.materials=clamp(st.materials+gather+(civHas(st,'工房')?1:0)+(hasInvention(st,'materials')?1:0),0,300);
+  if((r.terrain==='森林'||r.terrain==='遺跡周辺')&&isNum(r.vegetation)){var press9=(st.level>=2?0.08:0)+((st.plan&&st.plan.stage==='資材集め')?0.25:0);if(press9>0)r.vegetation=clamp(r.vegetation-press9,0,100);if(r.vegetation<25&&(!st.vegWarnDay||p.day-st.vegWarnDay>200)){st.vegWarnDay=p.day;add('nature',st.name+'の周辺の森が、長年の採取で痩せてきた',wt)}} /* 森の使いすぎ：採取の圧が植生を少しずつ減らし、痩せれば年代記に残る */ /* 発明「資材の工夫」がある集落は採取が増える */
   st.knowledge=Math.round((st.knowledge+(civHas(st,'学習施設')?1.2:civHas(st,'研究所')?1.6:0.2)+(world.knowledge?world.knowledge.length*0.02:0))*10)/10;
   st.energy=civHas(st,'発電施設')?50+pop*2:0;
   /* SORA-01の影響：発見の共有（管理者ではなく、暮らしの中の偶然の影響） */
