@@ -6873,6 +6873,65 @@ function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++
 function sliceElev(x,y){var e=3.4-x*0.20-y*0.04;var d=Math.sqrt((x-3)*(x-3)+(y-2)*(y-2));e=Math.max(e,4.4-d*0.85);var rv=Math.abs(y-(5+Math.sin(x*0.7)*1.3));if(x>=3&&rv<0.8)e=Math.min(e,0.3);if(x>=13)e=Math.min(e,0.95-(x-13)*0.4);return e}
 function sliceTerrain(x,y){if((x===10||x===11)&&(y>=7&&y<=8))return '草';var e=sliceElev(x,y);if(e<0.7)return '水';if(e<1.05)return '砂';if(e>3.05)return '岩';var h=idHash('slf'+x+','+y)%5;return (h<2||(x<6&&y<7))?'森':'草'}
 function drawSliceTree(ctx,tx,ty,h,big){ctx.fillStyle='#6b4423';ctx.fillRect(tx+3,ty+9,2,4);ctx.fillStyle=big?'#1c6b34':'#2f7a3e';ctx.fillRect(tx+(big?0:1),ty+(big?1:3),big?9:7,big?7:5);ctx.fillStyle='#2f9e4f';ctx.fillRect(tx+2,ty+(big?0:2),3,2);if(h%3===0){ctx.fillStyle='#4ade80';ctx.fillRect(tx+5,ty+3,1,1)}}
+/* 背景・ギミック 試作（描画テスト専用・世界データ無関係）：同じ地形を「現行の平らな場面」と「ギミック試作」で並べる。試作側は、崖から落ちる滝・ランドマークの大樹（実・落ち葉・鳥の巣・止まり鳥）・花畑と蝶・空を横切る鳥・池で跳ねる魚・焚き火（炎・煙・残り火）・巣穴から顔を出す小動物。本番の描画には一切触れていない */
+function drawGimmickDemo(ctx,rich){var TS=18,F=pxFrame;
+ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ function isWater(gx,gy){return (gx===5&&gy<=4)||(gx>=4&&gx<=6&&gy===6)||(gy===7&&gx>=6&&gx<=10)||(gx>=11&&gy>=7)}
+ /* 地形：上の段（台地 y0-4）＋下の段（y5-11）＋川と池 */
+ for(var gy=0;gy<12;gy++)for(var gx=0;gx<16;gx++){var hh=idHash('gd'+gx+'x'+gy),X=gx*TS,Y=gy*TS;
+  if(isWater(gx,gy)){R(X,Y,TS,TS,'#0d4a6e');R(X,Y,TS,2,'#0a3a57');
+   if(rich){var wx2=X+2+((hh+Math.floor(F/3))%11);R(wx2,Y+5+(hh%9),4,1,'rgba(186,230,253,0.8)');R(wx2+1,Y+6+(hh%9),2,1,'rgba(186,230,253,0.4)')}else R(X+3,Y+6,5,1,'rgba(186,230,253,0.45)')}
+  else{var up=gy<=4;R(X,Y,TS,TS,up?(hh%3?'#35914b':'#318547'):(hh%3?'#2c7a3f':'#2a7440'));R(X,Y+TS-2,TS,2,'rgba(0,0,0,0.10)');
+   if(rich){var sw=Math.round(Math.sin(F/7+hh)*1);for(var tf=0;tf<2;tf++){var tx2=X+4+((hh>>(tf*3))%10);R(tx2+sw,Y+12-3,1,3,'#3fa34d')}
+    if(gx>=7&&gx<=10&&gy>=8){for(var fl=0;fl<4;fl++){var fx=X+2+((hh>>(fl*2))%13),fy=Y+3+(fl%3)*5;R(fx+sw,fy,2,2,['#f9a8d4','#fef08a','#ffffff','#f0abfc'][fl%4])}}} /* 花畑 */
+ }}
+ /* 崖（下の段の北辺）：現行は色が変わるだけ／試作は断面＋地層＋ rim 光＋垂れ草 */
+ if(rich){for(var cx=0;cx<16;cx++){if(cx===5)continue;var cxx=cx*TS;R(cxx,5*TS-9,TS,9,'#5b4632');R(cxx,5*TS-9,TS,2,'#8a6f47');R(cxx,5*TS-5,TS,1,'rgba(0,0,0,0.25)');R(cxx,5*TS-2,TS,1,'rgba(0,0,0,0.2)');if(idHash('cl'+cx)%3===0)R(cxx+3,5*TS-9,1,4,'#3fa34d')}
+  /* 滝：台地の川が崖で落ちる */
+  var fx0=5*TS+2,fw=14;
+  R(fx0,4*TS+8,fw,5*TS-9-(4*TS+8)+6,'#7dd3fc');
+  for(var wst=0;wst<3;wst++){var wso=(F*2+wst*5)%9;R(fx0+2+wst*4,4*TS+8+wso,2,5,'#f0f9ff')}
+  R(fx0-2,6*TS-4,fw+4,3,'rgba(240,249,255,0.85)');R(fx0+1,6*TS-7-((F%4)<2?0:1),3,3,'#f0f9ff');R(fx0+9,6*TS-6-((F%4)<2?1:0),3,2,'#f0f9ff');
+  for(var mst=0;mst<3;mst++){var myy=6*TS-10-((F+mst*9)%16);R(fx0+3+mst*4,myy,2,2,'rgba(224,242,254,0.5)')}} /* 水しぶきの霧 */
+ /* 小さな木（現行の置き方） */
+ function smallTree(tx,ty){R(tx+7,ty+10,3,8,'#6b4423');R(tx+3,ty+2,12,9,'#1c6b34')}
+ if(!rich){smallTree(12*TS,1*TS);smallTree(2*TS,0)}
+ /* 大樹（試作）：幹・三層の樹冠・実・落ち葉・巣と止まり鳥 */
+ if(rich){var tx0=12*TS,ty0=1*TS,swy=Math.round(Math.sin(F/11+3)*1);
+  R(tx0+7,ty0+6,5,30,'#6b4423');R(tx0+3,ty0+16,3,8,'#6b4423');R(tx0+13,ty0+14,3,9,'#6b4423');
+  R(tx0-16+swy,ty0-16,44,20,'#14532d');R(tx0-11+swy,ty0-22,34,10,'#1c6b34');R(tx0-5+swy,ty0-26,22,7,'#2f9e4f');R(tx0-8+swy,ty0-13,10,4,'#57b96a');
+  for(var fr=0;fr<5;fr++){var fh2=idHash('fr'+fr);R(tx0-12+((fh2)%36)+swy,ty0-18+((fh2>>3)%14),2,2,fr%2?'#f97316':'#ef4444')}
+  for(var lf=0;lf<3;lf++){var lp=((F/2+lf*37)%70),lx=tx0-6+lf*11+Math.round(Math.sin(F/6+lf)*2);R(lx,ty0+4+lp,2,2,lf%2?'#65a30d':'#84cc16')} /* 落ち葉 */
+  R(tx0+16,ty0-8,7,3,'#92400e');R(tx0+17,ty0-10,2,2,'#fbbf24');R(tx0+20,ty0-10,2,2,'#fbbf24'); /* 巣と雛 */
+  var hop=(F%170)<4?-2:0;R(tx0-13+swy,ty0-20+hop,4,3,'#38bdf8');R(tx0-10+swy,ty0-21+hop,2,2,'#bae6fd');R(tx0-14+swy,ty0-19+hop,2,1,'#f59e0b')} /* 止まり鳥 */
+ /* 家と焚き火 */
+ (function(){var hx=1*TS,hy=8*TS;R(hx-2,hy+2,40,20,'#8a5a2b');R(hx+2,hy+6,32,16,'#a9713a');R(hx-4,hy-4,44,8,'#78350f');R(hx+14,hy+10,8,12,'#5b3a1e');R(hx+26,hy+8,6,6,'#fde68a');
+  var fx=hx+52,fy=hy+16;R(fx-6,fy+5,12,3,'#78716c');R(fx-4,fy+6,3,3,'#57534e');R(fx+2,fy+6,3,3,'#57534e');
+  if(rich){R(fx-5,fy+5,10,2,'#6b4423');
+   var fl1=3+((F>>1)%3),fl2=2+((F>>2)%2);
+   R(fx-2,fy+5-fl1,4,fl1,'#f97316');R(fx-1,fy+5-fl2,2,fl2,'#fbbf24'); /* 炎 */
+   R(fx-9,fy-2,18,12,'rgba(249,115,22,0.07)'); /* 灯り */
+   for(var em=0;em<2;em++){var ey2=fy-((F+em*13)%18);R(fx-1+em*3,ey2,1,1,'#fdba74')}
+   for(var sm2=0;sm2<2;sm2++){var sy2=fy-8-((F+sm2*17)%26);R(fx+((F+sm2*17)%9)-2,sy2,3,2,'rgba(226,232,240,0.4)')}}})();
+ /* 巣穴（試作）：土の盛り上がり＋顔を出す小動物 */
+ if(rich){var bx=8*TS,by=5*TS+8;R(bx+2,by+6,14,4,'#8a6f47');R(bx+5,by+3,8,5,'#3f2d1e');
+  if((F%280)<80){R(bx+6,by-1,6,5,'#d6a05a');R(bx+6,by-3,2,3,'#d6a05a');R(bx+10,by-3,2,3,'#d6a05a');R(bx+7,by+1,1,1,'#111827');R(bx+11,by+1,1,1,'#111827')}}
+ /* 蝶（試作）：花畑の上を2匹 */
+ if(rich){for(var bf=0;bf<2;bf++){var bfx=150+Math.round(Math.sin(F/23+bf*2.4)*38)+bf*22,bfy=160+Math.round(Math.cos(F/17+bf*1.7)*16);
+   var flap=(F%6<3)?3:1;R(bfx-flap,bfy,flap,2,'#f0abfc');R(bfx+1,bfy,flap,2,'#f0abfc');R(bfx,bfy,1,3,'#581c87')}}
+ /* 空を横切る鳥（試作）：周期的に3羽 */
+ if(rich&&(F%520)<150){var bxx=-30+Math.floor((F%520)*2.2);for(var bd=0;bd<3;bd++){var bx2=bxx-bd*14,by2=16+bd*7+Math.round(Math.sin(F/5+bd)*1);R(bx2,by2,3,1,'#334155');R(bx2+3,by2-1+((F%8)<4?0:1),3,1,'#334155');R(bx2+6,by2,3,1,'#334155')}}
+ /* 池で跳ねる魚（試作）：周期ジャンプ＋波紋 */
+ if(rich){var jp=F%260;var px0=13*TS+6,py0=9*TS+4;
+  if(jp<26){var t2=jp/26,ax=px0+Math.round(t2*16),ay=py0-Math.round(Math.sin(t2*3.14)*11);R(ax,ay,5,2,'#f59e0b');R(ax+5,ay-1,2,3,'#f59e0b')}
+  if(jp<10||(jp>=26&&jp<36)){var rr2=(jp%10)*1.6;ctx.strokeStyle='rgba(224,242,254,0.7)';ctx.beginPath();ctx.arc(px0+(jp<10?0:16),py0+3,2+rr2,0,6.29);ctx.stroke()}}
+ /* 雲の影（試作） */
+ if(rich){for(var cs=0;cs<2;cs++){var cx2=((F/2+cs*180)%370)-40,cy2=44+cs*96;R(cx2,cy2,54,10,'rgba(2,6,23,0.06)');R(cx2+11,cy2-4,32,4,'rgba(2,6,23,0.06)')}}
+ /* 小さな生き物2体（場面の主役は背景） */
+ function mini(x,y,c1,face){R(x-3,y+9,16,2,'rgba(0,0,0,0.2)');R(x-1,y-1,12,11,'rgba(10,10,15,0.9)');R(x,y,10,9,c1);
+  if(rich){R(x+2,y+3,2,2,'#111827');R(x+6,y+3,2,2,'#111827')}else R(x+(face<0?1:7),y+3,2,2,'#111827')}
+ mini(96,120,'#fef3c7',1);mini(52,168,'#93c5fd',1);
+}
 /* 見た目磨き 試作（描画テスト専用・世界データ無関係）：同じ場面を「現行の描き方」と「磨き試作」で並べる。磨き側は、両目と瞳のきょろきょろ・まばたき・感情の表情・種族のシルエット・呼吸・水のきらめき・草木と木の揺れ・雲の影・煙突の煙。本番の描画には一切触れていない */
 function drawPolishDemo(ctx,polished){var TS=18,F=pxFrame;
  function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -7064,7 +7123,9 @@ function drawPxWorld(){
   var pvN2=($('pxWorld')||{}).parentNode;if(pvN2&&!document.getElementById('sceneCv')){var lb2=document.createElement('div');lb2.className='small';lb2.textContent='地域一枚絵 試作 / 川の地域（タイル格子なしの一枚絵。川の帯・橋・岸辺の生活。描画テスト専用）';pvN2.appendChild(lb2);var cS=document.createElement('canvas');cS.id='sceneCv';cS.width=288;cS.height=216;cS.style.width='100%';pvN2.appendChild(cS)}
   var sS=document.getElementById('sceneCv');if(sS)drawSceneRiver(sS.getContext('2d'));
   var pvN3=($('pxWorld')||{}).parentNode;if(pvN3&&!document.getElementById('polishCvA')){var lb3=document.createElement('div');lb3.className='small';lb3.textContent='見た目磨き 試作 / 上が現行の生き物・下が磨き試作（表情・種族のシルエット・呼吸・水と草の揺れ・雲の影。描画テスト専用）';pvN3.appendChild(lb3);var cB=document.createElement('canvas');cB.id='polishCvB';cB.width=288;cB.height=216;cB.style.width='100%';pvN3.appendChild(cB);var cA=document.createElement('canvas');cA.id='polishCvA';cA.width=288;cA.height=216;cA.style.width='100%';pvN3.appendChild(cA)}
-  var sPB=document.getElementById('polishCvB'),sPA=document.getElementById('polishCvA');if(sPB)drawPolishDemo(sPB.getContext('2d'),false);if(sPA)drawPolishDemo(sPA.getContext('2d'),true);return}
+  var sPB=document.getElementById('polishCvB'),sPA=document.getElementById('polishCvA');if(sPB)drawPolishDemo(sPB.getContext('2d'),false);if(sPA)drawPolishDemo(sPA.getContext('2d'),true);
+  var pvN4=($('pxWorld')||{}).parentNode;if(pvN4&&!document.getElementById('gimmickCvA')){var lb4=document.createElement('div');lb4.className='small';lb4.textContent='背景・ギミック 試作 / 上が現行の場面・下がギミック試作（滝・大樹・花畑と蝶・空の鳥・池の魚・焚き火・巣穴。描画テスト専用）';pvN4.appendChild(lb4);var cGB=document.createElement('canvas');cGB.id='gimmickCvB';cGB.width=288;cGB.height=216;cGB.style.width='100%';pvN4.appendChild(cGB);var cGA=document.createElement('canvas');cGA.id='gimmickCvA';cGA.width=288;cGA.height=216;cGA.style.width='100%';pvN4.appendChild(cGA)}
+  var sGB=document.getElementById('gimmickCvB'),sGA=document.getElementById('gimmickCvA');if(sGB)drawGimmickDemo(sGB.getContext('2d'),false);if(sGA)drawGimmickDemo(sGA.getContext('2d'),true);return}
  drawPxWorldCore(ctx,p,wx,phase0);
  if(!PX_INIT)PX_INIT=true; /* 既定は全体表示：カメラは初期値（全体・ズーム100%）のまま */
  ctx.setTransform(1,0,0,1,0,0);
