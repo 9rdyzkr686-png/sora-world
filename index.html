@@ -6873,6 +6873,76 @@ function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++
 function sliceElev(x,y){var e=3.4-x*0.20-y*0.04;var d=Math.sqrt((x-3)*(x-3)+(y-2)*(y-2));e=Math.max(e,4.4-d*0.85);var rv=Math.abs(y-(5+Math.sin(x*0.7)*1.3));if(x>=3&&rv<0.8)e=Math.min(e,0.3);if(x>=13)e=Math.min(e,0.95-(x-13)*0.4);return e}
 function sliceTerrain(x,y){if((x===10||x===11)&&(y>=7&&y<=8))return '草';var e=sliceElev(x,y);if(e<0.7)return '水';if(e<1.05)return '砂';if(e>3.05)return '岩';var h=idHash('slf'+x+','+y)%5;return (h<2||(x<6&&y<7))?'森':'草'}
 function drawSliceTree(ctx,tx,ty,h,big){ctx.fillStyle='#6b4423';ctx.fillRect(tx+3,ty+9,2,4);ctx.fillStyle=big?'#1c6b34':'#2f7a3e';ctx.fillRect(tx+(big?0:1),ty+(big?1:3),big?9:7,big?7:5);ctx.fillStyle='#2f9e4f';ctx.fillRect(tx+2,ty+(big?0:2),3,2);if(h%3===0){ctx.fillStyle='#4ade80';ctx.fillRect(tx+5,ty+3,1,1)}}
+/* 見た目磨き 試作（描画テスト専用・世界データ無関係）：同じ場面を「現行の描き方」と「磨き試作」で並べる。磨き側は、両目と瞳のきょろきょろ・まばたき・感情の表情・種族のシルエット・呼吸・水のきらめき・草木と木の揺れ・雲の影・煙突の煙。本番の描画には一切触れていない */
+function drawPolishDemo(ctx,polished){var TS=18,F=pxFrame;
+ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ /* 地面：草原＋右下の池＋家への小道 */
+ for(var gy=0;gy<12;gy++)for(var gx=0;gx<16;gx++){var hh=idHash('pd'+gx+'x'+gy),X=gx*TS,Y=gy*TS;
+  var water=(gx>=11&&gy>=8),path=(gy===6&&gx>=2&&gx<=10)||(gx===2&&gy>=3&&gy<=6);
+  if(water){R(X,Y,TS,TS,'#0d4a6e');R(X,Y,TS,2,'#0a3a57');
+   if(polished){for(var wv=0;wv<2;wv++){var wx2=X+2+((hh>>(wv*4))+Math.floor(F/3))%11,wy2=Y+4+wv*7+((F%8<4)?0:1);R(wx2,wy2,4,1,'rgba(186,230,253,0.8)');R(wx2+1,wy2+1,2,1,'rgba(186,230,253,0.4)')}}else{R(X+3,Y+5,5,1,'rgba(186,230,253,0.5)');R(X+9,Y+12,5,1,'rgba(186,230,253,0.35)')}}
+  else if(path){R(X,Y,TS,TS,'#8a6f47');R(X+2+(hh%9),Y+3+(hh%11),3,2,'#77592f');R(X+10-(hh%5),Y+12,2,2,'#77592f')}
+  else{R(X,Y,TS,TS,hh%3?'#2c7a3f':'#2a7440');R(X,Y+TS-2,TS,2,'rgba(0,0,0,0.10)');
+   if(polished){var sw=Math.round(Math.sin(F/7+hh)*1);for(var tf=0;tf<3;tf++){var tx2=X+3+((hh>>(tf*3))%11),ty2=Y+11+(tf%2)*3;R(tx2+sw,ty2-3,1,3,'#3fa34d');R(tx2+2+sw,ty2-2,1,2,'#359145')}if(hh%9===0){R(X+12,Y+9,2,2,'#f9a8d4');R(X+5,Y+13,2,2,'#fef08a')}}else{if(hh%4===0){R(X+4,Y+10,1,3,'#256b34');R(X+12,Y+6,1,3,'#256b34')}}}}
+ /* 岸の泡 */
+ if(polished){for(var bx=11;bx<16;bx++){var bf=(F+bx*3)%8<4?0:1;R(bx*TS,8*TS-1+bf,TS,1,'rgba(224,242,254,0.5)')}}
+ /* 木（3本） */
+ function tree(tx,ty,big){var swy=polished?Math.round(Math.sin(F/11+tx)*1):0;R(tx+7,ty+10,3,8,'#6b4423');R(tx+2+swy,ty+1,big?14:12,big?11:9,'#1c6b34');R(tx+4+swy,ty+3,big?10:8,4,'#2f9e4f');if(polished)R(tx+5+swy,ty+2,3,2,'#57b96a')}
+ tree(4*TS,1*TS,true);tree(9*TS,2*TS,false);tree(13*TS,0,false);
+ /* 家（左上） */
+ (function(){var hx=1*TS,hy=2*TS;R(hx-2,hy+16,40,20,'#8a5a2b');R(hx+2,hy+20,32,16,'#a9713a');R(hx-4,hy+10,44,8,'#78350f');R(hx+14,hy+24,8,12,'#5b3a1e');R(hx+26,hy+22,6,6,'#fde68a');R(hx+30,hy+12,5,6,'#92400e');
+  if(polished){for(var sm=0;sm<3;sm++){var sy=hy+10-((F+sm*16)%40),sx=hx+31+Math.floor((F+sm*16)/8)%3,ss=2+Math.floor(((F+sm*16)%40)/14);R(sx,sy,ss+1,ss,'rgba(226,232,240,'+(0.5-sm*0.13)+')')}}})();
+ /* 生き物 */
+ function creature(x,y,o){var w=o.kid?12:16,h=o.kid?10:13,ph=o.ph||0;
+  var bob=o.mode==='sleep'?0:(o.mode==='play'?(F%6<2?-2:0):(F%4<2?0:-1));
+  var br=0;if(polished&&(o.mode==='stand'||o.mode==='talk'||o.mode==='sleep'))br=Math.round(Math.sin((F+ph*9)/10)*1);
+  var flat=o.mode==='sleep',bw=flat?w+3:w,bh=flat?h-3:h+br;
+  var yy=y+(flat?3:0)+bob-(br>0?br:0);
+  R(x-3,yy+bh+1,bw+6,2,'rgba(0,0,0,0.20)'); /* 影 */
+  if(o.hero)R(x-2,yy+bh-1,bw+4,2,'rgba(250,204,21,0.35)'); /* SORAの金の輪 */
+  R(x-1,yy-1,bw+2,bh+2,'rgba(10,10,15,0.9)');R(x,yy,bw,bh,o.c);
+  if(polished){R(x,yy+bh-3,bw,3,o.belly);R(x+1,yy+1,3,2,'rgba(255,255,255,0.35)')} /* 腹の光と艶 */
+  /* 種族のシルエット */
+  if(o.sil==='horn'){R(x+1,yy-3,2,3,o.dark);R(x+bw-3,yy-3,2,3,o.dark);if(o.hero){R(x+Math.floor(bw/2)-1,yy-2,2,2,'#6ee7b7')}}
+  else if(o.sil==='ear'){R(x-2,yy+1,2,4,o.dark);R(x+bw,yy+1,2,4,o.dark)}
+  else if(o.sil==='antenna'){R(x+Math.floor(bw/2),yy-4,1,4,o.dark);var gl=(F+ph)%30<15?'#fef08a':'#fde047';R(x+Math.floor(bw/2)-1,yy-6,3,3,gl)}
+  else if(o.sil==='sprout'){R(x+Math.floor(bw/2),yy-3,1,3,'#16a34a');R(x+Math.floor(bw/2)-2,yy-4,3,2,'#22c55e');R(x+Math.floor(bw/2)+1,yy-4,3,2,'#22c55e')}
+  else if(o.sil==='spine'){for(var sp=0;sp<3;sp++)R(x+2+sp*5,yy-2,2,2,o.dark)}
+  if(!polished){ /* 現行：片目だけ */
+   if(flat){R(x+bw-4,yy+2,2,2,'#111827');R(x+bw+2,yy-3-((F%8)/2|0),2,1,'#e0f2fe');R(x+bw+3,yy-4-((F%8)/2|0),1,1,'#e0f2fe')}
+   else R(x+(o.face<0?2:bw-4),yy+3,2,2,'#111827');
+   if(o.mode==='sick'&&(F%8)<2)R(x+bw+1,yy+3,1,2,'#7dd3fc');
+   if(o.mode==='eat')R(x+(o.face<0?-3:bw+1),yy+7,3,2,'#dc2626');
+   return}
+  /* 磨き：両目＋表情 */
+  var ey=yy+3+(flat?1:0),ex1=x+3,ex2=x+bw-6;
+  var blink=((F+ph*17)%115)<3;
+  function eye(ex,happy,lid){if(happy){R(ex,ey+1,1,1,'#111827');R(ex+1,ey,1,1,'#111827');R(ex+2,ey+1,1,1,'#111827');return}
+   if(blink||flat){R(ex,ey+1,3,1,'#111827');return}
+   if(lid){R(ex,ey,3,1,'#111827');R(ex+1,ey+2,2,1,'#111827');return}
+   R(ex,ey,3,3,'#ffffff');var gl2=[[0,0],[1,0],[0,1],[-1,0]][Math.floor(F/50+ph)%4];if(o.mode==='eat')gl2=[0,1];if(o.mode==='sick')gl2=[0,1];
+   R(ex+1+gl2[0],ey+1+gl2[1],2,2,'#111827');R(ex+1+gl2[0],ey+1+gl2[1],1,1,'#ffffff')}
+  var happy=(o.mode==='talk'||o.mode==='play');
+  eye(ex1,happy,o.mode==='sick');eye(ex2,happy,o.mode==='sick');
+  var mx=x+Math.floor(bw/2)-1,my=yy+bh-4;
+  if(o.mode==='talk'||o.mode==='play'){R(mx,my,1,1,'#111827');R(mx+1,my+1,2,1,'#111827');R(mx+3,my,1,1,'#111827')} /* 笑口 */
+  else if(o.mode==='eat'){if(F%6<3)R(mx,my,3,2,'#7f1d1d');else R(mx,my,3,1,'#111827');R(x-2,yy+5,2,2,'rgba(244,114,182,0.5)');R(x+bw,yy+5,2,2,'rgba(244,114,182,0.5)')} /* もぐもぐ＋ほっぺ */
+  else if(o.mode==='sick'){R(mx,my,1,1,'#111827');R(mx+1,my-1,1,1,'#111827');R(mx+2,my,1,1,'#111827');if((F+ph)%40<10)R(x+bw+1,yy+3+((F+ph)%10)/3,1,2,'#7dd3fc')} /* 波口＋流れ落ちる汗 */
+  else if(flat){R(mx,my,2,1,'#111827');R(x+bw+2,yy-3-((F%10)/3|0),2,1,'#e0f2fe');R(x+bw+3,yy-5-((F%10)/3|0),1,1,'#e0f2fe')}
+  else R(mx,my,2,1,'#111827');
+  if(o.mode==='eat')R(x+(o.face<0?-4:bw+1),yy+bh-4,3,3,'#dc2626'); /* 目の前の実 */
+  if(o.mode==='sick'&&(F%16)<2){/* 小さく震える */}}
+ creature(88,118,{c:'#fef3c7',belly:'#fde68a',dark:'#d97706',hero:true,sil:'horn',mode:'stand',ph:1,face:1});
+ creature(146,96,{c:'#f9a8d4',belly:'#fbcfe8',dark:'#db2777',sil:'ear',mode:'talk',ph:2,face:1});
+ creature(168,96,{c:'#93c5fd',belly:'#bfdbfe',dark:'#2563eb',sil:'antenna',mode:'talk',ph:3,face:-1});
+ creature(206,138,{c:'#86efac',belly:'#bbf7d0',dark:'#16a34a',kid:true,sil:'sprout',mode:'play',ph:4,face:-1});
+ creature(52,168,{c:'#c4b5fd',belly:'#ddd6fe',dark:'#7c3aed',sil:'ear',mode:'sleep',ph:5,face:1});
+ creature(118,166,{c:'#fdba74',belly:'#fed7aa',dark:'#ea580c',sil:'spine',mode:'eat',ph:6,face:1});
+ creature(232,64,{c:'#d6d3d1',belly:'#e7e5e4',dark:'#78716c',sil:'ear',mode:'sick',ph:7,face:-1});
+ /* 雲の影と花粉（磨きのみ） */
+ if(polished){for(var cs=0;cs<2;cs++){var cx2=((F/2+cs*170)%360)-40,cy2=30+cs*90;R(cx2,cy2,52,10,'rgba(2,6,23,0.06)');R(cx2+10,cy2-4,32,4,'rgba(2,6,23,0.06)');R(cx2+8,cy2+10,36,4,'rgba(2,6,23,0.06)')}
+  for(var pf=0;pf<6;pf++){var ph9=idHash('pf'+pf),px3=(ph9*7+Math.floor(F/2)*(1+ph9%3))%288,py3=30+(ph9%90)+Math.round(Math.sin(F/9+pf)*3);R(px3,py3,2,2,'rgba(254,240,138,0.75)')}}
+}
 function drawSlice(ctx,flat){var TS=18,x,y;
  for(y=0;y<12;y++)for(x=0;x<16;x++){var t=sliceTerrain(x,y),e=sliceElev(x,y),tx=x*TS,ty=y*TS,h=idHash('sld'+x+','+y);
   var base=t==='水'?(e<0.2?'#0b3552':'#0e4a6e'):t==='砂'?'#a8894a':t==='草'?'#1d6b35':t==='森'?'#14532d':'#4b5563';
@@ -6992,7 +7062,9 @@ function drawPxWorld(){
   var pvN=($('pxWorld')||{}).parentNode;if(pvN&&!document.getElementById('sliceCv')){var lb=document.createElement('div');lb.className='small';lb.textContent='MAP VERTICAL SLICE / 沿岸地域の完成見本（上が現行フラット描画・下が高密度描画。描画テスト専用）';pvN.appendChild(lb);var cF=document.createElement('canvas');cF.id='sliceCvFlat';cF.width=288;cF.height=216;cF.style.width='100%';pvN.appendChild(cF);var cD=document.createElement('canvas');cD.id='sliceCv';cD.width=288;cD.height=216;cD.style.width='100%';pvN.appendChild(cD)}
   var sF=document.getElementById('sliceCvFlat'),sD=document.getElementById('sliceCv');if(sF)drawSlice(sF.getContext('2d'),true);if(sD)drawSlice(sD.getContext('2d'),false);
   var pvN2=($('pxWorld')||{}).parentNode;if(pvN2&&!document.getElementById('sceneCv')){var lb2=document.createElement('div');lb2.className='small';lb2.textContent='地域一枚絵 試作 / 川の地域（タイル格子なしの一枚絵。川の帯・橋・岸辺の生活。描画テスト専用）';pvN2.appendChild(lb2);var cS=document.createElement('canvas');cS.id='sceneCv';cS.width=288;cS.height=216;cS.style.width='100%';pvN2.appendChild(cS)}
-  var sS=document.getElementById('sceneCv');if(sS)drawSceneRiver(sS.getContext('2d'));return}
+  var sS=document.getElementById('sceneCv');if(sS)drawSceneRiver(sS.getContext('2d'));
+  var pvN3=($('pxWorld')||{}).parentNode;if(pvN3&&!document.getElementById('polishCvA')){var lb3=document.createElement('div');lb3.className='small';lb3.textContent='見た目磨き 試作 / 上が現行の生き物・下が磨き試作（表情・種族のシルエット・呼吸・水と草の揺れ・雲の影。描画テスト専用）';pvN3.appendChild(lb3);var cB=document.createElement('canvas');cB.id='polishCvB';cB.width=288;cB.height=216;cB.style.width='100%';pvN3.appendChild(cB);var cA=document.createElement('canvas');cA.id='polishCvA';cA.width=288;cA.height=216;cA.style.width='100%';pvN3.appendChild(cA)}
+  var sPB=document.getElementById('polishCvB'),sPA=document.getElementById('polishCvA');if(sPB)drawPolishDemo(sPB.getContext('2d'),false);if(sPA)drawPolishDemo(sPA.getContext('2d'),true);return}
  drawPxWorldCore(ctx,p,wx,phase0);
  if(!PX_INIT)PX_INIT=true; /* 既定は全体表示：カメラは初期値（全体・ズーム100%）のまま */
  ctx.setTransform(1,0,0,1,0,0);
