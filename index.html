@@ -6873,6 +6873,57 @@ function terrTestElev(){var E=[],x,y;for(y=0;y<15;y++){var r=[];for(x=0;x<24;x++
 function sliceElev(x,y){var e=3.4-x*0.20-y*0.04;var d=Math.sqrt((x-3)*(x-3)+(y-2)*(y-2));e=Math.max(e,4.4-d*0.85);var rv=Math.abs(y-(5+Math.sin(x*0.7)*1.3));if(x>=3&&rv<0.8)e=Math.min(e,0.3);if(x>=13)e=Math.min(e,0.95-(x-13)*0.4);return e}
 function sliceTerrain(x,y){if((x===10||x===11)&&(y>=7&&y<=8))return '草';var e=sliceElev(x,y);if(e<0.7)return '水';if(e<1.05)return '砂';if(e>3.05)return '岩';var h=idHash('slf'+x+','+y)%5;return (h<2||(x<6&&y<7))?'森':'草'}
 function drawSliceTree(ctx,tx,ty,h,big){ctx.fillStyle='#6b4423';ctx.fillRect(tx+3,ty+9,2,4);ctx.fillStyle=big?'#1c6b34':'#2f7a3e';ctx.fillRect(tx+(big?0:1),ty+(big?1:3),big?9:7,big?7:5);ctx.fillStyle='#2f9e4f';ctx.fillRect(tx+2,ty+(big?0:2),3,2);if(h%3===0){ctx.fillStyle='#4ade80';ctx.fillRect(tx+5,ty+3,1,1)}}
+/* 2.5D背景 試作（描画テスト専用・世界データ無関係）：同じ地形を「現行の平らな描き方」と「2.5D試作」で並べる。試作側は標高で地面そのものが持ち上がり（高い所は画面でも高い）、段差には地層入りの断面、遠景には空と稜線。滝は本物の段差から落ちる。本番の描画には一切触れていない */
+function drawDepthDemo(ctx,depth){var TS=18,F=pxFrame,HZ=depth?22:0,LIFT=4;
+ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ function isWater(gx,gy){return (gx===5&&gy<=3)||(gx>=4&&gx<=6&&gy===5)||(gy===6&&gx>=6&&gx<=10)||(gx>=11&&gy>=6)}
+ function elev(gx,gy){if(isWater(gx,gy)&&(gy>=5))return 0;if(gy===0)return 2+(idHash('dp0_'+gx)%2);if(gy<=3)return 3;if(gy===4)return gx>=13?2:1;return 1}
+ function topY(gx,gy){return depth?(HZ+gy*TS-elev(gx,gy)*LIFT):gy*TS}
+ var GRASS=['#276738','#2c7a3f','#35914b','#3fa34d','#4cb05c'];
+ /* 遠景（2.5Dのみ）：空と2枚の稜線 */
+ if(depth){R(0,0,288,14,'#a5d8ff');R(0,14,288,10,'#bfe3ff');R(246,3,9,9,'#fef9c3');R(248,1,5,13,'#fef9c3');R(244,5,13,5,'#fef9c3');
+  for(var rx=0;rx<288;rx+=6){var rh=idHash('rg'+rx)%7;R(rx,16+rh,6,26-(16+rh),'#64748b')}
+  for(var rx2=0;rx2<288;rx2+=6){var rh2=idHash('rg2'+rx2)%5;R(rx2,24+rh2,6,36-(24+rh2),'#475569')}}
+ /* 地形タイル（上段→下段の順に描く。段差の断面は南のタイルに重ならない） */
+ var rows=depth?11:12;
+ for(var gy=0;gy<rows;gy++)for(var gx=0;gx<16;gx++){var hh=idHash('dd'+gx+'x'+gy),X=gx*TS,Y=topY(gx,gy),e=elev(gx,gy);
+  if(isWater(gx,gy)){R(X,Y,TS,TS,'#0d4a6e');if(depth)R(X,Y,TS,1,'#7dd3fc');
+   if(depth){var wx2=X+2+((hh+Math.floor(F/3))%11);R(wx2,Y+5+(hh%9),4,1,'rgba(186,230,253,0.8)')}else R(X,Y+6,5,1,'rgba(186,230,253,0.45)')}
+  else{R(X,Y,TS,TS,GRASS[Math.min(e,4)]);R(X,Y+TS-2,TS,2,'rgba(0,0,0,0.10)');
+   if(depth){var sw=Math.round(Math.sin(F/7+hh)*1);R(X+4+((hh>>3)%9)+sw,Y+11,1,3,'#3fa34d');
+    if(gx>=7&&gx<=10&&gy>=7&&gy<=10){for(var fl=0;fl<3;fl++)R(X+3+((hh>>(fl*2))%12)+sw,Y+4+(fl%3)*5,2,2,['#f9a8d4','#fef08a','#f0abfc'][fl%4===3?2:fl%3])}}
+   /* 南への段差：断面（地層＋下辺の影） */
+   if(depth){var es=(gy>=10)?0:elev(gx,gy+1);if(e>es){var fh=(e-es)*LIFT;R(X,Y+TS,TS,fh,'#5b4632');R(X,Y+TS,TS,1,'#8a6f47');for(var st=1;st<fh/3;st++)R(X,Y+TS+st*3,TS,1,'rgba(0,0,0,0.22)');R(X,Y+TS+fh,TS,2,'rgba(0,0,0,0.18)')}}}}
+ /* 滝（2.5Dのみ）：台地の川が本物の段差を落ちる */
+ if(depth){var fx0=5*TS+2,ft=topY(5,3)+TS,fb=topY(5,5)+3;R(fx0,ft,14,fb-ft,'#7dd3fc');
+  for(var wst=0;wst<3;wst++){var wso=(F*2+wst*6)%(fb-ft-4);R(fx0+2+wst*4,ft+wso,2,5,'#f0f9ff')}
+  R(fx0-2,fb,18,3,'rgba(240,249,255,0.85)');R(fx0+1,fb-3-((F%4)<2?0:1),3,3,'#f0f9ff');R(fx0+10,fb-2-((F%4)<2?1:0),3,2,'#f0f9ff')}
+ /* 大樹（台地の上） */
+ (function(){var gx=12,gy=1,bx=gx*TS,by=topY(gx,gy)+TS;
+  if(!depth){R(bx+7,by-8,3,8,'#6b4423');R(bx+3,by-16,12,9,'#1c6b34');return}
+  var swy=Math.round(Math.sin(F/11+3)*1);R(bx+7,by-24,5,24,'#6b4423');R(bx+3,by-14,3,7,'#6b4423');R(bx+13,by-12,3,8,'#6b4423');
+  R(bx-16+swy,by-40,44,18,'#14532d');R(bx-11+swy,by-46,34,9,'#1c6b34');R(bx-5+swy,by-50,22,6,'#2f9e4f');
+  for(var fr=0;fr<4;fr++){var fh2=idHash('dfr'+fr);R(bx-12+(fh2%36)+swy,by-42+((fh2>>3)%12),2,2,fr%2?'#f97316':'#ef4444')}
+  R(bx+16,by-32,7,3,'#92400e');R(bx+17,by-34,2,2,'#fbbf24');R(bx+20,by-34,2,2,'#fbbf24')})();
+ /* 家と焚き火（低地） */
+ (function(){var gx=1,gy=8,bx=gx*TS,by=topY(gx,gy)+TS;R(bx-2,by-20,40,20,'#8a5a2b');R(bx+2,by-16,32,16,'#a9713a');R(bx-4,by-26,44,8,'#78350f');R(bx+14,by-12,8,12,'#5b3a1e');R(bx+26,by-14,6,6,'#fde68a');
+  var fx=bx+52,fy=by-2;R(fx-6,fy-3,12,3,'#78716c');
+  if(depth){R(fx-5,fy-3,10,2,'#6b4423');var fl1=3+((F>>1)%3),fl2=2+((F>>2)%2);R(fx-2,fy-3-fl1,4,fl1,'#f97316');R(fx-1,fy-3-fl2,2,fl2,'#fbbf24');R(fx-9,fy-10,18,10,'rgba(249,115,22,0.07)');
+   for(var sm2=0;sm2<2;sm2++){var sy2=fy-10-((F+sm2*17)%22);R(fx+((F+sm2*17)%9)-2,sy2,3,2,'rgba(226,232,240,0.4)')}}})();
+ /* 巣穴（崖のふもと・2.5Dのみ） */
+ if(depth){var bx=8*TS,by=topY(8,4)+TS;R(bx+2,by-2,14,4,'#8a6f47');R(bx+5,by-5,8,5,'#3f2d1e');
+  if((F%280)<80){R(bx+6,by-9,6,5,'#d6a05a');R(bx+6,by-11,2,3,'#d6a05a');R(bx+10,by-11,2,3,'#d6a05a');R(bx+7,by-7,1,1,'#111827');R(bx+11,by-7,1,1,'#111827')}}
+ /* 蝶と魚（2.5Dのみ） */
+ if(depth){for(var bf=0;bf<2;bf++){var bfx=150+Math.round(Math.sin(F/23+bf*2.4)*34)+bf*22,bfy=topY(8,8)+6+Math.round(Math.cos(F/17+bf*1.7)*10);var flap=(F%6<3)?3:1;R(bfx-flap,bfy,flap,2,'#f0abfc');R(bfx+1,bfy,flap,2,'#f0abfc');R(bfx,bfy,1,3,'#581c87')}
+  var jp=F%260,px0=13*TS+6,py0=topY(13,8)+6;
+  if(jp<26){var t2=jp/26,ax=px0+Math.round(t2*16),ay=py0-Math.round(Math.sin(t2*3.14)*11);R(ax,ay,5,2,'#f59e0b');R(ax+5,ay-1,2,3,'#f59e0b')}
+  if(jp<10||(jp>=26&&jp<36)){ctx.strokeStyle='rgba(224,242,254,0.7)';ctx.beginPath();ctx.arc(px0+(jp<10?0:16),py0+3,2+(jp%10)*1.6,0,6.29);ctx.stroke()}
+  for(var cs=0;cs<2;cs++){var cx2=((F/2+cs*180)%370)-40,cy2=60+cs*90;R(cx2,cy2,54,10,'rgba(2,6,23,0.06)');R(cx2+11,cy2-4,32,4,'rgba(2,6,23,0.06)')}}
+ /* 小さな生き物（台地・滝つぼ・焚き火のそば） */
+ function mini(gx,gy,c1){var bx=gx*TS+3,by=topY(gx,gy)+TS;R(bx-2,by-1,14,2,'rgba(0,0,0,0.2)');R(bx-1,by-11,12,11,'rgba(10,10,15,0.9)');R(bx,by-10,10,9,c1);
+  if(depth){R(bx+2,by-7,2,2,'#111827');R(bx+6,by-7,2,2,'#111827')}else R(bx+7,by-7,2,2,'#111827')}
+ mini(7,2,'#fef3c7');mini(7,5,'#f9a8d4');mini(2,9,'#93c5fd');
+}
 /* 背景・ギミック 試作（描画テスト専用・世界データ無関係）：同じ地形を「現行の平らな場面」と「ギミック試作」で並べる。試作側は、崖から落ちる滝・ランドマークの大樹（実・落ち葉・鳥の巣・止まり鳥）・花畑と蝶・空を横切る鳥・池で跳ねる魚・焚き火（炎・煙・残り火）・巣穴から顔を出す小動物。本番の描画には一切触れていない */
 function drawGimmickDemo(ctx,rich){var TS=18,F=pxFrame;
  function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -7125,7 +7176,9 @@ function drawPxWorld(){
   var pvN3=($('pxWorld')||{}).parentNode;if(pvN3&&!document.getElementById('polishCvA')){var lb3=document.createElement('div');lb3.className='small';lb3.textContent='見た目磨き 試作 / 上が現行の生き物・下が磨き試作（表情・種族のシルエット・呼吸・水と草の揺れ・雲の影。描画テスト専用）';pvN3.appendChild(lb3);var cB=document.createElement('canvas');cB.id='polishCvB';cB.width=288;cB.height=216;cB.style.width='100%';pvN3.appendChild(cB);var cA=document.createElement('canvas');cA.id='polishCvA';cA.width=288;cA.height=216;cA.style.width='100%';pvN3.appendChild(cA)}
   var sPB=document.getElementById('polishCvB'),sPA=document.getElementById('polishCvA');if(sPB)drawPolishDemo(sPB.getContext('2d'),false);if(sPA)drawPolishDemo(sPA.getContext('2d'),true);
   var pvN4=($('pxWorld')||{}).parentNode;if(pvN4&&!document.getElementById('gimmickCvA')){var lb4=document.createElement('div');lb4.className='small';lb4.textContent='背景・ギミック 試作 / 上が現行の場面・下がギミック試作（滝・大樹・花畑と蝶・空の鳥・池の魚・焚き火・巣穴。描画テスト専用）';pvN4.appendChild(lb4);var cGB=document.createElement('canvas');cGB.id='gimmickCvB';cGB.width=288;cGB.height=216;cGB.style.width='100%';pvN4.appendChild(cGB);var cGA=document.createElement('canvas');cGA.id='gimmickCvA';cGA.width=288;cGA.height=216;cGA.style.width='100%';pvN4.appendChild(cGA)}
-  var sGB=document.getElementById('gimmickCvB'),sGA=document.getElementById('gimmickCvA');if(sGB)drawGimmickDemo(sGB.getContext('2d'),false);if(sGA)drawGimmickDemo(sGA.getContext('2d'),true);return}
+  var sGB=document.getElementById('gimmickCvB'),sGA=document.getElementById('gimmickCvA');if(sGB)drawGimmickDemo(sGB.getContext('2d'),false);if(sGA)drawGimmickDemo(sGA.getContext('2d'),true);
+  var pvN5=($('pxWorld')||{}).parentNode;if(pvN5&&!document.getElementById('depthCvA')){var lb5=document.createElement('div');lb5.className='small';lb5.textContent='2.5D背景 試作 / 上が現行の平らな場面・下が2.5D試作（標高で地面が持ち上がり、崖の断面と遠景の稜線。描画テスト専用）';pvN5.appendChild(lb5);var cDB=document.createElement('canvas');cDB.id='depthCvB';cDB.width=288;cDB.height=216;cDB.style.width='100%';pvN5.appendChild(cDB);var cDA=document.createElement('canvas');cDA.id='depthCvA';cDA.width=288;cDA.height=216;cDA.style.width='100%';pvN5.appendChild(cDA)}
+  var sDB=document.getElementById('depthCvB'),sDA=document.getElementById('depthCvA');if(sDB)drawDepthDemo(sDB.getContext('2d'),false);if(sDA)drawDepthDemo(sDA.getContext('2d'),true);return}
  drawPxWorldCore(ctx,p,wx,phase0);
  if(!PX_INIT)PX_INIT=true; /* 既定は全体表示：カメラは初期値（全体・ズーム100%）のまま */
  ctx.setTransform(1,0,0,1,0,0);
