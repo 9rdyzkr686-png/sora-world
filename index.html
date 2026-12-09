@@ -309,6 +309,7 @@ textarea{height:56px}
 <div class="panel"><h2>KNOWLEDGE ARCHIVE / 知識の継承</h2><div class="small">世界に蓄えられた発見と、世代を超えて受け継がれた土地の知識です。失われた技は、記録が残っていれば後世に復元されることがあります。</div><div id="knowBody"></div></div>
 <div class="panel"><h2>LANGUAGE / ことばの変化</h2><div class="small">危険・食べ物・水——命に関わる呼びかけが、実際の出来事の中で使われ、世代ごとに少しずつ形を変えていく記録です。2つ以上前の形は、今の世代には通じません。</div><div id="langBody"></div></div>
 <div class="panel"><h2>GRAVES / 墓標</h2><div class="small">集落の土地に残る、住民たちの墓標です。悲しみの中にいる親しい者は、墓のある土地で暮らす日に墓参りをします。遠い未来の誰かが、知らない誰かの墓を見つけることもあります。</div><div id="graveBody"></div></div>
+<div class="panel"><h2>WISHES / 住民の願い</h2><div class="small">暮らしの中で本当に困った末に、住民の口から出た願いです。いまの世界の仕組みではまだ叶えられないものだけを集めています。叶えられる願いは、ここには残りません。次にどんな仕組みを作るか、観測者と相談するための一覧です。</div><div id="wishBody"></div></div>
 <div class="panel"><h2>CUSTOMS / 集落の慣習</h2><div class="small">実際に起きた災害の積み重ねから生まれる、集落の暮らしの決まりです。親が子に教え、根拠になる出来事が長く途絶えると、少しずつ忘れられていきます。</div><div id="customBody"></div></div>
 <div class="panel"><h2>HISTORICAL FIGURES / 歴史に残る者たち</h2><div class="small">発明・建築・発見・作品・弟子・旅・長寿——すべて実際の記録から数えた実績です。ここに名前のない生涯も、世界にとって等しく大切です。</div><div id="figureBody"></div></div>
 <div class="panel"><h2>ERA TIMELINE / 年代タイムライン</h2><canvas id="eraPx" class="bigcv" width="288" height="54"></canvas><div class="small">金の目印＝歴史級、緑＝重要。背景の色の帯＝気候の時代（500日ごと：安定期／温暖期／湿潤期／寒冷期／乾燥期）。タップでその年の記録だけを表示します（もう一度タップで解除）。</div><div id="eraInfo" class="small"></div></div>
@@ -2341,7 +2342,7 @@ function simulate(){
  var baseElapsed=Math.max(0,oldElapsed),i,k;
  for(i=0;i<steps;i++){
   var wt=baseElapsed+(i+1)*hourMs,p=parts(wt);
-  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);homecomingDaily(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);newsDaily(p,wt);repayDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);lifeCareDaily(p,wt);
+  if(p.h===0){dailyEcosystem(p,wt);dailyLiving(p,wt);dailySocial(p,wt);dailyRuins(p,wt);rescueDaily(p,wt);accidentDaily(p,wt);disasterRecoveryDaily(p,wt);dailyCulture(p,wt);dailySmallEvents(p,wt);dailyRareEvents(p,wt);dailyCivLife(p,wt);dailySpace(p,wt);dailyEvolution(p,wt);archiveLogs();dailyFamily(p,wt);dailyGrowth(p,wt);dailyIllness(p,wt);dailySoraLife(p,wt);dailySoraSuccession(p,wt);dailySoraLegacy(p,wt);homecomingDaily(p,wt);dailyJourney(p,wt);dailyEmotion(p,wt);dailyGoals(p,wt);dailyLegends(p,wt);graveDaily(p,wt);newsDaily(p,wt);repayDaily(p,wt);dailyLearnHunger(p,wt);fishDaily(p,wt);dailyTransit(p,wt);eraDaily(p,wt);dailyTerrainSnap(p);lifeCareDaily(p,wt);wishDaily(p,wt);
    if(p.day>=1&&world.lastSoraMeetDay<p.day-1&&world.lastSoraAloneDay!==p.day-1){var so0=findLife('sora-01');if(so0&&so0.alive!==false){world.lastSoraAloneDay=p.day-1;bumpTrait(so0,'independence',wt)}}
   }
   if(p.h===17)storyTell(p,wt);
@@ -3162,7 +3163,7 @@ function drawInfoExtras(){
   ixSet('townSummary',sts.length?('観測サマリー： 集落 '+sts.length+' 件 / 建物 '+nb+' 棟 / 最高レベル '+ml):'観測サマリー： 集落はまだ生まれていません。文明は条件が揃ったときに自然に生まれます。')}
  if(secActive('history')){var t3=0,t2=0,civ=0,ru=0,i3,e3;for(i3=0;i3<world.chronicle.length;i3++){e3=world.chronicle[i3];var tt=impTier(e3);if(tt===3)t3++;else if(tt===2)t2++;if(e3.type==='civilization'||e3.type==='settlement')civ++}
   world.regions.forEach(function(r){(r.points||[]).forEach(function(pt){if(pt.found&&pt.ruins)ru++})});
-  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves();drawCustoms();drawFigures()}
+  ixSet('histSummary','博物館ガイド： 年代記 '+world.chronicle.length+' 件（歴史級 '+t3+' / 重要 '+t2+'） / 文明の記録 '+civ+' 件 / 発見された遺跡 '+ru+' 件'+civProgText());drawJournal();drawLegends();drawMysteries();drawDisasterRecords();drawCausality();drawKnowledge();drawLanguage();drawGraves();drawCustoms();drawFigures();drawWishes()}
  if(secActive('replay')){ixSet('replayReadout','時間観測アーカイブ： 年代記 '+(world.chronicle?world.chronicle.length:0)+' 件 / 風景記録 '+(world.terrainHistory?world.terrainHistory.length:0)+' 件 / 日次スナップ '+(world.statsSnaps?world.statsSnaps.length:0)+' 件 ― 再生は閲覧のみ。現在の世界は巻き戻りません。 ／ 最古の記録： '+(world.chronicle&&world.chronicle.length&&isNum(world.chronicle[0].wt)?stamp(world.chronicle[0].wt):'記録なし'))}
  if(secActive('space')){var pls=(world.space&&world.space.planets)||[],pb=$('planetBtns'),pd=$('planetDetail');
   if(pb&&pd){if(!pb.getAttribute('data-built')||IX_LAST.pln!==pls.length){pb.setAttribute('data-built','1');IX_LAST.pln=pls.length;pb.innerHTML='';pls.forEach(function(px2,pi2){var b=document.createElement('button');b.textContent=px2.name;b.setAttribute('data-pi',pi2);b.onclick=function(){SPACE_VIEW=parseInt(this.getAttribute('data-pi'),10);IX_LAST.pd=-1;drawInfoExtras();openDeep('planet',SPACE_VIEW)};pb.appendChild(b)})}
@@ -3352,6 +3353,40 @@ function dailyLegends(p,wt){
 }
 /* STORYTELLER：夕方、広場に年長者と子どもが集まったら、集落の伝説が実際に語られる。聞いた子どもは伝説を覚え、やがて語り手として次の世代へ運ぶ */
 /* GRAVES：悲しみの期間、その土地にいる親しい者が墓参りをする。移動は強制しない——生活の流れの中で墓のそばにいる日に、弔いが起きる */
+var WISH_KINDS={
+ bridge:{text:'川を渡るのが毎回とても遠回りなんだ。橋があったらなあ',memo:'相談メモ：住民が資材を集めて川に橋を架ける仕組み（建設の応用）'},
+ gear:{text:'魚が減ってきて、捕るのがどんどん難しくなっている。もっと良い漁の道具がほしい',memo:'相談メモ：漁具の発明と改良（発明の応用。魚の資源量と連動させる）'},
+ medicine:{text:'病気のとき、助けが遠いと不安だ。薬を届けてくれる仕組みがあったら',memo:'相談メモ：薬草の備蓄と、病人のいる集落へ届ける仕組み（看護の先）'},
+ cart:{text:'荷物を運ぶのが重くて遠い。荷車があったら、もっと運べるのに',memo:'相談メモ：荷車と運搬の仕組み（交易キャラバンの発展形）'},
+ lamp:{text:'夜、獣が怖い。明かりがあれば、集落はもっと安心なのに',memo:'相談メモ：灯りと見張りの仕組み（夜の安全と捕食リスクに実効果を持たせる）'}};
+function wishDaily(p,wt){ /* 住民の願い：本当に困った暮らしの証拠が溜まった時だけ、まだ仕組みにない願いが口に出る。証拠は実状態からのみ数える */
+ if(!world.wishes)world.wishes=[];
+ world.life.forEach(function(cr){if(cr.alive===false)return;if(!cr._wishEv)cr._wishEv={ill:0,cargo:0,fish:0,cross:0,danger:0};
+  var ev=cr._wishEv,r=world.regions[cr.region];if(!r)return;
+  if(cr.ill&&cr.ill.until>=p.day)ev.ill++;
+  if(cr.cargo)ev.cargo++;
+  if(cr.fishDay===p.day){var cap=FISH_TER[r.terrain]||0;if(cap>0&&(r.fish||0)<cap*0.35)ev.fish++}
+  if(cr.trail&&cr.trail.length){var lt=cr.trail[cr.trail.length-1];if(lt.d===p.day&&(r.terrain==='河川'||r.terrain==='湖'))ev.cross++}
+  if(cr.injury&&cr.injury.from&&/獣|捕食/.test(cr.injury.from)&&ev._injKey!==cr.injury.until){ev._injKey=cr.injury.until;ev.danger++}
+  var kind=null;
+  if(ev.ill>=5)kind='medicine';else if(ev.cargo>=8)kind='cart';else if(ev.fish>=6)kind='gear';else if(ev.cross>=10)kind='bridge';else if(ev.danger>=1&&(r.danger||0)>=55)kind='lamp';
+  if(!kind)return;
+  var st=settlementOf(cr),stName=st?st.name:(r.name+'の暮らし');
+  var ex=null,i;for(i=0;i<world.wishes.length;i++)if(world.wishes[i].lifeId===cr.id&&world.wishes[i].kind===kind){ex=world.wishes[i];break}
+  if(ex){ex.count=(ex.count||1)+1;ex.day=p.day;ex.stName=stName}
+  else{world.wishes.push({lifeId:cr.id,name:cr.name,stName:stName,kind:kind,day:p.day,count:1});if(world.wishes.length>40)world.wishes.splice(0,world.wishes.length-40)}
+  if(kind==='medicine')ev.ill=0;else if(kind==='cart')ev.cargo=0;else if(kind==='gear')ev.fish=0;else if(kind==='bridge')ev.cross=0;else if(kind==='lamp')ev.danger=0;
+ });
+ /* 死んだ住民の願いは一覧から外す（願いは生きた暮らしのもの） */
+ world.wishes=world.wishes.filter(function(w){var c=null,i;for(i=0;i<world.life.length;i++)if(world.life[i].id===w.lifeId){c=world.life[i];break}return c&&c.alive!==false});
+}
+function drawWishes(){var el=$('wishBody');if(!el)return;el.innerHTML='';
+ var ws=(world.wishes||[]).slice().sort(function(a,b){return b.day-a.day});
+ if(!ws.length){line(el,'いま、まだ仕組みにない願いは届いていません。');return}
+ ws.forEach(function(w){var k=WISH_KINDS[w.kind];if(!k)return;
+  line(el,'🌠 '+w.name+'（'+w.stName+'） ― 「'+k.text+'」');
+  line(el,'　'+k.memo+' ／ '+w.day+'日目'+(w.count>1?'（これまでに'+w.count+'回）':''));});
+}
 function graveDaily(p,wt){
  if(!world.graves||!world.graves.length)return;
  world.graves.forEach(function(g){var dead=findLife(g.lifeId);
@@ -4276,6 +4311,7 @@ function riverCourse(ri){if(RIVER_COURSE[ri]!==undefined)return RIVER_COURSE[ri]
 function riverCenterAt(rc,i,span){var c=rc.a0+(rc.a1-rc.a0)*(span?i/span:0);c+=(((i*7)%5<2)?-0.5:((i*7)%5>3)?0.5:0);return c}
 function tileElev(ri,terr,gx,gy){if(tileWater(ri,terr,gx,gy))return 0;var F=tileField(ri);if(F&&gx>=0&&gx<16&&gy>=0&&gy<12){var e=Math.round((F[gy][gx]-1.2)*0.85);return e<0?0:(e>3?3:e)}var base={'山脈':2,'火山':2,'雪原':2,'森林':1,'草原':1,'遺跡周辺':1,'砂漠':1,'洞窟':1,'海岸':0,'湿地':0,'湖':0,'河川':0}[terr];if(base===undefined)base=1;var e2=base+(idHash(ri+'e'+gx+'x'+gy)%2);return e2>3?3:e2}
 function regionElevAvg(ri,terr){var sum=0,n=0;for(var gy=0;gy<12;gy++)for(var gx=0;gx<16;gx++){if(!tileWater(ri,terr,gx,gy)){sum+=tileElev(ri,terr,gx,gy);n++}}return n?sum/n:0}
+function sceneLiftAt(ri,x,y){var r=world.regions[ri];if(!r)return 0;var gx=Math.floor(x/18),gy=Math.floor(y/18);if(gx<0)gx=0;if(gx>15)gx=15;if(gy<0)gy=0;if(gy>15)gy=15;return tileElev(ri,r.terrain,gx,gy)*3} /* 2.5D：その地点の標高ぶんの持ち上がり(px)。崖の段差スケール(1段=3px)と一致 */
 function elevLabel(ri,terr){var avg=regionElevAvg(ri,terr);return avg<0.5?'低地':(avg<1.2?'なだらかな丘陵':(avg<1.9?'高地':'山岳地帯'))}
 function pxShadow(ctx,x,y,w){ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(x,y,w,2)}
 function initV89(w){initV88(w);if(!w.visual6)w.visual6={};w.visual6.highDecor=true}
@@ -4814,8 +4850,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    else if(terr==='湿地'){if(ph2%4===0){ctx.fillStyle='#4d7c0f';ctx.fillRect(X+4+(ph2%9),Y+8,1,6);ctx.fillRect(X+4+(ph2%9),Y+6,2,2)}}}
   if(vq()!=='lite')tileDetail(ctx,terr,X,Y,TS,ri,gx,gy);
  }
- if(st){var ry=8*TS;ctx.fillStyle='#8a6d3b';ctx.fillRect(0,ry,288,TS);ctx.fillStyle='#a5854f';for(gx=0;gx<COLS;gx++)ctx.fillRect(gx*TS+2,ry+8,10,2);
-  var bl=st.buildings||[];for(var bi2=0;bi2<Math.min(8,bl.length);bi2++){var b=bl[bi2],slot=bi2%4,row=bi2<4?0:1,bx2=(1+slot*4)*TS,by2=(row===0?5:9)*TS,dmg=b.status==='damaged';
+ if(st){var ry=8*TS;for(gx=0;gx<COLS;gx++){var rl9=sceneLiftAt(ri,gx*TS+9,ry+9);ctx.fillStyle='#8a6d3b';ctx.fillRect(gx*TS,ry-rl9,TS,TS);ctx.fillStyle='#a5854f';ctx.fillRect(gx*TS+2,ry-rl9+8,10,2)} /* 2.5D移植：道はタイルごとに地形の持ち上がりへ追随する */
+  var bl=st.buildings||[];for(var bi2=0;bi2<Math.min(8,bl.length);bi2++){var b=bl[bi2],slot=bi2%4,row=bi2<4?0:1,bx2=(1+slot*4)*TS,by2=(row===0?5:9)*TS-sceneLiftAt(ri,(1+slot*4)*TS+18,(row===0?5:9)*TS+9),dmg=b.status==='damaged';
    if(b.name==='農園'){var wv9=isNum(r.waterLevel)?r.waterLevel:50;ctx.fillStyle=wv9<25?'#6b5335':'#3f6212';ctx.fillRect(bx2,by2,TS*2,TS);ctx.fillStyle=wv9<25?'#b5a642':(r.food>=60)?'#fbbf24':(r.food>=30)?'#a3e635':'#65a30d';for(var f9=0;f9<3;f9++)ctx.fillRect(bx2+3,by2+3+f9*5,TS*2-6,wv9<25?1:2); /* STEP 3：乾いた畑は土も作物も枯れた色になる（地域の水分量＝実データ） */ /* LVE D：畑の色は地域の実り具合（食料）で変わる */if(st.techTier&&st.techTier.farm>=2){ctx.fillStyle='#38bdf8';ctx.fillRect(bx2+3,by2+6,TS*2-6,1);ctx.fillRect(bx2+3,by2+11,TS*2-6,1)}ctx.fillStyle='#a1804f';for(var fp9=0;fp9<4;fp9++)ctx.fillRect(bx2+fp9*11,by2+TS-2,2,3);ctx.fillStyle='#78350f';ctx.fillRect(bx2+16,by2+4,2,9);ctx.fillStyle='#b45309';ctx.fillRect(bx2+12,by2+6,10,2);ctx.fillStyle='#facc15';ctx.fillRect(bx2+15,by2+2,4,3);continue} /* 柵と案山子 */
     if(b.name==='記念碑'){ctx.fillStyle='#78716c';ctx.fillRect(bx2+8,by2+2,8,22);ctx.fillStyle='#a8a29e';ctx.fillRect(bx2+6,by2,12,4);ctx.fillStyle='#57534e';ctx.fillRect(bx2+4,by2+24,16,3);continue}
    ctx.save();if(ctx.scale){ctx.translate(bx2+18,by2+28);ctx.scale(1.4,1.4);ctx.translate(-(bx2+18),-(by2+28))}drawHouseShape(ctx,bx2,by2,st,b,night,p.day,bi2);ctx.restore();}} /* 家は敷地に根ざしたまま1.4倍（見える範囲はそのまま） */
@@ -4824,8 +4860,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
     if(st.voyage){var vt=world.regions[st.voyage.to],dx9=Math.sign((vt?vt.x:0)-r.x)||1,dy9=Math.sign((vt?vt.y:0)-r.y),tot9=Math.max(1,st.voyage.returnDay-st.voyage.departDay),el9=(p.day-st.voyage.departDay)/tot9,pr9=st.voyage.phase==='stay'?0.5:(st.voyage.phase==='back'?1-el9:el9);sx9=Math.max(14,Math.min(274,anx+dx9*pr9*110));sy9=Math.max(14,Math.min(274,any+dy9*pr9*70))}
     if(shp&&shp.building){ctx.fillStyle='#a16207';ctx.fillRect(sx9-10,sy9+2,20,3);ctx.fillRect(sx9-12,sy9-4,2,10);ctx.fillRect(sx9+10,sy9-4,2,10);ctx.fillStyle='#d6d3d1';ctx.fillRect(sx9-12,sy9-4,24,2)}
     else{ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(sx9-9,sy9+7+bob9,18,1);ctx.fillStyle='#78350f';ctx.fillRect(sx9-10,sy9+2+bob9,20,4);ctx.fillRect(sx9-8,sy9+5+bob9,16,2);ctx.fillStyle='#a16207';ctx.fillRect(sx9-1,sy9-10+bob9,2,12);ctx.fillStyle='#f5f0e6';ctx.fillRect(sx9+1,sy9-9+bob9,8,8);ctx.fillStyle='#dc2626';ctx.fillRect(sx9+1,sy9-9+bob9,8,2);if(shp&&shp.damaged){ctx.fillStyle='#1c1917';ctx.fillRect(sx9-6,sy9+3+bob9,3,2)}}}} /* 船：停泊・造船・航海中、すべて実データの姿 */
-  if(st&&st.memorialTrees){st.memorialTrees.forEach(function(mt){var age=p.day-(mt.plantedDay||0),tx0=mt.gx*TS,ty0=mt.gy*TS,cs=age<100?6:(age<400?10:14);ctx.fillStyle='#78350f';ctx.fillRect(tx0+8,ty0+10,2,age<100?5:8);ctx.fillStyle=age<100?'#4ade80':'#22c55e';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,cs-2);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,2)})} /* 記念樹：出来事のあとに植えられ、年々育つ */
-  if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS,ph=planPhaseOf(st.plan);
+  if(st&&st.memorialTrees){st.memorialTrees.forEach(function(mt){var age=p.day-(mt.plantedDay||0),tx0=mt.gx*TS,ty0=mt.gy*TS-sceneLiftAt(ri,mt.gx*TS+9,mt.gy*TS+9),cs=age<100?6:(age<400?10:14);ctx.fillStyle='#78350f';ctx.fillRect(tx0+8,ty0+10,2,age<100?5:8);ctx.fillStyle=age<100?'#4ade80':'#22c55e';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,cs-2);ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(tx0+9-Math.floor(cs/2),ty0+8-cs,cs,2)})} /* 記念樹：出来事のあとに植えられ、年々育つ */
+  if(st&&st.plan&&bl.length<8){var psi=bl.length,psx=(1+(psi%4)*4)*TS,psy=(psi<4?5:9)*TS-sceneLiftAt(ri,(1+(psi%4)*4)*TS+18,(psi<4?5:9)*TS+9),ph=planPhaseOf(st.plan);
    ctx.fillStyle='rgba(120,72,20,0.35)';ctx.fillRect(psx-2,psy-2,TS*2+4,TS+16); /* 整地された更地 */
    if(ph===0){ctx.fillStyle='#a16207';ctx.fillRect(psx-1,psy-3,2,TS+14);ctx.fillRect(psx+TS*2-1,psy-3,2,TS+14);ctx.fillRect(psx-1,psy-3,TS*2+2,2);var pile=Math.max(2,Math.round(8*(st.plan.gotMat/Math.max(1,st.plan.needMat))));ctx.fillStyle='#78716c';ctx.fillRect(psx+4,psy+TS+5-pile,8,pile);ctx.fillStyle='#d6a860';ctx.fillRect(psx+13,psy+TS+2,7,3)} /* 資材集め：杭と、集まった分だけ積まれる資材 */
    else if(ph===1){ctx.fillStyle='#78716c';ctx.fillRect(psx+2,psy+TS+8,TS*2-4,5);ctx.fillRect(psx+6,psy+TS+3,TS*2-12,3);ctx.fillStyle='#a16207';ctx.fillRect(psx+2,psy+TS+12,3,4);ctx.fillRect(psx+TS*2-5,psy+TS+12,3,4)} /* 基礎：石の基礎と隅柱 */
@@ -4833,7 +4869,15 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    else{ctx.fillStyle=wallColorOf({material:materialOf(st)},false);ctx.fillRect(psx+2,psy+6,TS*2-4,TS+8);ctx.fillStyle=cultureRoof(st,'#78350f');ctx.fillRect(psx,psy+2,TS*2,4);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(psx+TS,psy+6,TS-2,TS)} /* 屋根：壁が完成し、屋根が架かりかけ */
   }
   if(st&&st.techTier&&st.techTier.art>=1){ctx.fillStyle='#78716c';ctx.fillRect(280,7*TS-4,2,16);ctx.fillStyle=cultureRoof(st,'#b45309');ctx.fillRect(270,7*TS-4,10,5);ctx.fillStyle='rgba(255,255,255,0.25)';ctx.fillRect(270,7*TS-4,10,2)}
- if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-smp*7,4-smp,3)}}
+ if(st&&bl.length&&!world.liteMode){for(var smi=0;smi<3;smi++){var smp=((pxFrame>>1)+smi)%3;ctx.fillStyle='rgba(209,213,219,'+(0.5-smp*0.15)+')';ctx.fillRect(22+smp*2,58-sceneLiftAt(ri,36,99)-smp*7,4-smp,3)}}
+ if(st&&p.h>=16&&p.h<=21){ /* 2.5D移植（焚き火）：夕方から夜のはじめ、広場に火が灯る（街灯と同じ「暮らしの明かり」） */
+  var cfx=7*TS+9,cfy=7*TS+13-sceneLiftAt(ri,7*TS+9,7*TS+9);
+  ctx.fillStyle='rgba(249,115,22,0.10)';ctx.fillRect(cfx-11,cfy-13,22,16);
+  ctx.fillStyle='#78716c';ctx.fillRect(cfx-7,cfy+1,3,2);ctx.fillRect(cfx+4,cfy+1,3,2);ctx.fillRect(cfx-1,cfy+2,3,2);
+  ctx.fillStyle='#6b4423';ctx.fillRect(cfx-5,cfy,10,2);
+  var cfl=4+((pxFrame>>1)%3),cfl2=3+((pxFrame>>2)%2);ctx.fillStyle='#f97316';ctx.fillRect(cfx-3,cfy-cfl,6,cfl);ctx.fillStyle='#fbbf24';ctx.fillRect(cfx-1,cfy-cfl2,3,cfl2);
+  ctx.fillStyle='#fdba74';if(pxFrame%5<2)ctx.fillRect(cfx+2,cfy-cfl-3,1,1);if(pxFrame%7<2)ctx.fillRect(cfx-3,cfy-cfl-2,1,1);
+  for(var csm=0;csm<2;csm++){var csy=cfy-8-((pxFrame+csm*19)%24);ctx.fillStyle='rgba(226,232,240,0.35)';ctx.fillRect(cfx+((pxFrame+csm*19)%7)-2,csy,3,2)}}
  if(terr==='河川'&&!REGION_SCENE){var bbx=4+(idHash(ri+'bridge')%8);var rcD=riverCourse(ri);
   if(rcD&&rcD.axis==='y'){var bxC=Math.round(riverCenterAt(rcD,6,11));for(var wx2=bxC-1;wx2<=bxC+1;wx2++){ctx.fillStyle='rgba(224,242,254,0.75)';ctx.fillRect(wx2*TS+((pxFrame*3+wx2*5)%7),1,6,3);ctx.fillRect(wx2*TS+((pxFrame*3+wx2*9)%9),6,5,2)}var byD=3+(idHash(ri+'bridge')%6);pxLamp(ctx,(bxC-2)*TS+4,byD*TS+13);pxLamp(ctx,(bxC+2)*TS+4,byD*TS+13)} /* 縦に流れる川 */
   else{var bc=rcD?Math.round(riverCenterAt(rcD,bbx,15)):6+(((bbx*7)%5<2)?-1:((bbx*7)%5>3)?1:0);
@@ -4841,10 +4885,10 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(0,(bc+1)*TS+13,12,3);
   pxLamp(ctx,bbx*TS+13,(bc-2)*TS+4);pxLamp(ctx,bbx*TS+13,(bc+2)*TS+4);
   ctx.fillStyle='#78350f';ctx.fillRect(bbx*TS+2,(bc-2)*TS+10,2,7);ctx.fillStyle='#a16207';ctx.fillRect(bbx*TS,(bc-2)*TS+3,12,6);ctx.fillStyle='#fde68a';ctx.fillRect(bbx*TS+2,(bc-2)*TS+5,8,1)}}
- if(st){ctx.fillStyle='#92400e';for(gx=1;gx<COLS;gx++){if(idHash(ri+'fen'+gx)%3===0)continue;ctx.fillRect(gx*TS,7*TS+14,TS,2);ctx.fillRect(gx*TS+8,7*TS+11,2,5)}
-  pxLamp(ctx,2*TS+8,8*TS+1);pxLamp(ctx,7*TS+8,8*TS+1);pxLamp(ctx,12*TS+8,8*TS+1);
+ if(st){ctx.fillStyle='#92400e';for(gx=1;gx<COLS;gx++){if(idHash(ri+'fen'+gx)%3===0)continue;ctx.fillRect(gx*TS,7*TS+14-sceneLiftAt(ri,gx*TS+9,7*TS+9),TS,2);ctx.fillRect(gx*TS+8,7*TS+11-sceneLiftAt(ri,gx*TS+9,7*TS+9),2,5)}
+  pxLamp(ctx,2*TS+8,8*TS+1-sceneLiftAt(ri,2*TS+8,8*TS+9));pxLamp(ctx,7*TS+8,8*TS+1-sceneLiftAt(ri,7*TS+8,8*TS+9));pxLamp(ctx,12*TS+8,8*TS+1-sceneLiftAt(ri,12*TS+8,8*TS+9));
   ctx.fillStyle='#78350f';ctx.fillRect(3,7*TS+10,2,7);ctx.fillStyle='#a16207';ctx.fillRect(1,7*TS+3,13,6);ctx.fillStyle='#fde68a';ctx.fillRect(3,7*TS+5,9,1);
-  if(fesName){ctx.fillStyle='#78716c';ctx.fillRect(0,8*TS-5,288,1);var fc3=['#f472b6','#facc15','#22d3ee'];for(var fg=0;fg<8;fg++){ctx.fillStyle=fc3[fg%3];ctx.fillRect(fg*36+14,8*TS-4,4,4)}}}
+  if(fesName){ctx.fillStyle='#78716c';ctx.fillRect(0,8*TS-5-sceneLiftAt(ri,126,8*TS),288,1);var fc3=['#f472b6','#facc15','#22d3ee'];for(var fg=0;fg<8;fg++){ctx.fillStyle=fc3[fg%3];ctx.fillRect(fg*36+14,8*TS-4-sceneLiftAt(ri,126,8*TS),4,4)}}}
  if(REGION_SCENE){var nbN=null,nbD=1e9;for(var nni=0;nni<world.regions.length;nni++){var nr9=world.regions[nni];if(nni===ri||!nr9.discovered||nr9.y>=r.y)continue;var nd9=regionDist(ri,nni);if(nd9<nbD){nbD=nd9;nbN=nr9}}
   if(nbN){var skyC=(p.h>=19||p.h<5)?'rgba(15,23,64,0.55)':(p.h<8||p.h>=17)?'rgba(251,146,60,0.32)':'rgba(147,197,253,0.34)';ctx.fillStyle=skyC;ctx.fillRect(0,0,288,20);
    var ridge9=function(base,hh,alpha){ctx.fillStyle='rgba(10,20,35,'+alpha+')';
@@ -4855,8 +4899,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    ridge9(15,9,0.26);ridge9(20,14,0.58);
    ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(0,20,288,1);ctx.fillStyle='rgba(0,0,0,0.10)';ctx.fillRect(0,21,288,2)}} /* 地平線：北の隣接地形の稜線を2層に（遠景＋近景で奥行き。実データ） */
  if(terr==='湿地'&&p.h>=5&&p.h<9){for(var mi9=0;mi9<3;mi9++){ctx.fillStyle='rgba(255,255,255,'+(0.10-mi9*0.02)+')';ctx.fillRect(0,60+mi9*60+Math.round(4*Math.sin(pxFrame*0.01+mi9*2)),288,10)}} /* 湿地：朝霧の帯 */
- (r.points||[]).forEach(function(pt,pi3){if(!pt.found)return;var px3=(idHash(ri+'pt'+pi3)%14+1)*TS,py3=(idHash(ri+'pt2'+pi3)%9+1)*TS;if(pt.ruins){if(REGION_SCENE){drawRuinsScene(ctx,px3-9,py3-8,pt,ri)}else{ctx.fillStyle='#78716c';ctx.fillRect(px3,py3+6,16,10);ctx.fillStyle='#a8a29e';ctx.fillRect(px3+2,py3,12,7)}}else{ctx.fillStyle='#facc15';ctx.fillRect(px3+7,py3+4,3,3)}});
- if(world.living&&world.living.habitats)for(var hk in world.living.habitats){var H=world.living.habitats[hk];if(H.nest===ri){var nx=(idHash('nv'+hk)%14+1)*TS,ny=(idHash('nv2'+hk)%10+1)*TS;ctx.fillStyle='#92400e';ctx.fillRect(nx+2,ny+10,14,6);ctx.fillStyle='#b45309';ctx.fillRect(nx+5,ny+7,8,4)}}
+ (r.points||[]).forEach(function(pt,pi3){if(!pt.found)return;var px3=(idHash(ri+'pt'+pi3)%14+1)*TS,py3=(idHash(ri+'pt2'+pi3)%9+1)*TS;if(pt.ruins){if(REGION_SCENE){drawRuinsScene(ctx,px3-9,py3-8-sceneLiftAt(ri,px3,py3),pt,ri)}else{ctx.fillStyle='#78716c';ctx.fillRect(px3,py3+6,16,10);ctx.fillStyle='#a8a29e';ctx.fillRect(px3+2,py3,12,7)}}else{ctx.fillStyle='#facc15';ctx.fillRect(px3+7,py3+4,3,3)}});
+ if(world.living&&world.living.habitats)for(var hk in world.living.habitats){var H=world.living.habitats[hk];if(H.nest===ri){var nx=(idHash('nv'+hk)%14+1)*TS,ny=(idHash('nv2'+hk)%10+1)*TS-sceneLiftAt(ri,(idHash('nv'+hk)%14+1)*TS+9,(idHash('nv2'+hk)%10+1)*TS+9);ctx.fillStyle='#92400e';ctx.fillRect(nx+2,ny+10,14,6);ctx.fillStyle='#b45309';ctx.fillRect(nx+5,ny+7,8,4)}}
  var res=[];world.life.forEach(function(cr){if(cr.alive!==false&&cr.region===ri)res.push(cr)});
  res.slice(0,10).slice().sort(function(a,b){var ya=TILE_POS[a.id]?TILE_POS[a.id].y:(((idHash(a.id+'ry')%9)+1)*TS+5),yb=TILE_POS[b.id]?TILE_POS[b.id].y:(((idHash(b.id+'ry')%9)+1)*TS+5);return ya-yb}).forEach(function(cr){if(cr.voyage&&cr.voyage.atSea)return;var sora=isSoraCr(cr);var tp=TILE_POS[cr.id];
   if(!tp||tp.ri!==ri){var sx0=(idHash(cr.id+'rx')%13)+1,sy0=(idHash(cr.id+'ry')%9)+1;if(!tileWalkable(ri,terr,sx0,sy0,st)){sx0=1;sy0=1}tp=TILE_POS[cr.id]={ri:ri,x:sx0*TS+4,y:sy0*TS+5,tx:sx0,ty:sy0,path:[],wait:0,cnt:0}}
@@ -4865,8 +4909,8 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    if(Math.abs(dx)<=spd&&Math.abs(dy)<=spd){tp.x=nxp;tp.y=nyp;tp.tx=np[0];tp.ty=np[1];tp.path.shift();var rg9=world.regions[ri];if(rg9){if(!rg9.worn)rg9.worn={};var wk9=np[0]+','+np[1];rg9.worn[wk9]=Math.min(60,(rg9.worn[wk9]||0)+1)} /* 歩き跡：よく通る場所が少しずつ道になる（実データとして残る） */if(!tp.path.length)tp.wait=cr.state==='睡眠中'?40:((cr.personality&&cr.personality.caution>=70)?12:4)}
    else{tp.x+=Math.abs(dx)>spd?(dx>0?spd:-spd):dx;tp.y+=Math.abs(dy)>spd?(dy>0?spd:-spd):dy}}
   if(night&&cr.state==='睡眠中'&&!tp.path.length){var hdI=homeDoorFor(cr,ri,st);if(hdI&&tp.tx===hdI.x&&tp.ty===hdI.y)return} /* 夜、自分の家の玄関に着いたら中へ入る（外には描かない。家側に明かりとZzzが出る） */
-  if(sora&&tp.path.length){ctx.fillStyle='rgba(250,204,21,0.55)';tp.path.forEach(function(pp2){ctx.fillRect(pp2[0]*TS+8,pp2[1]*TS+8,2,2)})}
-  var cxp=Math.round(tp.x),cyp=Math.round(tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);
+  if(sora&&tp.path.length){ctx.fillStyle='rgba(250,204,21,0.55)';tp.path.forEach(function(pp2){ctx.fillRect(pp2[0]*TS+8,pp2[1]*TS+8-sceneLiftAt(ri,pp2[0]*TS+9,pp2[1]*TS+9),2,2)})}
+  var cxp=Math.round(tp.x),cyp=Math.round(tp.y)-sceneLiftAt(ri,tp.x,tp.y),bob=cr.state==='睡眠中'?0:(pxFrame%4<2?0:-1);
   ctx.fillStyle='rgba(0,0,0,0.18)';ctx.fillRect(cxp+SHADOW_DX,cyp+13,14,2); /* 足元の影（太陽で向きが変わる） */
   if(cr.state==='食事中'&&(pxFrame%6>=3))bob+=1; /* LVE B：食事中はついばむように下を向く（MAINと統一） */
   var emoK9=(cr.emo&&cr.emo.k)||'';
@@ -4881,19 +4925,34 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
   if(tp.path.length&&cr.state!=='睡眠中'){ctx.fillStyle='#1f2937';var lg=pxFrame%2;ctx.fillRect(cxp+1,cyp+h9-1+(lg?1:0),2,2);ctx.fillRect(cxp+w9-3,cyp+h9-1+(lg?0:1),2,2);ctx.fillStyle='rgba(216,203,178,0.55)';if(lg)ctx.fillRect(cxp-1,cyp+h9+2,3,1);else ctx.fillRect(cxp+w9-2,cyp+h9+2,3,1);if(cr.fleeTo!==null&&cr.fleeTo!==undefined){ctx.fillStyle='rgba(226,232,240,0.65)';ctx.fillRect(cxp-5,cyp+2,3,1);ctx.fillRect(cxp-4,cyp+4,2,1)}} /* 足元の土ぼこり／逃走の疾走線 */
   ctx.fillStyle='rgba(10,10,15,0.9)';ctx.fillRect(cxp-(flatR?1:0)-1,cyp+bob+yoff-1,(flatR?w9+2:w9)+2,(flatR?h9-2:h9)+2); /* 暗い輪郭：背景から浮かせる */
   ctx.fillStyle=sora?'#fef3c7':shadeOf(PX_COL[speciesIdxOf(cr.species)%PX_COL.length],[0.82,0.91,1,1.09,1.18][genesOf(cr).col+2]);ctx.fillRect(cxp-(flatR?1:0),cyp+bob+yoff,flatR?w9+2:w9,flatR?h9-2:h9);
-  if(!sora&&vq()!=='lite'){var hv9=idHash(cr.id);if(hv9%3===0){ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(cxp,cyp+bob+yoff,w9,1)}if(genesOf(cr).pat===1){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2),2,2)}if(hv9%2===0){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(cxp+1,cyp+bob+yoff-1,1,1);ctx.fillRect(cxp+w9-2,cyp+bob+yoff-1,1,1)}}
+  if(!sora&&vq()!=='lite'){var hv9=idHash(cr.id);if(hv9%3===0){ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(cxp,cyp+bob+yoff,w9,1)}if(genesOf(cr).pat===1){ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2),2,2)}
+   if(genesOf(cr).pat===2){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(cxp+2,cyp+bob+yoff-2,2,2);ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff-2,2,2);ctx.fillRect(cxp+w9-4,cyp+bob+yoff-2,2,2)} /* 種族のシルエット：背の棘 */
+   if(genesOf(cr).pat===3){ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(cxp+Math.floor(w9/2),cyp+bob+yoff-4,1,4);ctx.fillStyle='rgba(254,240,138,0.95)';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff-6,3,2)} /* 種族のシルエット：光る触角 */if(hv9%2===0){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(cxp+1,cyp+bob+yoff-1,1,1);ctx.fillRect(cxp+w9-2,cyp+bob+yoff-1,1,1)}}
   if(sora){ctx.fillStyle='#f59e0b';ctx.fillRect(cxp+1,cyp+bob+yoff-3,2,3);ctx.fillRect(cxp+w9-3,cyp+bob+yoff-3,2,3);ctx.fillStyle='#6ee7b7';ctx.fillRect(cxp+Math.floor(w9/2)-1,cyp+bob+yoff+Math.floor(h9/2)-1,2,2);ctx.fillStyle='#7dd3fc';ctx.fillRect(cxp-2,cyp+bob+yoff+2,2,3)}
   var eyeX=cxp+w9-2; /* LVE B：交流中は一番近い相手のほうを向く */
   if(cr.state==='交流中'){var bp9=null,bd9=1e9;for(var bi9=0;bi9<res.length;bi9++){var bo9=res[bi9];if(bo9.id===cr.id)continue;var tp9=TILE_POS[bo9.id];if(!tp9||tp9.ri!==ri)continue;var dd9=Math.abs(tp9.x-tp.x)+Math.abs(tp9.y-tp.y);if(dd9<bd9){bd9=dd9;bp9=tp9}}if(bp9&&bp9.x<tp.x)eyeX=cxp+1}
   if((cr.state==='探索中'||cr.state==='遠征中')&&((pxFrame+idHash(cr.id))%16>=8))eyeX=cxp+1; /* 探索・遠征：あたりを見回す */
-  ctx.fillStyle='#111827';if(cr.state!=='睡眠中')ctx.fillRect(eyeX===cxp+1?eyeX:eyeX-1,cyp+bob+yoff+3,2,2); /* 目も2pxに：表情が読める */
+  if(cr.state!=='睡眠中'){ /* 2.5D移植（表情）：両目＋瞳（向きは従来のeyeX判定＝本物の視線）・まばたき・感情と状態で変わる目と口。すべて実状態からのみ描く */
+   var fd9=(eyeX===cxp+1)?-1:1,ey9=cyp+bob+yoff+3,ex1=cxp+2,ex2=cxp+w9-5,bh9=flatR?h9-2:h9;
+   var happy9=(cr.state==='交流中'||cr.state==='遊び中'||emoK9==='喜び'),sick9=!!(cr.ill||(cr.injury&&cr.injury.until>p.day)),blink9=(((pxFrame+idHash(cr.id))%105)<3);
+   function eye9(ex){if(happy9){ctx.fillStyle='#111827';ctx.fillRect(ex,ey9+1,1,1);ctx.fillRect(ex+1,ey9,1,1);ctx.fillRect(ex+2,ey9+1,1,1);return}
+    if(blink9){ctx.fillStyle='#111827';ctx.fillRect(ex,ey9+1,3,1);return}
+    if(sick9){ctx.fillStyle='#111827';ctx.fillRect(ex,ey9,3,1);ctx.fillRect(ex+1,ey9+2,2,1);return}
+    ctx.fillStyle='#ffffff';ctx.fillRect(ex,ey9,3,3);ctx.fillStyle='#111827';ctx.fillRect(ex+(fd9>0?1:0),ey9+1,2,2);ctx.fillStyle='#ffffff';ctx.fillRect(ex+(fd9>0?1:0),ey9+1,1,1)}
+   eye9(ex1);eye9(ex2);
+   var mx9=cxp+Math.floor(w9/2)-1,my9=cyp+bob+yoff+bh9-4;ctx.fillStyle='#111827';
+   if(happy9){ctx.fillRect(mx9,my9,1,1);ctx.fillRect(mx9+1,my9+1,2,1);ctx.fillRect(mx9+3,my9,1,1)} /* 笑口 */
+   else if(cr.state==='食事中'){if(pxFrame%6<3){ctx.fillStyle='#7f1d1d';ctx.fillRect(mx9,my9,3,2)}else ctx.fillRect(mx9,my9,3,1)} /* もぐもぐ */
+   else if(emoK9==='恐怖'){ctx.fillStyle='#7f1d1d';ctx.fillRect(mx9,my9,2,2)} /* 恐怖：小さく開いた口 */
+   else if(emoK9==='寂しさ'){ctx.fillRect(mx9,my9+1,3,1)} /* 寂しさ：伏し目がちな平らな口 */
+   else if(w9>=12)ctx.fillRect(mx9,my9,2,1)}
   if(cr.state==='睡眠中'){ctx.fillStyle='#e0f2fe';var zp9=pxFrame%8;ctx.fillRect(cxp+w9+2,cyp-3-Math.floor(zp9/2),2,1);ctx.fillRect(cxp+w9+3,cyp-4-Math.floor(zp9/2),1,1);ctx.fillRect(cxp+w9+2,cyp-5-Math.floor(zp9/2),2,1);if(zp9>=4){var zp2=zp9-4;ctx.fillRect(cxp+w9+6,cyp-6-Math.floor(zp2/2),3,1);ctx.fillRect(cxp+w9+8,cyp-7-Math.floor(zp2/2),1,1);ctx.fillRect(cxp+w9+6,cyp-8-Math.floor(zp2/2),3,1)}} /* 睡眠：立ちのぼるZzz */
   if(cr.ill&&(pxFrame%8)<2){ctx.fillStyle='#7dd3fc';ctx.fillRect(cxp+w9+1,cyp+3,1,2)} /* 病気：冷や汗 */
   if(cr.cargo){ctx.fillStyle='#92400e';ctx.fillRect(cxp+w9+1,cyp+4,4,4);ctx.fillStyle='#b45309';ctx.fillRect(cxp+w9+1,cyp+4,4,1)} /* 交易の荷を抱えて運ぶ */
   if(cr.ill&&(pxFrame+idHash(cr.id))%24<2){ctx.fillStyle='rgba(255,255,255,0.75)';ctx.fillRect(cxp+w9+1,cyp+1,1,1);ctx.fillRect(cxp+w9+3,cyp,1,1)} /* 病気：小さな咳 */
   if(st&&cr.state!=='睡眠中'){var bl2=st.buildings||[];for(var fi=0;fi<Math.min(8,bl2.length);fi++){if(bl2[fi].name!=='農園')continue;var fbx=(1+(fi%4)*4),fby=(fi<4?5:9);if(tp.ty===fby-1&&(tp.tx===fbx||tp.tx===fbx+1)){ctx.fillStyle='#92400e';ctx.fillRect(cxp+w9+1,cyp+4,1,5);ctx.fillStyle='#a8a29e';ctx.fillRect(cxp+w9,cyp+3,3,1)}}}
   (function(){var bx9=cxp+Math.round(w9/2)-8,by9=cyp-24;ctx.fillStyle='rgba(2,6,23,0.80)';ctx.fillRect(bx9,by9,16,16);ctx.fillStyle='rgba(255,255,255,0.9)';ctx.fillRect(bx9,by9,16,1);ctx.fillRect(bx9,by9+15,16,1);ctx.fillRect(bx9,by9,1,16);ctx.fillRect(bx9+15,by9,1,16);drawActionIcon(ctx,cr,bx9+8,by9+3,1.5);if(!actionIconOf(cr)&&tp.path.length){ctx.fillStyle='#e2e8f0';var wf9=pxFrame%2;ctx.fillRect(bx9+4,by9+10-(wf9?1:0),3,3);ctx.fillRect(bx9+9,by9+10-(wf9?0:1),3,3)}})(); /* 吹き出しも16pxに拡大 */ /* アイコンの無い移動中は、吹き出しの中で足が交互に動く */}); /* 行動アイコンは白枠の吹き出しで大きく：何をしているか絵で読める */
- if(st&&(night||true)){var blH=st.buildings||[];for(var hi2=0;hi2<Math.min(8,blH.length);hi2++){var hb=blH[hi2];if(hb.name==='農園'||hb.name==='記念碑')continue;var hslot=hi2%4,hrow=hi2<4?5:9,hbx=(1+hslot*4)*TS,hby=hrow*TS;
+ if(st&&(night||true)){var blH=st.buildings||[];for(var hi2=0;hi2<Math.min(8,blH.length);hi2++){var hb=blH[hi2];if(hb.name==='農園'||hb.name==='記念碑')continue;var hslot=hi2%4,hrow=hi2<4?5:9,hbx=(1+hslot*4)*TS,hby=hrow*TS-sceneLiftAt(ri,(1+hslot*4)*TS+18,hrow*TS+9);
    var behind=false,insideN=0;for(var ci9=0;ci9<res.length;ci9++){var cc9=res[ci9],tp9=TILE_POS[cc9.id];if(!tp9||tp9.ri!==ri)continue;if(tp9.ty===hrow-1&&tp9.tx>=hslot*4&&tp9.tx<=hslot*4+5)behind=true;if(night&&cc9.state==='睡眠中'&&!tp9.path.length){var hdO=homeDoorFor(cc9,ri,st);if(hdO&&hdO.bi===hi2&&tp9.tx===hdO.x&&tp9.ty===hdO.y)insideN++}}
    ctx.save();if(ctx.scale){ctx.translate(hbx+18,hby+28);ctx.scale(1.4,1.4);ctx.translate(-(hbx+18),-(hby+28))} /* 窓と屋根も家と同じ倍率で（大きくした家とズレないように） */
    if(night&&insideN>0&&hb.status==='ok'){ctx.fillStyle='#fde047';ctx.fillRect(hbx+6,hby+12,6,5);ctx.fillStyle='rgba(253,224,71,0.35)';ctx.fillRect(hbx+4,hby+10,10,9);ctx.fillStyle='#e0f2fe';var zr9=pxFrame%8;ctx.fillRect(hbx+26,hby-2-Math.floor(zr9/2),2,1);ctx.fillRect(hbx+27,hby-3-Math.floor(zr9/2),1,1);ctx.fillRect(hbx+26,hby-4-Math.floor(zr9/2),2,1)} /* 中で眠る家族がいる家：窓が灯り、屋根からZzz */
@@ -4901,27 +4960,36 @@ function drawRegionView(){var rfb=$('regionFav');if(rfb)rfb.textContent=isFavReg
    ctx.restore();
  }
  /* OBJECT INTERACTION：選択個体と「巣・最も親しい仲間・親」の実在の結びつきを点線で結ぶ */
- if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;if(pc.voyage&&pc.voyage.atSea)continue;var px2=ptp.x+7,py2=ptp.y+2;
-  if(pc.state==='水飲み中'){ctx.fillStyle='#38bdf8';ctx.fillRect(px2+4,py2+6,3,3);ctx.fillStyle='#e0f2fe';ctx.fillRect(px2+5,py2+5,1,1);ctx.fillStyle='rgba(56,189,248,0.5)';ctx.fillRect(ptp.x+2,ptp.y+13,10,1)} /* 水飲み中：手元の水と、足元の水面のきらめき */
+ if(REGION_SCENE){var resP=res.slice(0,10);for(var pi=0;pi<resP.length;pi++){var pc=resP[pi],ptp=TILE_POS[pc.id];if(!ptp||ptp.ri!==ri)continue;if(pc.voyage&&pc.voyage.atSea)continue;var px2=ptp.x+7,pl9=sceneLiftAt(ri,ptp.x,ptp.y),py2=ptp.y+2-pl9;
+  if(pc.state==='水飲み中'){ctx.fillStyle='#38bdf8';ctx.fillRect(px2+4,py2+6,3,3);ctx.fillStyle='#e0f2fe';ctx.fillRect(px2+5,py2+5,1,1);ctx.fillStyle='rgba(56,189,248,0.5)';ctx.fillRect(ptp.x+2,ptp.y+13-pl9,10,1)} /* 水飲み中：手元の水と、足元の水面のきらめき */
   if(pc.state==='食事中'){ctx.fillStyle='#fb923c';ctx.fillRect(px2+3,py2+5+(pxFrame%6>=3?1:0),3,2);ctx.fillStyle='#65a30d';ctx.fillRect(px2+4,py2+4+(pxFrame%6>=3?1:0),1,1)} /* 食事：目の前の実をついばむ */
   else if(pc.state==='遊び中'){ctx.fillStyle='#fde68a';ctx.fillRect(px2+6,py2+6-((pxFrame%4<2)?2:0),2,2);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(px2+6,py2+9,2,1)} /* 遊び：跳ねる小さなボール */
   else if(pc.state==='交流中'){ctx.fillStyle='#f9a8d4';if(pxFrame%4<2){ctx.fillRect(px2-4,py2-6,1,1);ctx.fillRect(px2-2,py2-7,1,1)}else{ctx.fillRect(px2-3,py2-7,1,1);ctx.fillRect(px2-1,py2-6,1,1)}} /* 交流：頭上に会話の粒が行き交う */
   if(pc.bornDay===p.day){ctx.fillStyle='rgba(250,204,21,'+(0.35+0.25*Math.sin(pxFrame*0.15))+')';ctx.fillRect(px2-8,py2-8,16,1);ctx.fillRect(px2-8,py2+7,16,1);ctx.fillRect(px2-8,py2-8,1,16);ctx.fillRect(px2+7,py2-8,1,16)} /* 今日生まれた命：そっと金の枠（出来事は絵で知らせる） */
   if(pc.state==='交流中'&&pc.callKnow){var tk9=resP.filter(function(q){return q.state==='交流中'}),tn9=Math.floor(pxFrame/10);if(tk9.length&&tk9[tn9%tk9.length]===pc){var sl9=Object.keys(pc.callKnow);if(sl9.length){var slot9=sl9[(idHash(pc.id)+tn9)%sl9.length];if(world.chronicle.some(function(e){return e.type==='raid'&&e.day===p.day})&&pc.callKnow.danger)slot9='danger';var w9=(pc.callVar&&pc.callVar[slot9])||pc.callKnow[slot9].w;if(w9){var bw9=w9.length*9+9,bx9=Math.max(0,Math.min(288-bw9,px2-bw9/2)),by9=Math.max(12,py2-28);ctx.fillStyle='rgba(255,255,255,0.95)';ctx.fillRect(bx9,by9,bw9,14);ctx.fillRect(px2-1,by9+14,2,3);ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1;ctx.strokeRect(bx9+0.5,by9+0.5,bw9-1,13);ctx.fillStyle='#1c1917';ctx.font='9px monospace';ctx.fillText(w9,bx9+5,by9+11)}}}} /* 言葉の見える化：習った呼びかけと、その子だけの方言（callVar）を実際に話す。言葉を持たない子は粒だけ */
-  else if(pc.state==='探索中'||pc.state==='遠征中'){ctx.fillStyle='rgba(163,230,53,0.6)';ctx.fillRect(ptp.x-2,ptp.y+10,2,1);ctx.fillRect(ptp.x-5,ptp.y+12,2,1)} /* 探索・遠征：足あとが残る */
+  else if(pc.state==='探索中'||pc.state==='遠征中'){ctx.fillStyle='rgba(163,230,53,0.6)';ctx.fillRect(ptp.x-2,ptp.y+10-pl9,2,1);ctx.fillRect(ptp.x-5,ptp.y+12-pl9,2,1)} /* 探索・遠征：足あとが残る */
   else if(pc.state==='釣り中'&&(pxFrame+idHash(pc.id))%40<3){ctx.fillStyle='#bae6fd';ctx.fillRect(px2+8,py2+1-(pxFrame%3),3,2);ctx.fillStyle='#38bdf8';ctx.fillRect(px2+9,py2+3,1,1)} /* 釣り：たまに魚が跳ねる */
   if(pc.state==='釣り中'){ctx.strokeStyle='#d6d3d1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px2,py2-2);ctx.lineTo(px2+8,py2+5);ctx.stroke();ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(px2+7,py2+6,3,1);ctx.fillStyle='rgba(186,230,253,0.55)';if(pxFrame%6<3)ctx.fillRect(px2+6,py2+8,5,1);else ctx.fillRect(px2+5,py2+8,7,1)} /* 釣り：浮きと広がる波紋 */
   else if(pc.state==='農作業中'){var swf=(pxFrame%4<2)?0:2;ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-1+swf,1,6);ctx.fillStyle='#9ca3af';ctx.fillRect(px2,py2-2+swf,3,1);if(pxFrame%4>=2){ctx.fillStyle='#a3e635';ctx.fillRect(px2+5,py2+6,2,1)}} /* 鍬を振る動きと、弾ける土／芽 */
   else if(pc.state==='建築中'){var swh=(pxFrame%2)?0:-2;ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-2+swh,1,5);ctx.fillStyle='#d6d3d1';ctx.fillRect(px2,py2-3+swh,3,2);if(pxFrame%2){ctx.fillStyle='#fde68a';ctx.fillRect(px2+4,py2+1,1,1);ctx.fillRect(px2-2,py2,1,1)}} /* ハンマーを振る動きと火花 */
-  if(st&&st.plan&&st.plan.stage==='資材集め'&&(pc.id===st.plan.builderId||(st.plan.helpers||[]).indexOf(pc.id)>=0)){var sw=(pxFrame%2)?1:0;ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-3+sw,1,6);ctx.fillStyle='#d6d3d1';ctx.fillRect(px2,py2-4+sw,4,2);ctx.fillStyle='#78350f';ctx.fillRect(ptp.x-4,ptp.y+9,6,3);ctx.fillStyle='#d6a860';ctx.fillRect(ptp.x-3,ptp.y+8,4,1);ctx.fillStyle='#a16207';ctx.fillRect(ptp.x+9,ptp.y+10,7,2)} /* 資材集めの段階にある時だけ、担当者に斧と切り株と丸太（段階の表現であり、常時の演出ではない） */
+  if(st&&st.plan&&st.plan.stage==='資材集め'&&(pc.id===st.plan.builderId||(st.plan.helpers||[]).indexOf(pc.id)>=0)){var sw=(pxFrame%2)?1:0;ctx.fillStyle='#92400e';ctx.fillRect(px2+1,py2-3+sw,1,6);ctx.fillStyle='#d6d3d1';ctx.fillRect(px2,py2-4+sw,4,2);ctx.fillStyle='#78350f';ctx.fillRect(ptp.x-4,ptp.y+9-pl9,6,3);ctx.fillStyle='#d6a860';ctx.fillRect(ptp.x-3,ptp.y+8-pl9,4,1);ctx.fillStyle='#a16207';ctx.fillRect(ptp.x+9,ptp.y+10-pl9,7,2)} /* 資材集めの段階にある時だけ、担当者に斧と切り株と丸太（段階の表現であり、常時の演出ではない） */
  }}
+ if(REGION_SCENE&&vq()!=='lite'){ /* 2.5D移植（環境の命）：蝶・渡り鳥・跳ねる魚。世界の時刻と季節と実在の水場にだけ現れる */
+  if(!night&&p.seasonIdx!==3&&(terr==='草原'||terr==='森林'||terr==='河川'||terr==='湖'||terr==='湿地'||terr==='遺跡周辺')){var bfc=p.seasonIdx===0?'#f9a8d4':(p.seasonIdx===2?'#fb923c':'#fef9c3');
+   for(var bfi=0;bfi<2;bfi++){var bfx2=60+(idHash(ri+'bf'+bfi)%140)+Math.round(26*Math.sin(pxFrame*0.011+bfi*2.4)),bfy2=90+(idHash(ri+'bf2'+bfi)%80)+Math.round(14*Math.cos(pxFrame*0.017+bfi*1.7));var bfl=(pxFrame%6<3)?3:1;ctx.fillStyle=bfc;ctx.fillRect(bfx2-bfl,bfy2,bfl,2);ctx.fillRect(bfx2+1,bfy2,bfl,2);ctx.fillStyle='#581c87';ctx.fillRect(bfx2,bfy2,1,3)}}
+  if(!night&&(pxFrame%560)<130){var bxk=-30+((pxFrame%560)*2.3);ctx.fillStyle='rgba(30,41,59,0.75)';
+   for(var bdi=0;bdi<3;bdi++){var bxx=Math.round(bxk-bdi*16);var byy=30+bdi*5+((pxFrame%8<4)?0:1);ctx.fillRect(bxx,byy,3,1);ctx.fillRect(bxx+3,byy-1,2,1);ctx.fillRect(bxx+5,byy,3,1)}}
+  var jp9=pxFrame%240;if(jp9<40){var wf9=null,wfx9=0,wfy9=0;
+   for(var wy9=2;wy9<=13&&!wf9;wy9++)for(var wx9=1;wx9<=14;wx9++){if(tileWater(ri,terr,wx9,wy9)&&!tileBridge(ri,terr,wx9,wy9)){wf9=1;wfx9=wx9*TS+6;wfy9=wy9*TS+8;break}}
+   if(wf9){if(jp9<26){var jt9=jp9/26,jax=wfx9+Math.round(jt9*14),jay=wfy9-Math.round(Math.sin(jt9*3.14)*10);ctx.fillStyle='#f59e0b';ctx.fillRect(jax,jay,5,2);ctx.fillRect(jax+5,jay-1,2,3)}
+    if(jp9<10||(jp9>=26&&jp9<36)){ctx.strokeStyle='rgba(224,242,254,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(wfx9+(jp9<10?0:14),wfy9+3,2+(jp9%10)*1.4,0,6.29);ctx.stroke()}}}}
  if(REGION_SEL_LIFE){var sc3=findLife(REGION_SEL_LIFE);
   if(sc3&&sc3.alive!==false&&sc3.region===ri&&TILE_POS[sc3.id]){var sp3=TILE_POS[sc3.id];
-   ctx.strokeStyle='#22d3ee';ctx.strokeRect(sp3.x-3,sp3.y-3,15,13);
-   if(world.living&&world.living.habitats&&world.living.habitats[sc3.id]&&world.living.habitats[sc3.id].nest===ri){var nx4=(idHash('nv'+sc3.id)%14+1)*TS,ny4=(idHash('nv2'+sc3.id)%10+1)*TS;dottedLine(ctx,sp3.x+4,sp3.y+3,nx4+8,ny4+12,'rgba(251,191,36,0.8)')}
+   ctx.strokeStyle='#22d3ee';ctx.strokeRect(sp3.x-3,sp3.y-3-sceneLiftAt(ri,sp3.x,sp3.y),15,13);
+   if(world.living&&world.living.habitats&&world.living.habitats[sc3.id]&&world.living.habitats[sc3.id].nest===ri){var nx4=(idHash('nv'+sc3.id)%14+1)*TS,ny4=(idHash('nv2'+sc3.id)%10+1)*TS-sceneLiftAt(ri,(idHash('nv'+sc3.id)%14+1)*TS+9,(idHash('nv2'+sc3.id)%10+1)*TS+9);dottedLine(ctx,sp3.x+4,sp3.y+3-sceneLiftAt(ri,sp3.x,sp3.y),nx4+8,ny4+12-sceneLiftAt(ri,nx4,ny4),'rgba(251,191,36,0.8)')}
    var bp3=null,bs3=44;for(var oi3 in sc3.relations){var ot3=findLife(oi3);if(!ot3)continue;var ov3=Math.max(sc3.relations[oi3]||0,(ot3.relations&&ot3.relations[sc3.id])||0);if(ov3>bs3){bs3=ov3;bp3=ot3}}
-   if(bp3&&bp3.alive!==false&&bp3.region===ri&&TILE_POS[bp3.id])dottedLine(ctx,sp3.x+4,sp3.y+3,TILE_POS[bp3.id].x+4,TILE_POS[bp3.id].y+3,'rgba(244,114,182,0.8)');
-   if(sc3.parents&&stageOf(sc3)==='幼体'){for(var pi3=0;pi3<sc3.parents.length;pi3++){var par3=findLife(sc3.parents[pi3]);if(par3&&par3.alive!==false&&par3.region===ri&&TILE_POS[par3.id]){dottedLine(ctx,sp3.x+4,sp3.y+3,TILE_POS[par3.id].x+4,TILE_POS[par3.id].y+3,'rgba(253,224,71,0.65)');break}}}}}
+   if(bp3&&bp3.alive!==false&&bp3.region===ri&&TILE_POS[bp3.id])dottedLine(ctx,sp3.x+4,sp3.y+3-sceneLiftAt(ri,sp3.x,sp3.y),TILE_POS[bp3.id].x+4,TILE_POS[bp3.id].y+3-sceneLiftAt(ri,TILE_POS[bp3.id].x,TILE_POS[bp3.id].y),'rgba(244,114,182,0.8)');
+   if(sc3.parents&&stageOf(sc3)==='幼体'){for(var pi3=0;pi3<sc3.parents.length;pi3++){var par3=findLife(sc3.parents[pi3]);if(par3&&par3.alive!==false&&par3.region===ri&&TILE_POS[par3.id]){dottedLine(ctx,sp3.x+4,sp3.y+3-sceneLiftAt(ri,sp3.x,sp3.y),TILE_POS[par3.id].x+4,TILE_POS[par3.id].y+3-sceneLiftAt(ri,TILE_POS[par3.id].x,TILE_POS[par3.id].y),'rgba(253,224,71,0.65)');break}}}}}
  if(!r.discovered){ctx.fillStyle='rgba(15,23,42,0.5)';ctx.fillRect(0,0,288,288)}
  if(wx==='雨'||wx==='雷雨'){for(var pd9=0;pd9<9;pd9++){var pdx=(idHash(ri+'pd'+pd9)%260)+8,pdy=(idHash(ri+'pd2'+pd9)%250)+16;ctx.fillStyle='rgba(125,211,252,0.28)';ctx.fillRect(pdx,pdy,14,3);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillRect(pdx+3+((pxFrame+pd9)%5),pdy+1,3,1)}ctx.fillStyle='rgba(30,58,95,0.14)';ctx.fillRect(0,0,288,288);ctx.fillStyle='rgba(125,211,252,0.6)';for(var r9=0;r9<20;r9++)ctx.fillRect((r9*37+pxFrame*11)%288,(r9*23+pxFrame*17)%288,1,5)} /* 雨：水たまりと濡れた地面 */
  if(wx==='雪'){ctx.fillStyle='rgba(255,255,255,0.20)';ctx.fillRect(0,0,288,288);ctx.fillStyle='rgba(255,255,255,0.85)';for(var s9=0;s9<20;s9++)ctx.fillRect((s9*41+pxFrame*3)%288,(s9*29+pxFrame*5)%288,2,2)} /* 雪：地面が白く積もる感じ＋降る雪 */
@@ -4985,41 +5053,60 @@ function drawRuinsScene(ctx,x,y,pt,ri){ /* 古代遺跡の一枚絵：発見済�
 }
 function drawRegionSceneBase(ctx,ri,terr,r,st,p){var TS=18,veg=r.vegetation||50,x,y,gx,gy,h;SCENE_SEASON=p.seasonIdx;SHADOW_DX=(p.h>=6&&p.h<19)?Math.max(-5,Math.min(5,Math.round((p.h-12)/12*6))):0;SCENE_FROZEN=p.seasonIdx===3&&(terr==='湖'||terr==='河川'||terr==='雪原')&&eraOf(p.day).temp<=1;TIDE_V=Math.sin((p.day%15)/15*6.283);
  SCENE_TREES=[];
+ var GT9=null,BU9=null; /* 2.5D移植（ギミック）：地域に1本の大樹と1つの巣穴。場所は地域IDから決定的に（実データの地形の上だけ） */
+ if(terr==='森林'||terr==='草原'||terr==='遺跡周辺'||terr==='河川'||terr==='湖'){var best9=1e12;for(var sy9=1;sy9<=10;sy9++)for(var sx9=1;sx9<=14;sx9++){if(tileWater(ri,terr,sx9,sy9)||tileBridge(ri,terr,sx9,sy9))continue;if(st&&sy9>=5&&sy9<=10)continue;var hh9=idHash(ri+'gtree'+sx9+'x'+sy9);if(hh9<best9){best9=hh9;GT9=[sx9,sy9]}}}
+ if(terr==='草原'||terr==='森林'||terr==='砂漠'){var best8=1e12;for(var sy8=2;sy8<=11;sy8++)for(var sx8=1;sx8<=14;sx8++){if(tileWater(ri,terr,sx8,sy8)||tileBridge(ri,terr,sx8,sy8))continue;if(st&&sy8>=5&&sy8<=10)continue;if(GT9&&GT9[0]===sx8&&GT9[1]===sy8)continue;var hh8=idHash(ri+'burrow'+sx8+'x'+sy8);if(hh8<best8){best8=hh8;BU9=[sx8,sy8]}}}
  var EV9=[];for(var ey9=0;ey9<16;ey9++){EV9.push([]);for(var ex9=0;ex9<16;ex9++)EV9[ey9].push(tileElev(ri,terr,ex9,ey9))} /* RELIEF：標高グリッド（実データ tileElev）を全パスで共有 */
  var pal=PX_TER[terr]||PX_TER['草原'];
- var landB=(terr==='河川'||terr==='湖')?'#1d6b35':pal[0],landM=(terr==='河川'||terr==='湖')?'#256f3a':pal[1];
- for(y=0;y<288;y+=6)for(x=0;x<288;x+=6){gx=Math.floor(x/TS);gy=Math.floor(y/TS);h=idHash(ri+'sb'+x+'_'+y);
-  if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle=(Math.floor(y/6)%2)?'#92400e':'#b45309';ctx.fillRect(x,y,6,6);if(x%18===0){ctx.fillStyle='rgba(60,30,5,0.5)';ctx.fillRect(x,y,1,6)}if(y%18===0){ctx.fillStyle='rgba(255,220,160,0.25)';ctx.fillRect(x,y,6,1)}continue}
+ var landB=(terr==='河川'||terr==='湖')?'#1d6b35':pal[0],landM=(terr==='河川'||terr==='湖')?'#256f3a':pal[1];ctx.fillStyle=landB;ctx.fillRect(0,0,288,288); /* 2.5D移植：持ち上がりで空く下端を地色で埋める */
+ for(y=0;y<288;y+=6)for(x=0;x<288;x+=6){gx=Math.floor(x/TS);gy=Math.floor(y/TS);h=idHash(ri+'sb'+x+'_'+y);var yl=y-EV9[gy][gx]*3;
+  if(tileBridge(ri,terr,gx,gy)){ctx.fillStyle=(Math.floor(y/6)%2)?'#92400e':'#b45309';ctx.fillRect(x,yl,6,6);if(x%18===0){ctx.fillStyle='rgba(60,30,5,0.5)';ctx.fillRect(x,yl,1,6)}if(y%18===0){ctx.fillStyle='rgba(255,220,160,0.25)';ctx.fillRect(x,yl,6,1)}continue}
   if(tileWater(ri,terr,gx,gy)){var deep=tileWater(ri,terr,gx-1,gy)&&tileWater(ri,terr,gx+1,gy)&&tileWater(ri,terr,gx,gy-1)&&tileWater(ri,terr,gx,gy+1);
-   if(SCENE_FROZEN){ctx.fillStyle=(h%4===0)?'#d7edf7':'#bcdff2';ctx.fillRect(x,y,6,6);if(h%17===0){ctx.fillStyle='rgba(70,120,160,0.6)';ctx.fillRect(x+1,y+3,4,1);ctx.fillRect(x+3,y+1,1,3)}if(h%29===0){ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(x+2,y+2,2,1)}continue} /* 氷結：静寂の季の寒い時代、水面は凍る */
-   ctx.fillStyle=deep?'#0a3d57':'#0b4f6c';ctx.fillRect(x,y,6,6);
-   if(terr==='地下湖'&&deep&&h%5===0){ctx.fillStyle='rgba(94,234,212,'+(0.30+0.25*Math.sin(pxFrame*0.05+h))+')';ctx.fillRect(x+2,y+2,2,2)} /* 地下湖：発光プランクトンの脈動 */
-   if(h%7===0){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(x+1,y+2+((pxFrame>>1)%3),4,1)}
-   if(vq()!=='lite'&&h%4===0){ctx.fillStyle='rgba(125,211,252,0.30)';ctx.fillRect(x+1,y+1+(h%4),4,1)} /* 流れの筋 */
-   if(vq()!=='lite'&&h%9===0){ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(x+2,y+2+((pxFrame>>1)%3),2,1)} /* きらめき */
-   if(vq()!=='lite'&&h%53===0){ctx.fillStyle='rgba(2,20,30,0.45)';ctx.fillRect(x+((pxFrame>>1)%3),y+3,4,1);ctx.fillRect(x+3+((pxFrame>>1)%3),y+2,1,1)} /* 魚の影（水の中を横切る） */
-   if(terr==='湖'&&h%6===0){ctx.fillStyle='rgba(186,230,253,0.20)';ctx.fillRect(x,y+1+(h%4),6,1)} /* 湖：空の映り込み */
-   if(terr==='海岸'&&!deep){ctx.fillStyle='rgba(255,255,255,0.65)';ctx.fillRect(x+((pxFrame*2)%4)-1,y+4,5,1)} /* 海岸：寄せる波の白線 */
-   if(!deep){ctx.fillStyle='rgba(56,189,248,0.16)';ctx.fillRect(x,y,6,6);if(((gx+gy+(pxFrame>>2))%7)<3){ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x+1,y+2,3,1)}} /* 浅瀬＋岸の泡 */
+   if(SCENE_FROZEN){ctx.fillStyle=(h%4===0)?'#d7edf7':'#bcdff2';ctx.fillRect(x,yl,6,6);if(h%17===0){ctx.fillStyle='rgba(70,120,160,0.6)';ctx.fillRect(x+1,yl+3,4,1);ctx.fillRect(x+3,yl+1,1,3)}if(h%29===0){ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(x+2,yl+2,2,1)}continue} /* 氷結：静寂の季の寒い時代、水面は凍る */
+   ctx.fillStyle=deep?'#0a3d57':'#0b4f6c';ctx.fillRect(x,yl,6,6);
+   if(terr==='地下湖'&&deep&&h%5===0){ctx.fillStyle='rgba(94,234,212,'+(0.30+0.25*Math.sin(pxFrame*0.05+h))+')';ctx.fillRect(x+2,yl+2,2,2)} /* 地下湖：発光プランクトンの脈動 */
+   if(h%7===0){ctx.fillStyle='rgba(186,230,253,0.5)';ctx.fillRect(x+1,yl+2+((pxFrame>>1)%3),4,1)}
+   if(vq()!=='lite'&&h%4===0){ctx.fillStyle='rgba(125,211,252,0.30)';ctx.fillRect(x+1,yl+1+(h%4),4,1)} /* 流れの筋 */
+   if(vq()!=='lite'&&h%9===0){ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(x+2,yl+2+((pxFrame>>1)%3),2,1)} /* きらめき */
+   if(vq()!=='lite'&&h%53===0){ctx.fillStyle='rgba(2,20,30,0.45)';ctx.fillRect(x+((pxFrame>>1)%3),yl+3,4,1);ctx.fillRect(x+3+((pxFrame>>1)%3),yl+2,1,1)} /* 魚の影（水の中を横切る） */
+   if(terr==='湖'&&h%6===0){ctx.fillStyle='rgba(186,230,253,0.20)';ctx.fillRect(x,yl+1+(h%4),6,1)} /* 湖：空の映り込み */
+   if(terr==='海岸'&&!deep){ctx.fillStyle='rgba(255,255,255,0.65)';ctx.fillRect(x+((pxFrame*2)%4)-1,yl+4,5,1)} /* 海岸：寄せる波の白線 */
+   if(!deep){ctx.fillStyle='rgba(56,189,248,0.16)';ctx.fillRect(x,yl,6,6);if(((gx+gy+(pxFrame>>2))%7)<3){ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x+1,yl+2,3,1)}} /* 浅瀬＋岸の泡 */
    continue}
   var shore=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
-  ctx.fillStyle=shore&&terr!=='雪原'&&terr!=='洞窟'&&terr!=='鉱脈洞'&&h%3!==0?'#c9a35f':(h%5===0?landM:landB);ctx.fillRect(x,y,6,6);
-  var ev9=EV9[gy]&&EV9[gy][gx];if(ev9>=2){ctx.fillStyle='rgba(255,255,255,'+(0.05+0.05*ev9)+')';ctx.fillRect(x,y,6,6)}else if(ev9===1){ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(x,y,6,6)}else if(ev9===0&&!shore){ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(x,y,6,6)} /* RELIEF：高い土地は明るく、低い土地は沈む（全面ベタ塗りの解消） */
-  if(terr==='海岸'&&shore){if(TIDE_V<-0.3){ctx.fillStyle='rgba(238,220,170,0.4)';ctx.fillRect(x,y+4,6,2);if(h%11===0){ctx.fillStyle='#fff7ed';ctx.fillRect(x+2,y+4,2,1)}}else if(TIDE_V>0.5){ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x,y+1,6,1)}} /* 月と潮汐：干潮は砂と貝、満潮は泡の線（月の周期＝実データ） */
-  if(terr==='洞窟'||terr==='鉱脈洞'||terr==='地下湖'){if(y>=192){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x,y,6,6)}else if(y>=96){ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(x,y,6,6)}} /* 洞窟系：奥（画面下）ほど暗い */
-  if(vq()!=='lite'){for(var nz=0;nz<2;nz++){var nh=idHash(ri+'nz'+x+','+y+','+nz);ctx.fillStyle=nh%3===0?'rgba(0,0,0,0.12)':(nh%3===1?'rgba(140,230,160,0.10)':'rgba(70,50,20,0.10)');ctx.fillRect(x+(nh%5),y+((nh>>3)%5),2,1)}} /* 地面の粒（質感） */
-  if(!shore&&h%13===0&&(terr==='草原'||terr==='森林'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地')){ctx.fillStyle='rgba(47,158,79,0.8)';ctx.fillRect(x+2,y+2,1,3)}}
- for(gy=0;gy<16;gy++)for(gx=0;gx<16;gx++){if(tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;var X=gx*TS,Y=gy*TS,ev=EV9[gy][gx],th=idHash(ri+'tr'+gx+'x'+gy);
+  ctx.fillStyle=shore&&terr!=='雪原'&&terr!=='洞窟'&&terr!=='鉱脈洞'&&h%3!==0?'#c9a35f':(h%5===0?landM:landB);ctx.fillRect(x,yl,6,6);
+  var ev9=EV9[gy]&&EV9[gy][gx];if(ev9>=2){ctx.fillStyle='rgba(255,255,255,'+(0.05+0.05*ev9)+')';ctx.fillRect(x,yl,6,6)}else if(ev9===1){ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(x,yl,6,6)}else if(ev9===0&&!shore){ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(x,yl,6,6)} /* RELIEF：高い土地は明るく、低い土地は沈む（全面ベタ塗りの解消） */
+  if(terr==='海岸'&&shore){if(TIDE_V<-0.3){ctx.fillStyle='rgba(238,220,170,0.4)';ctx.fillRect(x,yl+4,6,2);if(h%11===0){ctx.fillStyle='#fff7ed';ctx.fillRect(x+2,yl+4,2,1)}}else if(TIDE_V>0.5){ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x,yl+1,6,1)}} /* 月と潮汐：干潮は砂と貝、満潮は泡の線（月の周期＝実データ） */
+  if(terr==='洞窟'||terr==='鉱脈洞'||terr==='地下湖'){if(y>=192){ctx.fillStyle='rgba(0,0,0,0.30)';ctx.fillRect(x,yl,6,6)}else if(y>=96){ctx.fillStyle='rgba(0,0,0,0.16)';ctx.fillRect(x,yl,6,6)}} /* 洞窟系：奥（画面下）ほど暗い */
+  if(vq()!=='lite'){for(var nz=0;nz<2;nz++){var nh=idHash(ri+'nz'+x+','+y+','+nz);ctx.fillStyle=nh%3===0?'rgba(0,0,0,0.12)':(nh%3===1?'rgba(140,230,160,0.10)':'rgba(70,50,20,0.10)');ctx.fillRect(x+(nh%5),yl+((nh>>3)%5),2,1)}} /* 地面の粒（質感） */
+  if(!shore&&h%13===0&&(terr==='草原'||terr==='森林'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地')){ctx.fillStyle='rgba(47,158,79,0.8)';ctx.fillRect(x+2,yl+2,1,3)}}
+ var FF9=tileField(ri); /* 2.5D移植（滝）：川の水面が南へ急に落ちる場所にだけ、本物の落差から滝が落ちる */
+ if(FF9)for(gy=0;gy<15;gy++)for(gx=0;gx<16;gx++){if(!tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;if(!FF9[gy+1]||(FF9[gy][gx]-FF9[gy+1][gx])<1.0)continue;var X=gx*TS,Y=gy*TS;
+  ctx.fillStyle='#7dd3fc';ctx.fillRect(X+3,Y+6,12,14);
+  ctx.fillStyle='#f0f9ff';for(var ws9=0;ws9<3;ws9++){var wo9=(pxFrame*2+ws9*5)%11;ctx.fillRect(X+5+ws9*4,Y+7+wo9,2,4)}
+  ctx.fillStyle='rgba(240,249,255,0.9)';ctx.fillRect(X+1,Y+19,16,2);ctx.fillRect(X+4,Y+17-((pxFrame%4)<2?0:1),3,2);ctx.fillRect(X+11,Y+18-((pxFrame%4)<2?1:0),3,2)}
+ for(gy=0;gy<16;gy++)for(gx=0;gx<16;gx++){if(tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;var X=gx*TS,ev=EV9[gy][gx],Y=gy*TS-ev*3,th=idHash(ri+'tr'+gx+'x'+gy);
   if(r.worn){var wn9=r.worn[gx+','+gy];if(wn9>=6){ctx.fillStyle='rgba(150,113,62,'+Math.min(0.45,0.10+wn9*0.007)+')';ctx.fillRect(X+2,Y+6,14,7);ctx.fillStyle='rgba(120,88,45,0.25)';ctx.fillRect(X+4,Y+8,10,2)}} /* 歩き跡の土色 */
   if((terr==='洞窟'||terr==='鉱脈洞')&&(pxFrame+th)%70<3){ctx.fillStyle='rgba(186,230,253,0.8)';ctx.fillRect(X+2+(th%12),Y+2+((pxFrame+th)%40)/5,1,2)} /* 洞窟：水滴のきらめき */
   if(ev>=2){ctx.fillStyle='rgba(255,255,255,0.13)';ctx.fillRect(X,Y,TS,3);if(ev>=3){ctx.fillStyle='#78716c';ctx.fillRect(X+4,Y+7,9,6);ctx.fillStyle='#a8a29e';ctx.fillRect(X+5,Y+5,5,3)}}
   var evS9=gy+1<16?EV9[gy+1][gx]:0,drop9=ev-evS9;
-  if(drop9>=1){var fh9=Math.min(11,3+drop9*3);ctx.fillStyle='rgba(0,0,0,'+(0.22+0.07*drop9)+')';ctx.fillRect(X,Y+TS-fh9,TS,fh9);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(X+2,Y+TS-Math.floor(fh9/2),TS-4,1);if(drop9>=2)ctx.fillRect(X+3,Y+TS-fh9+2,TS-6,1);ctx.fillStyle='rgba(255,255,255,0.30)';ctx.fillRect(X,Y+TS-fh9,TS,1)} /* 崖の側面：段差が本物の壁になる（地層線＋稜線の光） */
-  var evE9=gx+1<16?EV9[gy][gx+1]:ev;if(ev-evE9>=2){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(X+TS-3,Y,3,TS)} /* 東の段差も壁に */
+  if(drop9>=1){var fh9=Math.min(11,3+drop9*3),fx9=fh9+drop9*3;ctx.fillStyle='rgba(0,0,0,'+(0.22+0.07*drop9)+')';ctx.fillRect(X,Y+TS-fh9,TS,fx9);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(X+2,Y+TS-fh9+Math.floor(fx9/2),TS-4,1);if(drop9>=2)ctx.fillRect(X+3,Y+TS-fh9+2,TS-6,1);ctx.fillStyle='rgba(255,255,255,0.30)';ctx.fillRect(X,Y+TS-fh9,TS,1);ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(X,Y+TS+drop9*3,TS,2)} /* 2.5D移植：断面は落差ぶんまで伸び、ふもとに影が落ちる */ /* 崖の側面：段差が本物の壁になる（地層線＋稜線の光） */
+  var evE9=gx+1<16?EV9[gy][gx+1]:ev;if(ev-evE9>=2){ctx.fillStyle='rgba(0,0,0,0.20)';ctx.fillRect(X+TS-3,Y,3,TS+(ev-evE9)*3)} /* 東の段差も壁に */
   var shore2=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1);
   if(shore2&&th%3===0&&terr!=='雪原'){ctx.fillStyle='#65a30d';ctx.fillRect(X+3,Y+9,1,6);ctx.fillRect(X+5,Y+11,1,4)}
   var isSlot=st&&gy>=5&&gy<=10&&gx>=1&&gx<=14;
-  if(!isSlot){if(terr==='森林'&&th%100<veg*1.25){drawSceneTree(ctx,X+1,Y,th%7===0);SCENE_TREES.push({x:X+5,y:Y+6});if(th%100<veg*0.7){drawSceneTree(ctx,X+8,Y+5,false);SCENE_TREES.push({x:X+12,y:Y+11})}}
+  if(!isSlot){if(GT9&&gx===GT9[0]&&gy===GT9[1]){ /* 大樹：地域のランドマーク（実・巣・落ち葉つき） */
+   ctx.fillStyle='rgba(0,0,0,0.22)';ctx.fillRect(X-6,Y+16,30,3);ctx.fillStyle='#5b3a1e';ctx.fillRect(X+7,Y+2,5,16);ctx.fillRect(X+3,Y+8,4,6);ctx.fillRect(X+12,Y+6,4,7);
+   var gsw9=(pxFrame%4<2)?0:1;ctx.fillStyle='#0d4023';ctx.fillRect(X-8+gsw9,Y-14,34,12);ctx.fillStyle='#176533';ctx.fillRect(X-4+gsw9,Y-18,26,8);ctx.fillStyle='#2f9e4f';ctx.fillRect(X+gsw9,Y-21,16,5);ctx.fillStyle='rgba(190,255,200,0.35)';ctx.fillRect(X-2+gsw9,Y-16,4,2);
+   if(SCENE_SEASON===2){ctx.fillStyle='#ef4444';ctx.fillRect(X-2,Y-10,2,2);ctx.fillRect(X+8,Y-13,2,2);ctx.fillStyle='#f97316';ctx.fillRect(X+3,Y-8,2,2)} /* 実りの季：実がなる */
+   else if(SCENE_SEASON===0){ctx.fillStyle='#f9a8d4';ctx.fillRect(X-3,Y-12,2,2);ctx.fillRect(X+9,Y-9,2,2)} /* 芽吹きの季：花 */
+   ctx.fillStyle='#92400e';ctx.fillRect(X+13,Y-12,7,3);ctx.fillStyle='#fbbf24';ctx.fillRect(X+14,Y-14,2,2);ctx.fillRect(X+17,Y-14,2,2); /* 鳥の巣と雛 */
+   if(vq()!=='lite'&&(pxFrame%90)<40){var lp9=(pxFrame%90);ctx.fillStyle='#84cc16';ctx.fillRect(X+4+Math.round(3*Math.sin(pxFrame*0.1)),Y-4+Math.floor(lp9/2),2,2)} /* 落ち葉 */
+   SCENE_TREES.push({x:X+9,y:Y+8})}
+  else if(BU9&&gx===BU9[0]&&gy===BU9[1]){ /* 巣穴：土の盛り上がりと、ときどき顔を出す小動物（環境の命） */
+   ctx.fillStyle='#8a6f47';ctx.fillRect(X+2,Y+13,14,4);ctx.fillStyle='#77592f';ctx.fillRect(X+4,Y+11,10,3);ctx.fillStyle='#3f2d1e';ctx.fillRect(X+6,Y+8,7,5);
+   if((pxFrame+th)%280<80){ctx.fillStyle='#d6a05a';ctx.fillRect(X+7,Y+4,6,5);ctx.fillRect(X+7,Y+2,2,3);ctx.fillRect(X+11,Y+2,2,3);ctx.fillStyle='#111827';ctx.fillRect(X+8,Y+6,1,1);ctx.fillRect(X+11,Y+6,1,1)}}
+  else if(terr==='森林'&&th%100<veg*1.25){drawSceneTree(ctx,X+1,Y,th%7===0);SCENE_TREES.push({x:X+5,y:Y+6});if(th%100<veg*0.7){drawSceneTree(ctx,X+8,Y+5,false);SCENE_TREES.push({x:X+12,y:Y+11})}}
    else if((terr==='草原'||terr==='河川'||terr==='湖'||terr==='海岸'||terr==='湿地'||terr==='遺跡周辺')&&th%100<veg*0.38){drawSceneTree(ctx,X+3,Y+2,th%9===0);SCENE_TREES.push({x:X+7,y:Y+8})}
    if(vq()!=='lite'){var dh2=idHash(ri+'dt'+gx+','+gy); /* 地面の小物（密度） */
     if(dh2%11===0){ctx.fillStyle='#14532d';ctx.fillRect(X+5,Y+10,10,5);ctx.fillStyle='#166534';ctx.fillRect(X+6,Y+8,8,3);ctx.fillStyle='rgba(190,255,200,0.3)';ctx.fillRect(X+8,Y+8,3,1)} /* 茂み */
@@ -5029,7 +5116,7 @@ function drawRegionSceneBase(ctx,ri,terr,r,st,p){var TS=18,veg=r.vegetation||50,
     else if(dh2%53===0&&terr==='森林'){ctx.fillStyle='#6b4423';ctx.fillRect(X+3,Y+11,13,3);ctx.fillStyle='#92400e';ctx.fillRect(X+3,Y+11,13,1);ctx.fillStyle='#d6a860';ctx.fillRect(X+14,Y+11,2,3)} /* 倒木 */
     else if(dh2%59===0&&terr==='森林'){ctx.fillStyle='#8a5a2b';ctx.fillRect(X+7,Y+10,5,4);ctx.fillStyle='#d6a860';ctx.fillRect(X+7,Y+10,5,1)}}} /* 切り株 */
   }
-  for(gy=0;gy<16;gy++)for(gx=0;gx<16;gx++){if(tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;var X=gx*TS,Y=gy*TS,ev=EV9[gy][gx],shore2=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1),isSlot=st&&gy>=5&&gy<=10&&gx>=1&&gx<=14;if(isSlot)continue;var th2=idHash(ri+'tx'+gx+'x'+gy),ng=(p.h<6||p.h>=19),dng=r.danger||0,wlv=isNum(r.waterLevel)?r.waterLevel:50,swy=(pxFrame%4<2)?0:1; /* TERRAIN PACK：地形ごとの背景（全部その地域の実データから） */
+  for(gy=0;gy<16;gy++)for(gx=0;gx<16;gx++){if(tileWater(ri,terr,gx,gy)||tileBridge(ri,terr,gx,gy))continue;var X=gx*TS,ev=EV9[gy][gx],Y=gy*TS-ev*3,shore2=tileWater(ri,terr,gx-1,gy)||tileWater(ri,terr,gx+1,gy)||tileWater(ri,terr,gx,gy-1)||tileWater(ri,terr,gx,gy+1),isSlot=st&&gy>=5&&gy<=10&&gx>=1&&gx<=14;if(isSlot)continue;var th2=idHash(ri+'tx'+gx+'x'+gy),ng=(p.h<6||p.h>=19),dng=r.danger||0,wlv=isNum(r.waterLevel)?r.waterLevel:50,swy=(pxFrame%4<2)?0:1; /* TERRAIN PACK：地形ごとの背景（全部その地域の実データから） */
    if(terr==='森林'){if(th2%17===0){ctx.fillStyle='rgba(254,240,138,0.16)';ctx.fillRect(X+4,Y+6,7,4)}if(th2%23===0){ctx.fillStyle='#fef3c7';ctx.fillRect(X+11,Y+13,2,2);ctx.fillStyle='#dc2626';ctx.fillRect(X+10,Y+11,4,2)}} /* 木漏れ日とキノコ */
    else if(terr==='草原'){if(th2%7===0){ctx.fillStyle='#22c55e';ctx.fillRect(X+3+swy,Y+8,1,6);ctx.fillRect(X+7+swy,Y+7,1,7);ctx.fillRect(X+11+swy,Y+8,1,6);var fc2=p.seasonIdx===0?'#f9a8d4':p.seasonIdx===2?'#fb923c':'#fde68a';if(p.seasonIdx!==3){ctx.fillStyle=fc2;ctx.fillRect(X+7+swy,Y+5,2,2)}}} /* 風で揺れる花畑（季節で色が変わる） */
    else if(terr==='河川'||terr==='湖'){if(shore2&&th2%2===0){ctx.fillStyle='#4d7c0f';ctx.fillRect(X+2,Y+6,1,10);ctx.fillRect(X+5,Y+8,1,8);ctx.fillStyle='#a3e635';ctx.fillRect(X+2,Y+6,1,2);ctx.fillRect(X+5,Y+8,1,2)}if(terr==='湖'&&shore2&&th2%29===0){ctx.fillStyle='#15803d';ctx.fillRect(X+6,Y+12,6,3);ctx.fillStyle='#f9a8d4';ctx.fillRect(X+8,Y+10,2,2)}} /* 岸の葦／湖の蓮 */
